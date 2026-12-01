@@ -1,0 +1,37 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="512" y1="101" x2="512" y2="923" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#5B82FF"/>
+      <stop offset="0.52" stop-color="#3157E8"/>
+      <stop offset="1" stop-color="#17247F"/>
+    </linearGradient>
+    <linearGradient id="gloss" x1="512" y1="101" x2="512" y2="470" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="app-icon-shadow" x="79" y="87" width="866" height="866" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feFlood flood-opacity="0" result="background"/>
+      <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="source-alpha"/>
+      <feMorphology radius="2" operator="dilate" in="SourceAlpha" result="shadow-spread"/>
+      <feOffset dy="8"/>
+      <feGaussianBlur stdDeviation="10"/>
+      <feComposite in2="source-alpha" operator="out"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.24 0"/>
+      <feBlend mode="normal" in2="background" result="shadow"/>
+      <feBlend mode="normal" in="SourceGraphic" in2="shadow" result="shape"/>
+    </filter>
+  </defs>
+
+  <g filter="url(#app-icon-shadow)">
+    <rect x="101" y="101" width="822" height="822" rx="185" fill="url(#bg)"/>
+  </g>
+  <rect x="101" y="101" width="822" height="822" rx="185" fill="url(#gloss)"/>
+
+  <path
+    d="M 292 520 L 452 680 L 744 352"
+    stroke="#FFFFFF"
+    stroke-width="96"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>

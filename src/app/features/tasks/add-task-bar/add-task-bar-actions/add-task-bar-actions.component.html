@@ -1,0 +1,152 @@
+<div class="action-bar">
+  <!-- Slot for controls the parent wants to scroll together with these actions
+       (e.g. the add-to-top/bottom and search toggles on the create-mode bar). -->
+  <ng-content></ng-content>
+
+  <button
+    #projectMenuTrigger
+    mat-button
+    class="action-btn"
+    [matMenuTriggerFor]="projectMenu"
+    [class.has-value]="selectedProject()"
+    [class.auto-detected]="isAutoDetected() && !!selectedProject()"
+    [class.menu-open]="isProjectMenuOpen()"
+    (click)="onProjectMenuClick()"
+  >
+    @if (isProjectEmojiIcon()) {
+      <span
+        class="project-icon-emoji"
+        [style.color]="selectedProject()?.theme?.primary"
+      >
+        {{ selectedProject()?.icon || DEFAULT_PROJECT_ICON }}
+      </span>
+    } @else {
+      <mat-icon [style.color]="selectedProject()?.theme?.primary">
+        {{ selectedProject()?.icon || DEFAULT_PROJECT_ICON }}
+      </mat-icon>
+    }
+    @if (isDefaultInboxProject(selectedProject())) {
+      <span>{{ T.G.INBOX_PROJECT_TITLE | translate }}</span>
+    } @else {
+      <span>{{ selectedProject()?.title }}</span>
+    }
+  </button>
+
+  @if (!isHideDueBtn()) {
+    <button
+      mat-button
+      class="action-btn"
+      data-test="add-task-bar-due-btn"
+      (click)="openScheduleDialog()"
+      [class.has-value]="state().date"
+    >
+      <mat-icon>{{ state().time ? 'schedule' : 'event' }}</mat-icon>
+      <span>{{ dateDisplay() || (T.F.TASK.ADD_TASK_BAR.DUE_BUTTON | translate) }}</span>
+    </button>
+
+    @if (state().date) {
+      <button
+        mat-button
+        class="clear-btn"
+        data-test="add-task-bar-clear-due-btn"
+        (click)="clearDateWithSyntax(); $event.stopPropagation()"
+        [matTooltip]="T.F.TASK.ADD_TASK_BAR.TOOLTIP_CLEAR_DATE | translate"
+        matTooltipPosition="above"
+      >
+        <mat-icon>close</mat-icon>
+      </button>
+    }
+  }
+
+  @if (state().deadlineDate || !isHideDeadlineBtn()) {
+    <button
+      mat-button
+      class="action-btn"
+      data-test="add-task-bar-deadline-btn"
+      (click)="openDeadlineDialog()"
+      [class.has-value]="state().deadlineDate"
+      [class.deadline-chip]="state().deadlineDate"
+    >
+      <mat-icon>{{ state().deadlineTime ? 'alarm' : 'flag' }}</mat-icon>
+      <span>{{
+        deadlineDateDisplay() || (T.F.TASK.ADD_TASK_BAR.DEADLINE_BUTTON | translate)
+      }}</span>
+    </button>
+
+    @if (state().deadlineDate) {
+      <button
+        mat-button
+        class="clear-btn"
+        data-test="add-task-bar-clear-deadline-btn"
+        (click)="clearDeadlineWithSyntax(); $event.stopPropagation()"
+        [matTooltip]="T.F.TASK.ADD_TASK_BAR.TOOLTIP_CLEAR_DEADLINE | translate"
+        matTooltipPosition="above"
+      >
+        <mat-icon>close</mat-icon>
+      </button>
+    }
+  }
+
+  <button
+    #repeatMenuTrigger
+    mat-button
+    class="action-btn"
+    data-test="add-task-bar-repeat-btn"
+    [matMenuTriggerFor]="repeatMenu"
+    [class.has-value]="state().repeat"
+    [class.menu-open]="isRepeatMenuOpen()"
+    (click)="onRepeatMenuClick()"
+  >
+    <mat-icon class="repeat-icon">repeat</mat-icon>
+    <span>{{
+      repeatDisplay() || (T.F.TASK.ADD_TASK_BAR.REPEAT_BUTTON | translate)
+    }}</span>
+  </button>
+
+  @if (state().repeat) {
+    <button
+      mat-button
+      class="clear-btn"
+      data-test="add-task-bar-clear-repeat-btn"
+      (click)="clearRepeatSetting(); $event.stopPropagation()"
+      [matTooltip]="T.F.TASK.ADD_TASK_BAR.TOOLTIP_CLEAR_REPEAT | translate"
+      matTooltipPosition="above"
+    >
+      <mat-icon>close</mat-icon>
+    </button>
+  }
+</div>
+
+<!-------------- Menus ------------------->
+<mat-menu #projectMenu="matMenu">
+  @for (project of allProjects(); track project.id) {
+    <button
+      mat-menu-item
+      (click)="stateService.updateProjectId(project.id)"
+    >
+      <select-option-row
+        [title]="
+          isDefaultInboxProject(project)
+            ? (T.G.INBOX_PROJECT_TITLE | translate)
+            : project.title
+        "
+        [icon]="project.icon"
+        [defaultIcon]="DEFAULT_PROJECT_ICON"
+        [color]="$safeNavigationMigration(project.theme?.primary)"
+        [folderPath]="projectFolderMap().get(project.id)"
+      ></select-option-row>
+    </button>
+  }
+</mat-menu>
+
+<mat-menu #repeatMenu="matMenu">
+  @for (option of repeatQuickOptions(); track option.value) {
+    <button
+      mat-menu-item
+      (click)="selectRepeatQuickSetting(option.value)"
+    >
+      <mat-icon [fontIcon]="option.icon"></mat-icon>
+      {{ option.label }}
+    </button>
+  }
+</mat-menu>

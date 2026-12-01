@@ -1,0 +1,115 @@
+@if (isMobile()) {
+  <!-- MS To Do-style "new list" card: name field with the list's icon, a row of
+       colour swatches and the accent action, instead of the desktop form. -->
+  <div class="mobile-create-project">
+    <h2
+      mat-dialog-title
+      class="ms-title"
+    >
+      {{ (isEdit ? T.F.PROJECT.D_CREATE.EDIT : T.F.PROJECT.D_CREATE.CREATE) | translate }}
+    </h2>
+
+    <div class="ms-name-row">
+      <mat-icon
+        class="ms-name-icon"
+        aria-hidden="true"
+        >{{ projectIcon }}</mat-icon
+      >
+      <input
+        #mobileNameInput
+        class="ms-name-input"
+        type="text"
+        [value]="mobileName()"
+        (input)="onMobileNameInput($event)"
+        (keydown.enter)="submit()"
+        [placeholder]="T.F.PROJECT.D_RENAME.PLACEHOLDER | translate"
+        [attr.aria-label]="T.F.PROJECT.FORM_BASIC.L_TITLE | translate"
+        autocomplete="off"
+        enterkeyhint="done"
+        autocapitalize="off"
+        autocorrect="off"
+        spellcheck="false"
+      />
+    </div>
+
+    <div
+      class="ms-colors"
+      role="group"
+      [attr.aria-label]="T.F.PROJECT.FORM_THEME.L_COLOR_PRIMARY | translate"
+    >
+      @for (color of colors; track color) {
+        <button
+          type="button"
+          class="ms-color"
+          [style.background]="color"
+          [class.is-active]="projectData.theme?.primary === color"
+          (click)="setColor(color)"
+          [attr.aria-pressed]="projectData.theme?.primary === color"
+          [attr.aria-label]="color"
+        ></button>
+      }
+    </div>
+
+    <div class="ms-actions">
+      <button
+        (click)="cancelEdit()"
+        mat-button
+        type="button"
+      >
+        {{ T.G.CANCEL | translate }}
+      </button>
+      <button
+        class="ms-submit"
+        color="primary"
+        [disabled]="!mobileName().trim()"
+        (click)="submit()"
+        mat-button
+        type="button"
+      >
+        {{ (isEdit ? T.G.SAVE : T.F.PROJECT.D_CREATE.CREATE) | translate }}
+      </button>
+    </div>
+  </div>
+} @else {
+  <h1 mat-dialog-title>
+    @if (projectData.id) {
+      <span>{{ T.F.PROJECT.D_CREATE.EDIT | translate }}</span>
+    }
+    @if (!projectData.id) {
+      <span>{{ T.F.PROJECT.D_CREATE.CREATE | translate }}</span>
+    }
+  </h1>
+
+  <form (ngSubmit)="$event.preventDefault(); submit()">
+    <mat-dialog-content>
+      <formly-form
+        (modelChange)="projectData = $event"
+        [fields]="basicSettingsFormCfg"
+        [form]="formBasic"
+        [model]="projectData"
+        [options]="formOptionsBasic"
+      >
+      </formly-form>
+    </mat-dialog-content>
+
+    <mat-dialog-actions align="end">
+      <div class="wrap-buttons">
+        <button
+          (click)="cancelEdit()"
+          mat-button
+          type="button"
+        >
+          {{ T.G.CANCEL | translate }}
+        </button>
+        <button
+          [disabled]="!formBasic.valid"
+          color="primary"
+          mat-flat-button
+          type="submit"
+        >
+          {{ T.G.SAVE | translate }}
+        </button>
+      </div>
+    </mat-dialog-actions>
+  </form>
+}

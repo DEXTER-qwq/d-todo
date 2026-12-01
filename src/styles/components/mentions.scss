@@ -1,0 +1,26 @@
+.mention-menu {
+  box-shadow: var(--whiteframe-shadow-4dp);
+
+  // The # autocomplete floats directly over the task list. The generic
+  // lightest surface is translucent enough that the rows underneath stay
+  // readable; use the same denser glass as menu popovers.
+  background: color-mix(in srgb, var(--bg-lighter) 96%, transparent) !important;
+  backdrop-filter: blur(40px) saturate(1.5) !important;
+  -webkit-backdrop-filter: blur(40px) saturate(1.5) !important;
+}
+
+.mention-item {
+  color: var(--text-color) !important;
+}
+
+// Text must contrast with --c-primary (project themes can use very light primaries).
+.mention-active > a {
+  background: var(--c-primary) !important;
+  color: var(--c-contrast) !important;
+}
+.mention-active {
+  .option-main-icon,
+  .tag-ico-emoji {
+    color: var(--c-contrast) !important;
+  }
+}

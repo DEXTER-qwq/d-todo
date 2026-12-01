@@ -1,0 +1,37 @@
+<div class="planner-mobile">
+  @if (overdue().length) {
+    <section class="day is-overdue">
+      <h2 class="day-title">
+        <span class="day-name">{{ T.G.OVERDUE | translate }}</span>
+        <span class="day-count">{{ overdue().length }}</span>
+      </h2>
+      @for (task of overdue(); track task.id) {
+        <planner-task [task]="task"></planner-task>
+      }
+    </section>
+  }
+
+  @for (group of days(); track group.dayDate) {
+    <section class="day">
+      <h2 class="day-title">
+        @if (group.labelKey) {
+          <span class="day-name">{{ group.labelKey | translate }}</span>
+        } @else {
+          <span class="day-name">{{ group.label }}</span>
+        }
+        <span class="day-date">{{ group.dayDate | shortDate2 }}</span>
+        <span class="day-count">{{ group.rows.length }}</span>
+      </h2>
+      @for (task of group.rows; track task.id) {
+        <planner-task
+          [task]="task"
+          [day]="group.dayDate"
+        ></planner-task>
+      }
+    </section>
+  }
+
+  @if (!isAnythingPlanned()) {
+    <p class="empty">{{ T.F.PLANNER.NO_TASKS | translate }}</p>
+  }
+</div>

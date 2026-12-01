@@ -1,0 +1,171 @@
+@use 'sass:meta';
+@use 'styles/font/material-icons';
+
+@use 'sass:math';
+
+@import '@fontsource/open-sans/400.css';
+@import '@fontsource/open-sans/400-italic.css';
+@import '@fontsource/open-sans/700.css';
+@import '@fontsource/open-sans/300.css';
+
+@include meta.load-css('styles/_css-variables');
+@include meta.load-css('styles/themes');
+@include meta.load-css('styles/page');
+@include meta.load-css('styles/util');
+@include meta.load-css('styles/components/components');
+
+* {
+  //box-shadow: none !important;
+  user-select: none;
+  -webkit-touch-callout: none;
+  // The default Android WebView tap highlight is a square grey-blue flash
+  // that ignores border-radius; interactive elements bring their own press
+  // state (Material ripple, `interactiveHighlight` mixin) instead.
+  -webkit-tap-highlight-color: transparent;
+}
+
+p,
+input,
+textarea,
+pre,
+[contenteditable] {
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+// Native touch UIs move faster than Material's web defaults, so motion is
+// shortened under touch intent. The shorthands are re-declared because a custom
+// property resolves its var() references where it is declared (:root), not
+// where it is used. Left as is: `-l` (magic-side-nav.component.ts times its
+// collapse against it) and `-enter`/`-leave` (focus-mode-main mirrors the
+// fixed-duration `fadeSwap` Angular animation with them).
+body.isTouchPrimary {
+  --transition-duration-s: 120ms;
+  --transition-duration-m: 175ms;
+  --transition-standard: all var(--transition-duration-m) var(--ani-standard-timing);
+  --transition-enter: all var(--transition-duration-m) var(--ani-enter-timing);
+  --transition-leave: all var(--transition-duration-m) var(--ani-leave-timing);
+}
+
+body.isDisableAnimations {
+  *,
+  *:after,
+  *:before {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+// ===============================
+// iOS Safe Area Handling
+// ===============================
+
+// Native mobile platforms get safe area padding
+body.isNativeMobile {
+  // Apply safe area padding to the viewport
+  /* Mobile header paints the status-bar area; body must not double-pad it. */
+  padding-left: var(--safe-area-left);
+  padding-right: var(--safe-area-right);
+
+  // Bottom padding only when keyboard is not visible
+  // Skip when bottom nav is present — the nav and content area handle it themselves
+  &:not(.isKeyboardVisible):not(.hasMobileBottomNav) {
+    padding-bottom: var(--safe-area-bottom);
+  }
+}
+
+// iOS-specific adjustments
+body.isIOS {
+  // Prevent overscroll bounce effect
+  overscroll-behavior: none;
+
+  // Ensure the viewport extends behind safe areas
+  // This allows us to color the areas behind notch/home indicator
+  min-height: 100vh;
+  min-height: -webkit-fill-available;
+}
+
+// Keyboard visible adjustments
+body.isKeyboardVisible {
+  // Remove bottom safe area when keyboard is visible
+  padding-bottom: 0;
+
+  // Optionally adjust for keyboard height
+  // Elements can use --keyboard-height to position above keyboard
+}
+
+// ===============================
+// iPad-Specific Optimizations
+// ===============================
+
+body.isIPad {
+  // iPad has more screen real estate - use wider content
+  --component-max-width: 900px;
+
+  // Larger touch targets are less necessary on iPad
+  --touch-target-min: 40px;
+
+  // Better use of horizontal space in landscape
+  @media (min-width: 1024px) {
+    --component-max-width: 1000px;
+  }
+
+  // Split-view support: when iPad is in split-view mode,
+  // the viewport is narrower - detect and adjust
+  @media (max-width: 500px) {
+    // In narrow split-view, use phone-like layout
+    --component-max-width: 100%;
+  }
+
+  // iPad in landscape with enough space for side-by-side content
+  @media (min-width: 1024px) and (orientation: landscape) {
+    // Wider dialogs on iPad landscape
+    .mat-mdc-dialog-container {
+      max-width: 700px;
+    }
+  }
+}
+
+/* Mobile create-list dialog: MS To Do's centred card — the name field, colour
+   swatches and the accent action — instead of the desktop form or a
+   full-screen page. */
+@media (max-width: 600px) {
+  .create-project-dialog {
+    width: min(360px, 85vw) !important;
+  }
+
+  .create-project-dialog .mat-mdc-dialog-surface {
+    border-radius: var(--radius-xl, 16px) !important;
+    // The card's own padding lives in the component, edge to edge.
+    padding: 0 !important;
+    // With the on-screen keyboard up the viewport shrinks; let a short screen
+    // scroll the card rather than clip the action row off it.
+    max-height: calc(
+      100dvh - var(--safe-area-top) - var(--safe-area-bottom) - var(--s4)
+    ) !important;
+    overflow-y: auto !important;
+  }
+
+  .create-project-dialog .mat-mdc-dialog-container {
+    padding: 0 !important;
+  }
+}
+
+/* Touch devices keep the focus/hover layer on the last tapped control: opening
+   the drawer auto-focuses its first row (Material paints that program focus
+   with the same layer as hover), and the WebView can leave `:hover` behind.
+   Both read as a stuck gray shadow with no way to dismiss it. Keyboard focus
+   keeps its own indicator, and the active row keeps its tint. */
+body.isNativeMobile {
+  .nav-sidenav.mobile .nav-link.cdk-focused:not(.active):not(.cdk-keyboard-focused),
+  .nav-sidenav.mobile .nav-link:hover:not(.active):not(.cdk-keyboard-focused) {
+    background-color: transparent !important;
+  }
+
+  .mobile-nav-back:hover,
+  .mobile-nav-back.cdk-focused {
+    background-color: transparent !important;
+    --mat-icon-button-hover-state-layer-opacity: 0;
+    --mat-icon-button-focus-state-layer-opacity: 0;
+  }
+}

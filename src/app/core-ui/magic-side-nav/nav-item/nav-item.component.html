@@ -1,0 +1,270 @@
+@if (mode() === 'work' && workContext()) {
+  <div
+    class="planner-drag-place-holder-shared"
+    *cdkDragPlaceholder
+  ></div>
+
+  <button
+    #routeBtn
+    [routerLink]="[type() === 'TAG' ? 'tag' : 'project', workContext()!.id, 'tasks']"
+    routerLinkActive="active"
+    class="nav-link"
+    [class.has-tasks]="nrOfOpenTasks() > 0 && !isHideNavTaskCount() && !isInboxContext()"
+    mat-menu-item
+    (click)="clicked.emit()"
+  >
+    <mat-icon
+      class="nav-icon"
+      [style.color]="workContextIconColor() ?? null"
+      [class.nav-icon-emoji]="isWorkContextEmojiIcon()"
+      [class.drag-handle]="defaultIcon() !== 'today' && defaultIcon() !== 'inbox'"
+      >{{ workContextIcon() }}
+    </mat-icon>
+
+    @if (isRenamingProject()) {
+      <input
+        #projectRenameInput
+        class="rename-input"
+        type="text"
+        [value]="projectRenameValue()"
+        (input)="projectRenameValue.set($any($event.target).value)"
+        (keydown.enter)="commitProjectRename()"
+        (keydown.escape)="cancelProjectRename()"
+        (blur)="commitProjectRename()"
+      />
+    } @else {
+      <span
+        class="nav-label"
+        [class.label-hidden]="!showLabels()"
+        [attr.aria-hidden]="!showLabels() ? 'true' : 'false'"
+      >
+        {{ workContext()!.title }}
+      </span>
+    }
+  </button>
+
+  @if (nrOfOpenTasks() > 0 && !isHideNavTaskCount() && !isInboxContext()) {
+    <div class="task-count">{{ nrOfOpenTasks() }}</div>
+  }
+
+  <context-menu
+    [menu]="workContextMenu.menu()"
+    [rightClickTriggerEl]="routeBtn"
+    [isTouchLongPress]="true"
+  ></context-menu>
+  <work-context-menu
+    #workContextMenu
+    [contextId]="workContext()!.id"
+    [contextType]="type()!"
+  ></work-context-menu>
+} @else if (mode() === 'folder' && folderId()) {
+  <button
+    #folderBtn
+    class="nav-link"
+    mat-menu-item
+    [attr.aria-expanded]="expanded()"
+    [attr.aria-controls]="ariaControls()"
+    (click)="clicked.emit()"
+  >
+    <mat-icon class="nav-icon expand-icon drag-handle folder-icon">
+      {{ expanded() ? 'folder_open' : 'folder' }}
+    </mat-icon>
+    @if (isRenaming()) {
+      <input
+        #renameInput
+        class="rename-input"
+        type="text"
+        [value]="renameValue()"
+        (input)="renameValue.set($any($event.target).value)"
+        (keydown.enter)="commitRename()"
+        (keydown.escape)="cancelRename()"
+        (blur)="commitRename()"
+      />
+    } @else if (label()) {
+      <span
+        class="nav-label"
+        [class.label-hidden]="!showLabels()"
+        [attr.aria-hidden]="!showLabels() ? 'true' : 'false'"
+      >
+        {{ label() }}
+      </span>
+    }
+  </button>
+
+  @if (!isRenaming()) {
+    <button
+      class="folder-add-btn"
+      mat-icon-button
+      [attr.aria-label]="T.MH.CREATE_PROJECT | translate"
+      (click)="$event.stopPropagation(); createProjectInFolder()"
+    >
+      <mat-icon>add</mat-icon>
+    </button>
+  }
+
+  <context-menu
+    [menu]="folderContextMenu.menu()"
+    [rightClickTriggerEl]="folderBtn"
+    [isTouchLongPress]="true"
+  ></context-menu>
+  <folder-context-menu
+    #folderContextMenu
+    [folderId]="folderId()!"
+    [treeKind]="treeKind()"
+    (startRename)="startRenameFolder()"
+  ></folder-context-menu>
+} @else {
+  <!-- Container + presentational row unified here -->
+  @if (container() === 'route') {
+    <a
+      #routeLink
+      [routerLink]="navRoute()"
+      routerLinkActive="active"
+      mat-menu-item
+      class="nav-link"
+      [class.expanded]="expanded()"
+      [class]="tourClass()"
+      (click)="clicked.emit()"
+      (contextmenu)="onContextMenu($event, routeContextTrigger)"
+    >
+      @if (customPluginId(); as pluginId) {
+        <plugin-icon
+          class="nav-icon"
+          matMenuItemIcon
+          [pluginId]="pluginId"
+          [size]="18"
+          [fallbackIcon]="icon() || 'extension'"
+        ></plugin-icon>
+      } @else if (svgIcon()) {
+        <mat-icon
+          class="nav-icon"
+          [class.expand-icon]="container() === 'group' && svgIcon() === 'expand_more'"
+          [class.icon--svg]="true"
+          [class.icon--early-on]="svgIcon() === 'early_on'"
+          [svgIcon]="namedSvgIcon()"
+        ></mat-icon>
+      } @else if (icon()) {
+        <mat-icon
+          class="nav-icon"
+          [class.expand-icon]="container() === 'group' && icon() === 'expand_more'"
+        >
+          {{ icon() }}
+        </mat-icon>
+      }
+      @if (label()) {
+        <span
+          class="nav-label"
+          [class.label-hidden]="!showLabels()"
+          [attr.aria-hidden]="!showLabels() ? 'true' : 'false'"
+        >
+          {{ label() | translate }}
+        </span>
+      }
+    </a>
+    <span
+      #routeContextTrigger="matMenuTrigger"
+      [matMenuTriggerFor]="contextMenu()"
+      class="mat-menu-anchor"
+      aria-hidden="true"
+    ></span>
+  } @else if (container() === 'href') {
+    <a
+      [href]="navHref()"
+      target="_blank"
+      mat-menu-item
+      rel="noopener noreferrer"
+      class="nav-link"
+      [class.expanded]="expanded()"
+      (click)="clicked.emit()"
+    >
+      @if (customPluginId(); as pluginId) {
+        <plugin-icon
+          class="nav-icon"
+          matMenuItemIcon
+          [pluginId]="pluginId"
+          [size]="18"
+          [fallbackIcon]="icon() || 'extension'"
+        ></plugin-icon>
+      } @else if (svgIcon()) {
+        <mat-icon
+          class="nav-icon"
+          [class.expand-icon]="container() === 'group' && svgIcon() === 'expand_more'"
+          [class.icon--svg]="true"
+          [class.icon--early-on]="svgIcon() === 'early_on'"
+          [svgIcon]="namedSvgIcon()"
+        ></mat-icon>
+      } @else if (icon()) {
+        <mat-icon
+          class="nav-icon"
+          [class.expand-icon]="container() === 'group' && icon() === 'expand_more'"
+        >
+          {{ icon() }}
+        </mat-icon>
+      }
+      @if (label()) {
+        <span
+          class="nav-label"
+          [class.label-hidden]="!showLabels()"
+          [attr.aria-hidden]="!showLabels() ? 'true' : 'false'"
+        >
+          {{ label() | translate }}
+        </span>
+      }
+    </a>
+  } @else if (container() === 'action' || container() === 'group') {
+    <!-- No matMenuTriggerFor here: even without a menu, its host bindings
+           overwrite aria-expanded and aria-controls. -->
+    <button
+      #plainBtn
+      class="nav-link"
+      mat-menu-item
+      [class.expanded]="container() === 'group' && expanded()"
+      [attr.aria-expanded]="container() === 'group' ? expanded() : null"
+      [attr.aria-controls]="container() === 'group' ? ariaControls() : null"
+      [class]="tourClass()"
+      [matMenuTriggerFor]="menuTriggerFor()"
+      (click)="clicked.emit()"
+      (contextmenu)="onContextMenu($event, groupContextTrigger)"
+    >
+      @if (customPluginId(); as pluginId) {
+        <plugin-icon
+          class="nav-icon"
+          matMenuItemIcon
+          [pluginId]="pluginId"
+          [size]="18"
+          [fallbackIcon]="icon() || 'extension'"
+        ></plugin-icon>
+      } @else if (svgIcon()) {
+        <mat-icon
+          class="nav-icon"
+          [class.expand-icon]="container() === 'group' && svgIcon() === 'expand_more'"
+          [class.icon--svg]="true"
+          [class.icon--early-on]="svgIcon() === 'early_on'"
+          [svgIcon]="namedSvgIcon()"
+        ></mat-icon>
+      } @else if (icon()) {
+        <mat-icon
+          class="nav-icon"
+          [class.expand-icon]="container() === 'group' && icon() === 'expand_more'"
+        >
+          {{ icon() }}
+        </mat-icon>
+      }
+      @if (label()) {
+        <span
+          class="nav-label"
+          [class.label-hidden]="!showLabels()"
+          [attr.aria-hidden]="!showLabels() ? 'true' : 'false'"
+        >
+          {{ label() | translate }}
+        </span>
+      }
+    </button>
+    <span
+      #groupContextTrigger="matMenuTrigger"
+      [matMenuTriggerFor]="contextMenu()"
+      class="mat-menu-anchor"
+      aria-hidden="true"
+    ></span>
+  }
+}

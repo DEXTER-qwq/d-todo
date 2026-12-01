@@ -1,0 +1,11 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+
+  planner-plan-view,
+  planner-mobile {
+    flex: 1;
+    min-height: 0;
+  }
+}

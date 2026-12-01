@@ -1,0 +1,9 @@
+@if (layoutService.isXs()) {
+  <planner-mobile></planner-mobile>
+} @else {
+  <planner-plan-view
+    #planView
+    cdkDropListGroup
+    cdkScrollable
+  ></planner-plan-view>
+}

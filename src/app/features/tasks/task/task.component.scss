@@ -1,0 +1,36 @@
+@use '../../../../styles/_globals.scss' as *;
+@use './task.component.mixins' as *;
+@use './task-base';
+@use './task-controls';
+
+:host.isDragReady:not(.cdk-drag-placeholder) {
+  background: var(--bg-lighter);
+  box-shadow: var(--whiteframe-shadow-8dp);
+  transition:
+    background var(--transition-duration-s) ease-out,
+    box-shadow var(--transition-duration-s) ease-out;
+
+  .box {
+    box-shadow: none;
+  }
+}
+
+// MS To Do style note marker: a muted icon + label under the title. The note
+// itself is edited in the detail panel, so the row stays one line tall.
+.task-note-indicator {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 100%;
+  margin: 1px 0 2px var(--s);
+  color: var(--text-color-muted);
+  font-size: var(--font-size-sm);
+  line-height: 1.2;
+
+  mat-icon {
+    width: 14px;
+    height: 14px;
+    font-size: 14px;
+    line-height: 14px;
+  }
+}

@@ -1,0 +1,238 @@
+import { HANDLED_ERROR_PROP_STR, IS_ELECTRON } from '../../app.constants';
+import { download, downloadLogs } from '../../util/download';
+import { privacyExport } from '../../imex/file-imex/privacy-export';
+import { getAppVersionStr } from '../../util/get-app-version-str';
+import { Log } from '../log';
+
+let isWasErrorAlertCreated = false;
+
+// Simple throttle implementation to avoid FinalizationRegistry dependency
+const createSimpleThrottle = (limit: number, interval: number) => {
+  const timestamps: number[] = [];
+
+  return <T extends (...args: unknown[]) => unknown>(fn: T) => {
+    return ((...args: Parameters<T>) => {
+      const now = Date.now();
+
+      // Remove old timestamps outside the interval
+      while (timestamps.length > 0 && timestamps[0] <= now - interval) {
+        timestamps.shift();
+      }
+
+      // Check if we've exceeded the limit
+      if (timestamps.length >= limit) {
+        return Promise.resolve(''); // Return empty string for throttled calls
+      }
+
+      timestamps.push(now);
+      return fn(...args);
+    }) as T;
+  };
+};
+
+const _getStacktrace = async (err: Error | any): Promise<string> => {
+  const isHttpError = err && (err.url || err.headers);
+  const isErrorWithStack = err && err.stack;
+
+  // Don't try to send stacktraces of HTTP errors as they are already logged on the server
+  if (!isHttpError && isErrorWithStack && !isHandledError(err)) {
+    const mod = await import('stacktrace-js');
+    const StackTrace = mod.default ?? mod;
+    return StackTrace.fromError(err, {
+      filter: (f) => f?.fileName !== 'log.ts',
+    }).then((stackframes) => {
+      return stackframes
+        .splice(0, 20)
+        .map((sf) => {
+          return sf.toString();
+        })
+        .join('\n');
+    });
+  } else if (!isHandledError(err)) {
+    Log.err('Error without stack', err);
+  }
+  return Promise.resolve('');
+};
+
+const throttle = createSimpleThrottle(2, 5000);
+const _getStacktraceThrottled = throttle(_getStacktrace);
+
+export const logAdvancedStacktrace = (
+  origErr: unknown,
+  additionalLogFn?: (stack: string) => void,
+): Promise<unknown> =>
+  _getStacktraceThrottled(origErr)
+    .then((stack) => {
+      document.getElementById('error-fetching-info-wrapper')?.remove();
+
+      // An empty resolve means we have nothing BETTER than the raw `err.stack`
+      // that createErrorAlert() already put into the dialog and the pre-filled
+      // GitHub report — the throttle (2 per 5s) swallowed this call, or the error
+      // carried no stack at all. Since this runs for EVERY error while the dialog
+      // is only built for the first one, a repeating throw (e.g. a selector that
+      // crashes on every store emission) reaches the throttle within milliseconds
+      // and would otherwise wipe the stacktrace out of the bug report the user
+      // then files — which is how #9647 and #7079 arrived with no stacktrace at all.
+      if (!stack) {
+        return;
+      }
+
+      if (additionalLogFn) {
+        additionalLogFn(stack);
+      }
+      // append to dialog
+      const stacktraceEl = document.getElementById('stack-trace');
+      if (stacktraceEl) {
+        stacktraceEl.innerText = stack;
+      }
+
+      // NOTE: there is an issue with this sometimes -> https://github.com/stacktracejs/stacktrace.js/issues/202
+    })
+    .catch((err) => Log.err(err));
+
+const _cleanHtml = (str: string): string => {
+  const div = document.createElement('div');
+  div.innerHTML = str;
+  return div.textContent || div.innerText || '';
+};
+
+export const createErrorAlert = (
+  err: string = '',
+  stackTrace: string,
+  origErr: unknown,
+  userData?: unknown,
+): void => {
+  if (isWasErrorAlertCreated) {
+    return;
+  }
+  // it seems for whatever reason, sometimes we get tags in our error which break the html
+  const errEscaped = _cleanHtml(err);
+
+  const errorAlert = document.createElement('div');
+  errorAlert.classList.add('global-error-alert');
+  errorAlert.style.color = 'black';
+  errorAlert.style.maxHeight = '100vh';
+  // Static structure only — every interpolated value below is injected via
+  // textContent/setAttribute so attacker-controlled error data (e.g. a sync
+  // error that wraps a malicious task title) cannot break out into HTML.
+  errorAlert.innerHTML = `
+    <div id="error-alert-inner-wrapper">
+    <h2 id="error-alert-title" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 2px;"></h2>
+    <pre id="error-alert-additional-log" style="line-height: 1; font-size: 11px; display: none;"></pre>
+
+    <div id="error-fetching-info-wrapper">
+      <div>Trying to load more info...</div>
+      <div class="spinner"></div>
+    </div>
+
+    <pre id="stack-trace"
+         style="line-height: 1.3; text-align: left; max-height: 240px; font-size: 12px; overflow: auto;"></pre>
+    <pre id="error-alert-meta" style="line-height: 1.3; font-size: 12px;"></pre>
+    </div>
+  `;
+
+  const titleEl = errorAlert.querySelector('#error-alert-title');
+  if (titleEl) titleEl.textContent = errEscaped;
+  if (typeof origErr === 'object' && origErr && 'additionalLog' in origErr) {
+    const logEl = errorAlert.querySelector<HTMLElement>('#error-alert-additional-log');
+    if (logEl) {
+      logEl.textContent = String((origErr as { additionalLog: unknown }).additionalLog);
+      logEl.style.display = '';
+    }
+  }
+  const stackEl = errorAlert.querySelector('#stack-trace');
+  if (stackEl) stackEl.textContent = stackTrace;
+  const metaEl = errorAlert.querySelector('#error-alert-meta');
+  if (metaEl) metaEl.textContent = getSimpleMeta();
+
+  document.body.append(errorAlert);
+  const innerWrapper = document.getElementById(
+    'error-alert-inner-wrapper',
+  ) as HTMLElement;
+
+  const btnReload = document.createElement('BUTTON');
+  btnReload.innerText = 'Reload App';
+  btnReload.addEventListener('click', () => {
+    if (IS_ELECTRON) {
+      window.ea.reloadMainWin();
+    } else {
+      window.location.reload();
+    }
+  });
+  innerWrapper.append(btnReload);
+
+  if (userData) {
+    const btnExport = document.createElement('BUTTON');
+    btnExport.innerText = 'Export data';
+    btnExport.addEventListener('click', async () => {
+      try {
+        await download('d-todo-crash-user-data-export.json', JSON.stringify(userData));
+      } catch (e) {
+        Log.error(e);
+      }
+    });
+    innerWrapper.append(btnExport);
+
+    const btnPrivacyExport = document.createElement('BUTTON');
+    btnPrivacyExport.innerText = 'PE';
+    btnPrivacyExport.title = 'Export anonymized data for debugging';
+    btnPrivacyExport.addEventListener('click', async () => {
+      // Type assertion needed for privacy export function
+      try {
+        await download(
+          'ANONYMIZED-d-todo-crash-user-data-export.json',
+          privacyExport(userData as Parameters<typeof privacyExport>[0]),
+        );
+      } catch (e) {
+        Log.error(e);
+      }
+    });
+    innerWrapper.append(btnPrivacyExport);
+  }
+
+  const btnLogs = document.createElement('BUTTON');
+  btnLogs.innerText = 'Logs';
+  btnLogs.addEventListener('click', async () => {
+    try {
+      await downloadLogs();
+    } catch (e) {
+      Log.error(e);
+    }
+  });
+  innerWrapper.append(btnLogs);
+
+  isWasErrorAlertCreated = true;
+
+  innerWrapper.style.visibility = 'hidden';
+  // let's wait a bit to ensure, that the sourcemaps have been parsed
+  setTimeout(() => {
+    innerWrapper.style.visibility = 'visible';
+  }, 1500);
+
+  if (IS_ELECTRON) {
+    window.ea.openDevTools();
+  }
+};
+
+export const getSimpleMeta = (): string => {
+  const n = window.navigator;
+  return `META: d todo ${getAppVersionStr()} __ ${IS_ELECTRON ? 'Electron' : 'Browser'} – ${
+    n.language
+  } – ${n.platform} – ${n.language} – UA:${n.userAgent}`;
+};
+
+export const isHandledError = (err: unknown): boolean => {
+  const errStr =
+    typeof err === 'string'
+      ? err
+      : typeof err === 'object' &&
+        err !== null &&
+        typeof (err as any).toString === 'function' &&
+        err.toString();
+  // NOTE: for some unknown reason sometimes err is undefined while err.toString is not...
+  // this is why we also check the string value
+  return (
+    (err && (err as any).hasOwnProperty(HANDLED_ERROR_PROP_STR)) ||
+    !!(errStr as string).match(HANDLED_ERROR_PROP_STR)
+  );
+};

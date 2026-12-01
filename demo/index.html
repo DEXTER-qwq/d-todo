@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>d todo v1.0.0 — 页面演示</title>
+    <style>
+      :root {
+        --ink: #15211f;
+        --muted: #5d6f6b;
+        --line: #d9e4e1;
+        --accent: #0f8f82;
+        --bg: #eef5f3;
+        --card: #ffffff;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family:
+          -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
+          'Hiragino Sans GB', sans-serif;
+        color: var(--ink);
+        background:
+          radial-gradient(1100px 500px at 10% -10%, #d9f0ea 0%, transparent 60%),
+          linear-gradient(180deg, #f7fbfa 0%, var(--bg) 55%, #e6efec 100%);
+        padding: 48px 32px 72px;
+      }
+      .wrap {
+        max-width: 1280px;
+        margin: 0 auto;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 8px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 38px;
+        letter-spacing: -0.02em;
+      }
+      h1 .badge {
+        display: inline-block;
+        margin-left: 10px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: var(--accent);
+        color: #fff;
+        font-size: 14px;
+        font-weight: 600;
+        vertical-align: middle;
+        letter-spacing: 0;
+      }
+      .sub {
+        margin: 10px 0 0;
+        color: var(--muted);
+        font-size: 15px;
+        line-height: 1.7;
+        max-width: 720px;
+      }
+      .meta {
+        color: var(--muted);
+        font-size: 13px;
+        text-align: right;
+        line-height: 1.8;
+        white-space: nowrap;
+      }
+      .platform {
+        margin-top: 44px;
+      }
+      .platform-head {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+        margin-bottom: 18px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--line);
+      }
+      .platform-head h2 {
+        margin: 0;
+        font-size: 22px;
+      }
+      .platform-head span {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .grid {
+        display: grid;
+        gap: 22px;
+      }
+      .grid.mac {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .grid.android {
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        align-items: start;
+      }
+      figure {
+        margin: 0;
+      }
+      figcaption {
+        margin-top: 10px;
+        color: var(--muted);
+        font-size: 13px;
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      figcaption strong {
+        color: var(--ink);
+        font-weight: 600;
+      }
+      /* macOS window */
+      .window {
+        border-radius: 12px;
+        overflow: hidden;
+        background: #fff;
+        box-shadow:
+          0 1px 0 rgba(255, 255, 255, 0.7) inset,
+          0 24px 48px -18px rgba(17, 60, 53, 0.38),
+          0 2px 8px rgba(17, 60, 53, 0.08);
+        border: 1px solid #cfdedb;
+      }
+      .window-bar {
+        height: 34px;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding: 0 12px;
+        background: linear-gradient(#f7faf9, #edf3f1);
+        border-bottom: 1px solid #dce7e4;
+      }
+      .dot {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+      }
+      .dot.r {
+        background: #ff5f57;
+      }
+      .dot.y {
+        background: #febc2e;
+      }
+      .dot.g {
+        background: #28c840;
+      }
+      .window-title {
+        margin-left: 10px;
+        font-size: 12px;
+        color: #647975;
+      }
+      .window img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      /* Android phone */
+      .phone {
+        position: relative;
+        border: 10px solid #101816;
+        border-radius: 38px;
+        background: #101816;
+        box-shadow: 0 26px 50px -20px rgba(12, 46, 40, 0.5);
+        overflow: hidden;
+      }
+      .phone::before {
+        content: '';
+        position: absolute;
+        top: 8px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 96px;
+        height: 20px;
+        border-radius: 999px;
+        background: #101816;
+        z-index: 2;
+      }
+      .phone img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .note {
+        margin-top: 40px;
+        padding: 18px 20px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.7);
+        border: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.8;
+      }
+      .note b {
+        color: var(--ink);
+      }
+      @media (max-width: 640px) {
+        body {
+          padding: 28px 16px 48px;
+        }
+        h1 {
+          font-size: 30px;
+        }
+        .meta {
+          text-align: left;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <div>
+          <h1>d todo <span class="badge">v1.0.0</span></h1>
+          <p class="sub">
+            页面演示 · 使用假数据（工作 / 个人 / 学习三个项目与 8 条今日任务，均不含预估时长）。
+            截图来自真实运行的应用，分别以 macOS 桌面视口与 Android 手机视口生成。
+          </p>
+        </div>
+        <div class="meta">
+          平台：macOS · Android<br />
+          同步：仅 Dropbox · 本地优先
+        </div>
+      </header>
+
+      <section class="platform">
+        <div class="platform-head">
+          <h2>macOS</h2>
+          <span>1512 × 982 · 侧边栏 + 任务列表</span>
+        </div>
+        <div class="grid mac">
+          <figure>
+            <div class="window">
+              <div class="window-bar">
+                <i class="dot r"></i><i class="dot y"></i><i class="dot g"></i>
+                <span class="window-title">d todo — 今天</span>
+              </div>
+              <img src="mac-today.png" alt="macOS 今天页面" />
+            </div>
+            <figcaption><strong>今天</strong><span>8 条任务</span></figcaption>
+          </figure>
+          <figure>
+            <div class="window">
+              <div class="window-bar">
+                <i class="dot r"></i><i class="dot y"></i><i class="dot g"></i>
+                <span class="window-title">d todo — 工作</span>
+              </div>
+              <img src="mac-project.png" alt="macOS 项目页面" />
+            </div>
+            <figcaption><strong>项目 · 工作</strong><span>按项目聚合 · 今日计划</span></figcaption>
+          </figure>
+          <figure>
+            <div class="window">
+              <div class="window-bar">
+                <i class="dot r"></i><i class="dot y"></i><i class="dot g"></i>
+                <span class="window-title">d todo — 设置</span>
+              </div>
+              <img src="mac-settings.png" alt="macOS 设置页面" />
+            </div>
+            <figcaption><strong>设置</strong><span>常规 · 外观 · 应用功能</span></figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="platform">
+        <div class="platform-head">
+          <h2>Android</h2>
+          <span>390 × 844 · 移动端布局</span>
+        </div>
+        <div class="grid android">
+          <figure>
+            <div class="phone"><img src="android-today.png" alt="Android 今天页面" /></div>
+            <figcaption><strong>今天</strong><span>移动端任务列表</span></figcaption>
+          </figure>
+          <figure>
+            <div class="phone"><img src="android-project.png" alt="Android 项目页面" /></div>
+            <figcaption><strong>项目 · 工作</strong><span>移动端项目视图</span></figcaption>
+          </figure>
+          <figure>
+            <div class="phone"><img src="android-settings.png" alt="Android 设置页面" /></div>
+            <figcaption><strong>设置</strong><span>移动端设置分组</span></figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <div class="note">
+        <b>说明：</b>任务、项目、预估时长均为演示用假数据，不包含任何真实用户内容。
+        截图由 Playwright 驱动真实应用生成；macOS 使用 1512×982 视口，Android 使用
+        390×844 视口。图片文件位于同一 <code>demo/</code> 目录。
+      </div>
+    </div>
+  </body>
+</html>

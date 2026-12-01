@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>d todo</title>
+
+    <!--
+      interactive-widget=resizes-content makes the virtual keyboard shrink the
+      *layout* viewport on mobile web (Chrome/Android) instead of only the
+      visual viewport (the default `resizes-visual`). This mirrors what the
+      native builds already do — Android `adjustResize` and iOS Keyboard
+      `resize: 'native'` both resize the WebView — so the fixed global add-task
+      bar (position: fixed; bottom) re-anchors above the keyboard on the web app
+      the same way it does natively. Ignored where it doesn't apply: native
+      WebViews (keyboard handled natively), iOS Safari (unsupported → falls back
+      to the JS `--keyboard-height` visualViewport tracking), and desktop.
+
+      viewport-fit=cover is load-bearing on Android beyond the notch: Capacitor's
+      SystemBars only passes real insets through (WebView >= 140) when it reads it
+      back from this tag, and capacitor.config.ts promises it up front via
+      SystemBars.initialViewportFitValueHint: 'cover' — change both together. See
+      NativeInsetShimGate and docs/android-edge-to-edge-keyboard.md.
+    -->
+    <meta
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+      name="viewport"
+    />
+    <link
+      href="favicon.ico"
+      rel="shortcut icon"
+      type="image/x-icon"
+    />
+    <link
+      href="assets/icons/apple-touch-icon.png"
+      rel="apple-touch-icon"
+      sizes="180x180"
+    />
+    <link
+      href="assets/icons/favicon-16x16.png"
+      rel="icon"
+      sizes="16x16"
+      type="image/png"
+    />
+    <link
+      href="assets/icons/favicon-32x32.png"
+      rel="icon"
+      sizes="32x32"
+      type="image/png"
+    />
+    <link
+      href="assets/icons/favicon-192x192.png"
+      rel="icon"
+      sizes="192x192"
+      type="image/png"
+    />
+    <link
+      color="#5bbad5"
+      href="assets/icons/safari-pinned-tab.svg"
+      rel="mask-icon"
+    />
+
+    <meta
+      content="assets/icons/s/mstile-150x150.png"
+      name="msapplication-TileImage"
+    />
+    <meta
+      content="#0b77d2"
+      name="msapplication-TileColor"
+    />
+
+    <link
+      href="manifest.json"
+      rel="manifest"
+    />
+    <meta
+      content="#0b77d2"
+      name="theme-color"
+    />
+    <meta
+      content="yes"
+      name="mobile-web-app-capable"
+    />
+    <meta
+      content="#2b5797"
+      name="msapplication-TileColor"
+    />
+    <meta
+      content="assets/icons/browserconfig.xml"
+      name="msapplication-config"
+    />
+    <!-- Content-Security-Policy. See GHSA-78rv-m663-4fph.
+      'unsafe-eval' and 'unsafe-inline' currently CANNOT be dropped:
+        - the plugin runtime runs plugin code via `new Function`
+          (src/app/plugins/plugin-runner.ts) → needs 'unsafe-eval';
+        - the inline browser-compat bootstrap <script> below also uses
+          `new Function` and is inline → needs both.
+      The packaged app loads the renderer over file:// (electron/main-window.ts),
+      where 'self' is an opaque origin, so tightening script-src to 'self' is
+      unreliable. A real lockdown (dropping unsafe-inline/unsafe-eval) needs:
+      a registered app:// scheme instead of file://, plugin execution moved into
+      a sandboxed iframe/worker, and the inline bootstrap externalized.
+      object-src 'none' is safe to set now (the app embeds no <object>/<embed>).
+      @see https://content-security-policy.com/ -->
+    <meta
+      content="default-src * uploaded:;
+          connect-src * data: blob: filesystem: uploaded:;
+          frame-src * data: blob:;
+          font-src * data:;
+          img-src * data: blob: filesystem: file:;
+          style-src * 'unsafe-inline' ;
+          object-src 'none';
+          script-src * 'self' 'unsafe-inline' 'unsafe-eval' blob:"
+      http-equiv="Content-Security-Policy"
+    />
+    <base href="./" />
+    <script>
+      // Launch screen: paint the app's frame (background, bottom bar space)
+      // before any JS bundle runs, so the app looks open at once and its
+      // content arrives in place. Colors come from the last session's frame
+      // (launch-frame.ts, LS.LAUNCH_FRAME), the nav geometry from the side
+      // nav's own keys; the defaults below cover a first launch.
+      (function () {
+        var root = document.documentElement;
+        var get = function (key) {
+          try {
+            return localStorage.getItem(key);
+          } catch (e) {
+            return null;
+          }
+        };
+        // LS.DARK_MODE: 'dark' | 'light' | 'system' (GlobalThemeService)
+        var mode = get('DARK_MODE');
+        if (mode === 'dark' || mode === 'light') {
+          root.setAttribute('data-sp-mode', mode);
+        }
+        var isDark =
+          mode === 'dark' ||
+          (mode !== 'light' &&
+            !!window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches);
+
+        // LS.LAST_BOOT_MS (boot-splash.ts): the last start was quick, so this
+        // one likely is too; a tip would not stay up long enough to be read.
+        var lastBootMs = parseInt(get('SUP_LAST_BOOT_MS'), 10);
+        if (!isNaN(lastBootMs) && lastBootMs < 2000) {
+          root.setAttribute('data-sp-quick-boot', '');
+        }
+
+        // Mirrors MagicSideNavComponent: 190–400px, default 260, collapsed 56.
+        var width = parseInt(get('SUP_NAV_SIDEBAR_WIDTH'), 10);
+        width = isNaN(width) ? 260 : Math.max(190, Math.min(400, width));
+        var isCollapsed = get('SUP_NAV_SIDEBAR_EXPANDED') === 'false';
+        root.style.setProperty('--sp-nav-w', (isCollapsed ? 56 : width) + 'px');
+
+        try {
+          var frame = JSON.parse(get('SUP_LAUNCH_FRAME') || '{}')[
+            isDark ? 'dark' : 'light'
+          ];
+          if (frame) {
+            root.style.setProperty('--sp-bg', frame.bg);
+            root.style.setProperty('--sp-fg', frame.fg);
+            if (frame.backdrop) {
+              root.style.setProperty('--sp-backdrop', frame.backdrop);
+            }
+            if (frame.bottomBar) {
+              root.style.setProperty('--sp-bottom', frame.bottomBar + 'px');
+            }
+            if (frame.isRtl) {
+              root.setAttribute('data-sp-rtl', '');
+            }
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <style type="text/css">
+      /* Defaults: the default theme's --bg and text colors, and
+         the 44px phone bottom bar (MobileBottomNavComponent). */
+      :root {
+        --sp-bg: #131314;
+        --sp-fg: #e6e6e6;
+        --sp-backdrop: none;
+        --sp-nav-w: 260px;
+        --sp-bottom: calc(44px + env(safe-area-inset-bottom, 0px));
+      }
+
+      @media (prefers-color-scheme: light) {
+        :root:not([data-sp-mode='dark']) {
+          --sp-bg: #f8f8f7;
+          --sp-fg: #2c2c2c;
+        }
+      }
+
+      :root[data-sp-mode='light'] {
+        --sp-bg: #f8f8f7;
+        --sp-fg: #2c2c2c;
+      }
+
+      html,
+      body {
+        height: 100%;
+      }
+
+      body {
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        background: var(--sp-bg);
+        color: var(--sp-fg);
+      }
+
+      /* A sibling of <app-root>, so bootstrapping does not wipe it. When the
+         shell renders, on phones it uncovers the bottom bar and keeps covering
+         only the content area (showShellUnderBootSplash); once data is loaded,
+         it fades out (fadeOutBootSplash, both in AppComponent). z-index stays
+         below the CDK overlay (1000): startup dialogs show above it. */
+      #app-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 999;
+        background: var(--sp-bg);
+        color: var(--sp-fg);
+        cursor: grab;
+        -webkit-app-region: drag;
+        /* Short: the content below is ready; the fade only softens the cut. */
+        transition: opacity 180ms cubic-bezier(0.4, 0, 1, 1);
+      }
+
+      #app-splash::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: var(--sp-backdrop);
+        pointer-events: none;
+      }
+
+      #app-splash:active {
+        cursor: grabbing;
+      }
+
+      /* Phones: steps back to the content area, so the bottom bar can slide
+         up and be used while data loads. Below the navs
+         (--z-mobile-bottom-nav 50, --z-side-nav 60): the add task button
+         reaches up into the content area. Desktop keeps the whole window
+         covered: the side nav shows as the splash fades out. */
+      @media (max-width: 599px) {
+        #app-splash.is-shell-shown {
+          z-index: 49;
+          background: none;
+          pointer-events: none;
+          -webkit-app-region: no-drag;
+        }
+
+        #app-splash.is-shell-shown::before {
+          display: none;
+        }
+
+        /* Fixed, so the backdrop lines up with the app's full-window one. */
+        #app-splash.is-shell-shown .app-loading {
+          background:
+            var(--sp-backdrop) fixed,
+            var(--sp-bg);
+          pointer-events: auto;
+          -webkit-app-region: drag;
+        }
+      }
+
+      #app-splash.is-hiding {
+        opacity: 0;
+        pointer-events: none;
+        -webkit-app-region: no-drag;
+      }
+
+      /* The content area, where the page will appear. The tip is shifted back
+         by half the nav (--sp-shift), so it sits centred in the window. */
+      .app-loading {
+        --sp-shift: calc(var(--sp-nav-w) / -2);
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: var(--sp-nav-w);
+        right: 0;
+      }
+
+      [data-sp-rtl] .app-loading {
+        --sp-shift: calc(var(--sp-nav-w) / 2);
+        left: 0;
+        right: var(--sp-nav-w);
+      }
+
+      @media (max-width: 599px) {
+        /* Above where the bottom bar will be. */
+        .app-loading,
+        [data-sp-rtl] .app-loading {
+          --sp-shift: 0px;
+          left: 0;
+          right: 0;
+          bottom: var(--sp-bottom);
+        }
+      }
+
+      /* Centred on the window, not the content area: that is where the Android
+         system splash draws the same icon (android/.../drawable/ic_splash.xml),
+         whatever the bar and inset sizes, so the hand-off cannot make it jump;
+         and it stays put when the bottom bar is uncovered. */
+      .app-loading .logo {
+        position: fixed;
+        left: 50%;
+        top: 50%;
+        width: 72px;
+        height: 72px;
+        margin: -36px 0 0 -36px;
+      }
+
+      .app-loading .logo path {
+        fill: none;
+        stroke: var(--sp-fg);
+      }
+
+      .app-loading .spinner-pulse {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        width: 112px;
+        height: 112px;
+        margin: -56px 0 0 -56px;
+        border-radius: 50%;
+        background-color: #6495ed;
+        opacity: 0;
+        animation: sp-pulse 2s ease-in-out infinite;
+      }
+
+      @keyframes sp-pulse {
+        0%,
+        100% {
+          opacity: 0;
+          transform: scale(0.8);
+        }
+        50% {
+          opacity: 0.12;
+          transform: scale(1);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .app-loading .spinner-pulse {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body class="mat-typography">
+    <app-root></app-root>
+    <div
+      id="app-splash"
+      class="loading-full-page-wrapper"
+    >
+      <div class="app-loading">
+        <div class="spinner-pulse"></div>
+
+        <svg
+          class="logo"
+          viewBox="0 0 64 64"
+          fill="none"
+        >
+          <path
+            d="M 18 33 L 28 43 L 47 21"
+            stroke="currentColor"
+            stroke-width="6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </div>
+    </div>
+    <noscript>Please enable JavaScript to use this application.</noscript>
+    <script>
+      // Browser compatibility check — must use ES5 syntax only.
+      // The app targets ES2022+ (Safari 18+, Chrome 107+). On older browsers the
+      // compiled JS will fail to parse, leaving the user stuck on the splash screen.
+      // This detects unsupported browsers early and shows a helpful message.
+      (function () {
+        var unsupported = false;
+        if (typeof structuredClone !== 'function') {
+          unsupported = true;
+        }
+        if (!unsupported) {
+          try {
+            new Function('class C { static {} }')();
+          } catch (e) {
+            unsupported = true;
+          }
+        }
+        if (unsupported) {
+          var el = document.querySelector('.app-loading');
+          if (el) {
+            el.innerHTML =
+              '<div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);' +
+              'width:min(400px,calc(100% - 48px));text-align:center">' +
+              '<h2 style="font:500 20px/28px sans-serif;margin:0 0 16px">Browser Update Required</h2>' +
+              '<p style="font:400 14px/22px sans-serif;margin:0 0 12px">' +
+              'd todo requires a newer browser version to run.' +
+              '</p>' +
+              '<p style="font:400 14px/22px sans-serif;margin:0">' +
+              'Please update your operating system or browser and try again.' +
+              '</p>' +
+              '</div>';
+          }
+        }
+      })();
+
+      (function () {})();
+    </script>
+  </body>
+</html>

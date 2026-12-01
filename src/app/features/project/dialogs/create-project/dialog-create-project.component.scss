@@ -1,0 +1,121 @@
+h1,
+mat-dialog-actions {
+  :host-context([dir='rtl']) & {
+    direction: rtl;
+  }
+}
+
+// MS To Do-style "new list" / rename card (phones only; the desktop branch
+// still renders the Formly form). The card owns the padding because the
+// Material dialog surface is stripped of its own padding for it.
+.mobile-create-project {
+  display: flex;
+  flex-direction: column;
+  padding: var(--s3) var(--s3) var(--s2);
+  min-width: 0;
+}
+
+.ms-title {
+  margin: 0 0 var(--s3);
+  padding: 0;
+  font-size: 20px;
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-snug);
+  color: var(--text-color-most-intense);
+}
+
+// Icon + underlined name field, the row that carries the dialog's purpose.
+.ms-name-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s);
+}
+
+.ms-name-icon {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  font-size: 24px;
+  line-height: 24px;
+  color: var(--c-primary);
+}
+
+.ms-name-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: var(--s) 0;
+  border: 0;
+  border-bottom: 1px solid var(--separator-color);
+  border-radius: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--font-size-md);
+  color: var(--text-color);
+  outline: none;
+  transition: border-color var(--transition-duration-s) ease-out;
+
+  &::placeholder {
+    color: var(--text-color-muted);
+  }
+
+  &:focus {
+    border-bottom-color: var(--c-primary);
+  }
+}
+
+// Colour swatches. The selected one shows a white dot, as MS To Do does, so
+// the choice reads even when the swatch's own colour is pale. Six columns with
+// the swatches spread across the card mirrors the reference and keeps the
+// palette (19 presets) in a tidy block instead of ragged rows.
+.ms-colors {
+  display: grid;
+  grid-template-columns: repeat(6, 34px);
+  justify-content: space-between;
+  gap: var(--s2) 0;
+  padding: var(--s3) 0 var(--s2);
+}
+
+.ms-color {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  // Keeps pale swatches visible on a white card.
+  box-shadow: inset 0 0 0 1px var(--divider-color);
+  transition: transform var(--transition-duration-s) var(--ani-standard-timing);
+
+  &:active {
+    transform: scale(0.9);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus-ring-color);
+    outline-offset: 2px;
+  }
+
+  &.is-active::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 10px;
+    height: 10px;
+    margin: auto;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 0 1px color-mix(in srgb, #000 12%, transparent);
+  }
+}
+
+.ms-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--s-half);
+  padding-top: var(--s2);
+}
+
+.ms-submit {
+  font-weight: var(--font-weight-semibold);
+}

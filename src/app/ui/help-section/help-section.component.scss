@@ -1,0 +1,21 @@
+:host {
+  display: block;
+
+  .help-text {
+    margin-bottom: var(--s4);
+    padding: var(--s2) var(--s3);
+    border-radius: var(--card-border-radius);
+    background: var(--bg-lightest);
+    color: var(--text-color-muted);
+    font-size: var(--font-size-sm, 13px);
+    line-height: 1.5;
+
+    ::ng-deep p {
+      margin: 0 0 var(--s-half);
+    }
+
+    ::ng-deep p:last-child {
+      margin-bottom: 0;
+    }
+  }
+}

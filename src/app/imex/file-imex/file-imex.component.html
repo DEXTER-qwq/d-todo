@@ -1,0 +1,60 @@
+<button
+  (click)="downloadBackup()"
+  color="primary"
+  mat-stroked-button
+  type="button"
+>
+  <mat-icon>file_upload</mat-icon>
+  {{ T.FILE_IMEX.EXPORT_DATA | translate }}
+</button>
+
+<button
+  (click)="fileInput.click()"
+  color="primary"
+  mat-stroked-button
+  type="button"
+>
+  <mat-icon>file_download</mat-icon>
+  {{ T.FILE_IMEX.IMPORT_FROM_FILE | translate }}
+</button>
+
+<input
+  #fileInput
+  (change)="handleFileInput($event)"
+  hidden
+  id="file"
+  type="file"
+/>
+
+<button
+  (click)="openTodoistImport()"
+  color="primary"
+  mat-stroked-button
+  type="button"
+>
+  <mat-icon>move_to_inbox</mat-icon>
+  {{ T.FILE_IMEX.IMPORT_FROM_TODOIST | translate }}
+</button>
+
+<button
+  (click)="openTickTickImport()"
+  color="primary"
+  mat-stroked-button
+  type="button"
+>
+  <mat-icon>move_to_inbox</mat-icon>
+  {{ T.FILE_IMEX.IMPORT_FROM_TICKTICK | translate }}
+</button>
+
+<!-- Microsoft rejects sign-in token requests from the native WebViews (#9546) -->
+@if (!IS_NATIVE_PLATFORM) {
+  <button
+    (click)="openMsTodoImport()"
+    color="primary"
+    mat-stroked-button
+    type="button"
+  >
+    <mat-icon>move_to_inbox</mat-icon>
+    {{ T.FILE_IMEX.IMPORT_FROM_MS_TODO | translate }}
+  </button>
+}

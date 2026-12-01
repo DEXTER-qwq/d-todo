@@ -1,0 +1,26 @@
+<!-- The items sit in this template, next to their <mat-menu>: MatMenu's arrow
+     keys only reach items written in its own template (#11403). -->
+<mat-menu #menu="matMenu">
+  <ng-template matMenuContent>
+    <button
+      mat-menu-item
+      (click)="editFolder()"
+    >
+      <mat-icon>edit</mat-icon>
+      <span>{{ T.G.RENAME | translate }}</span>
+    </button>
+
+    <button
+      mat-menu-item
+      (click)="deleteFolder()"
+    >
+      <mat-icon>delete</mat-icon>
+      <span>{{
+        (treeKind === MenuTreeKind.PROJECT
+          ? T.F.PROJECT_FOLDER.UNGROUP
+          : T.F.TAG_FOLDER.UNGROUP
+        ) | translate
+      }}</span>
+    </button>
+  </ng-template>
+</mat-menu>

@@ -1,0 +1,62 @@
+:host {
+  display: block;
+  height: 100%;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.planner-mobile {
+  padding: var(--s2) 0 calc(var(--s6) + var(--safe-area-bottom, 0px));
+}
+
+.day {
+  margin-bottom: var(--s2);
+}
+
+// MS To Do group header: quiet label row, count on the far right.
+.day-title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-half);
+  margin: 0;
+  padding: var(--s2) var(--s3) var(--s);
+  color: var(--text-color);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.day.is-overdue .day-title {
+  color: var(--c-warn);
+}
+
+.day-date {
+  color: var(--text-color-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.day-count {
+  margin-left: auto;
+  color: var(--text-color-muted);
+  font-size: 12px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+// Flat rows: the shared planner card reads as a card at this density, which
+// fights the grouped list. Scoped to this mobile view only.
+:host ::ng-deep planner-task {
+  margin: 0 var(--s3);
+  min-height: 48px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.empty {
+  padding: var(--s4) var(--s3);
+  color: var(--text-color-muted);
+  text-align: center;
+}

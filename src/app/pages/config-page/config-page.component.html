@@ -1,0 +1,252 @@
+<div class="page-settings page-wrapper">
+  @if (globalCfg) {
+    <div class="settings-container">
+      <div class="settings-layout">
+        <aside class="settings-nav">
+          <mat-form-field
+            class="settings-search"
+            appearance="outline"
+            subscriptSizing="dynamic"
+          >
+            <mat-icon matPrefix>search</mat-icon>
+            <input
+              matInput
+              [attr.aria-label]="T.PS.SEARCH_PLACEHOLDER | translate"
+              [placeholder]="T.PS.SEARCH_PLACEHOLDER | translate"
+              [matAutocomplete]="settingsSearchAutoEl"
+              [ngModel]="searchQuery"
+              (ngModelChange)="onSearchChange($event)"
+            />
+            @if (searchQuery) {
+              <button
+                (click)="onSearchChange('')"
+                [attr.aria-label]="T.G.CLEAR | translate"
+                mat-icon-button
+                matSuffix
+                type="button"
+              >
+                <mat-icon>clear</mat-icon>
+              </button>
+            }
+          </mat-form-field>
+
+          <mat-autocomplete
+            #settingsSearchAutoEl="matAutocomplete"
+            class="settings-search-panel"
+            (optionSelected)="goToSearchResult($event.option.value)"
+            [autoActiveFirstOption]="true"
+          >
+            <!-- Guarded so an empty panel (and "no results") can't pop open on focus. -->
+            @if (searchQuery) {
+              @for (result of searchResults; track $index) {
+                <mat-option [value]="result">
+                  <span>{{ result.labelKey | translate }}</span>
+                  <span class="search-result__path">
+                    {{ result.tabLabelKey | translate }}
+                    @if (result.matchedLabelKey) {
+                      › {{ result.matchedLabelKey | translate }}
+                    }
+                  </span>
+                </mat-option>
+              } @empty {
+                <mat-option [disabled]="true">{{
+                  T.PS.SEARCH_NO_RESULTS | translate
+                }}</mat-option>
+              }
+            }
+          </mat-autocomplete>
+          <nav
+            class="settings-nav-list"
+            [attr.aria-label]="T.MH.SETTINGS | translate"
+          >
+            @for (item of settingsNavItems; track item.index) {
+              <button
+                type="button"
+                class="settings-nav-item"
+                [class.is-active]="selectedTabIndex === item.index"
+                [attr.aria-current]="selectedTabIndex === item.index ? 'page' : null"
+                (click)="selectTab(item.index)"
+              >
+                <mat-icon aria-hidden="true">{{ item.icon }}</mat-icon>
+                <span>{{ item.labelKey | translate }}</span>
+              </button>
+            }
+          </nav>
+        </aside>
+        <div class="settings-content">
+          <h2 class="mat-h2 section-title">
+            {{ selectedTab.labelKey | translate }}
+          </h2>
+          @switch (selectedTabIndex) {
+            @case (0) {
+              <div class="settings-pane">
+                <section class="config-section account-section">
+                  <div class="account-section__identity">
+                    <div class="account-section__avatar">{{ displayInitial }}</div>
+                    <div class="account-section__meta">
+                      <div class="account-section__name">
+                        {{ displayName || 'd todo' }}
+                      </div>
+                      <div class="account-section__subtitle">
+                        {{ T.MH.LOCAL_ACCOUNT | translate }}
+                      </div>
+                    </div>
+                  </div>
+                  <mat-form-field
+                    class="account-section__field"
+                    appearance="outline"
+                    subscriptSizing="dynamic"
+                  >
+                    <mat-label>{{ T.GCF.MISC.USER_DISPLAY_NAME | translate }}</mat-label>
+                    <input
+                      matInput
+                      type="text"
+                      [ngModel]="displayName"
+                      (change)="onDisplayNameChange($event)"
+                      [attr.aria-label]="T.GCF.MISC.USER_DISPLAY_NAME | translate"
+                    />
+                  </mat-form-field>
+                  <p class="account-section__hint">
+                    {{ T.GCF.MISC.USER_DISPLAY_NAME_HINT | translate }}
+                  </p>
+                </section>
+
+                <section class="config-section appearance-section">
+                  <theme-selector></theme-selector>
+                </section>
+                @for (section of generalFormCfg; track section.key) {
+                  <section class="config-section section-{{ section.key }}">
+                    <config-section
+                      (save)="saveGlobalCfg($event)"
+                      (isExpandedChange)="onSectionExpandedChange(section, $event)"
+                      [cfg]="getGlobalCfgSection(section.key)"
+                      [isExpanded]="isSectionExpanded(section)"
+                      [section]="section"
+                    ></config-section>
+                  </section>
+                }
+              </div>
+            }
+            @case (1) {
+              <div class="settings-pane">
+                @for (section of globalTasksFormCfg; track section.key) {
+                  <section class="config-section section-{{ section.key }}">
+                    <config-section
+                      (save)="saveGlobalCfg($event)"
+                      (isExpandedChange)="onSectionExpandedChange(section, $event)"
+                      [cfg]="getGlobalCfgSection(section.key)"
+                      [isExpanded]="isSectionExpanded(section)"
+                      [section]="section"
+                    ></config-section>
+                  </section>
+                }
+
+                <!-- @todo: Create a single style for forming all the settings elements.
+                      Make all as "sections" or as "forms" consistently.
+          -->
+                <section class="config-section sound-section">
+                  <config-sound-form
+                    [cfg]="getGlobalCfgSection('sound')"
+                    (save)="saveGlobalCfg($event)"
+                  ></config-sound-form>
+                </section>
+              </div>
+            }
+            @case (2) {
+              <div class="settings-pane">
+                <section class="config-section sync-summary">
+                  @let status = syncStatus();
+                  @if (!status.providerId) {
+                    <p class="sync-summary__intro">
+                      {{ 'PS.SYNC.EMPTY_STATE_HINT' | translate }}
+                    </p>
+                    <div class="sync-summary__actions">
+                      <button
+                        (click)="openSyncCfgDialog()"
+                        color="primary"
+                        mat-flat-button
+                        type="button"
+                      >
+                        <mat-icon>cloud_sync</mat-icon>
+                        {{ 'PS.SYNC.SET_UP_SYNC' | translate }}
+                      </button>
+                    </div>
+                  } @else {
+                    <div class="sync-summary__status">
+                      <span class="sync-summary__provider">
+                        <mat-icon>cloud_sync</mat-icon>
+                        {{ status.providerId }}
+                      </span>
+                      @if (status.needsAuth) {
+                        <span class="sync-summary__pill sync-summary__pill--warn">
+                          {{ 'PS.SYNC.NEEDS_AUTH' | translate }}
+                        </span>
+                      }
+                      @if (status.isEncrypted) {
+                        <span class="sync-summary__pill">
+                          <mat-icon>lock</mat-icon>
+                          {{ 'PS.SYNC.ENCRYPTED' | translate }}
+                        </span>
+                      }
+                    </div>
+                    <div class="sync-summary__actions">
+                      <button
+                        (click)="triggerSync()"
+                        color="primary"
+                        mat-flat-button
+                        type="button"
+                      >
+                        <mat-icon>sync</mat-icon>
+                        {{ 'F.SYNC.BTN_SYNC_NOW' | translate }}
+                      </button>
+                      <button
+                        (click)="openSyncCfgDialog()"
+                        mat-stroked-button
+                        type="button"
+                      >
+                        <mat-icon>tune</mat-icon>
+                        {{ 'PS.SYNC.CONFIGURE' | translate }}
+                      </button>
+                    </div>
+                  }
+                </section>
+
+                @for (section of globalImexFormCfg; track section.key) {
+                  <section class="config-section imex-section section-{{ section.key }}">
+                    <config-section
+                      (save)="saveGlobalCfg($event)"
+                      (isExpandedChange)="onSectionExpandedChange(section, $event)"
+                      [cfg]="getGlobalCfgSection(section.key)"
+                      [isExpanded]="isSectionExpanded(section)"
+                      [section]="section"
+                    ></config-section>
+                  </section>
+                }
+              </div>
+            }
+          }
+        </div>
+      </div>
+    </div>
+  }
+</div>
+
+<footer
+  class="version-footer"
+  title="Rev {{ versions?.revision }} {{ versions?.branch }} {{ versions?.version }}"
+>
+  d todo
+  <a
+    class="version"
+    [matTooltip]="T.PS.CLICK_TO_COPY_VERSION | translate"
+    (click)="copyVersionToClipboard(appVersion); $event?.preventDefault()"
+    href="#"
+    >{{ appVersion }}<mat-icon>content_copy</mat-icon></a
+  >
+  –
+  <a
+    (click)="showLogs(); $event?.preventDefault()"
+    href="#"
+    >Logs</a
+  >
+</footer>

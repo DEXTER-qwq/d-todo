@@ -1,0 +1,23 @@
+# Notices
+
+`d todo` is a personal fork of
+[Super Productivity](https://github.com/super-productivity/super-productivity),
+Copyright (c) 2018 Johannes Millan, and is distributed under the MIT License;
+see [LICENSE](LICENSE). The fork keeps the upstream copyright notice and, as
+required by the MIT License, this attribution.
+
+This repository also contains third-party material under the licenses below.
+
+- **Mentions UI** (`src/app/ui/mentions/`): MIT License, Copyright (c) 2016 Dan
+  MacFarlane; see `src/app/ui/mentions/LICENSE`.
+- **Material Symbols icon font** (`src/assets/fonts/material-symbols-outlined.woff2`):
+  Apache License 2.0, Copyright 2022 Google LLC.
+- **Background photo** (`src/assets/bg/NIGHT_manuel-will.jpg`): photo by
+  [Manuel Will](https://unsplash.com/@manuelwill) on Unsplash, used under the
+  [Unsplash License](https://unsplash.com/license). Currently unused by the app
+  and kept only as an asset.
+
+Everything else in the upstream repository that carried a separate notice —
+the Diátaxis skill texts, the Vale rule sets, the E2E and release
+infrastructure, and the self-hosted sync server — has been removed from this
+fork, so its notices no longer apply.

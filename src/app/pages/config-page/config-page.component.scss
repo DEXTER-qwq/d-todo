@@ -1,0 +1,379 @@
+@use '../../../styles/_globals.scss' as *;
+
+// The routed page is the scroll container. Reserve the scrollbar track so
+// switching tabs (different content heights) can't shift centred content
+// sideways as the scrollbar appears and disappears.
+:host {
+  scrollbar-gutter: stable;
+}
+
+.page-settings {
+  text-align: start;
+  overflow-x: clip;
+
+  .settings-container {
+    max-width: 100%;
+  }
+
+  .settings-layout {
+    display: grid;
+    grid-template-columns: 210px minmax(0, 1fr);
+    gap: var(--s3);
+    align-items: start;
+    padding-top: var(--s2);
+  }
+
+  .settings-nav {
+    position: sticky;
+    top: var(--s2);
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+    min-width: 0;
+  }
+
+  .settings-search {
+    display: block;
+    width: 100%;
+    margin: 0;
+    --mat-form-field-container-height: var(--bar-height-small);
+    --mat-form-field-container-vertical-padding: var(--s);
+    --mat-form-field-outlined-container-shape: var(--input-border-radius);
+    --mat-form-field-container-text-size: 13px;
+    --mat-form-field-label-text-size: 13px;
+  }
+
+  .settings-nav-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .settings-nav-item {
+    display: flex;
+    align-items: center;
+    gap: var(--s);
+    width: 100%;
+    min-height: 38px;
+    padding: 0 var(--s);
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-color);
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--sidenav-hover-bg);
+    }
+
+    &.is-active {
+      background: var(--state-selected);
+      font-weight: var(--font-weight-semibold);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--c-primary);
+      outline-offset: -2px;
+    }
+
+    mat-icon {
+      flex: 0 0 auto;
+      font-size: 20px;
+      width: 20px;
+      height: 20px;
+      color: var(--text-color-muted);
+    }
+
+    &.is-active mat-icon {
+      color: var(--c-primary);
+    }
+  }
+
+  .settings-content {
+    min-width: 0;
+    max-width: 760px;
+    padding-top: var(--s2);
+    font-size: var(--font-size-md);
+    // Settings run denser than the rest of the app: pull Material's 16px
+    // default down to the 14px base for labels, values and helpers.
+    --mat-form-field-container-text-size: var(--font-size-md);
+    --mat-form-field-label-text-size: var(--font-size-md);
+    --mat-select-trigger-text-size: var(--font-size-md);
+  }
+
+  .settings-content ::ng-deep .collapsible-header {
+    font-size: 15px;
+  }
+
+  .settings-content ::ng-deep .row-text {
+    font-size: var(--font-size-md);
+  }
+
+  .settings-content ::ng-deep .mat-mdc-floating-label {
+    font-size: var(--font-size-md);
+  }
+
+  .settings-pane {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .section-title {
+    margin: 0 0 var(--s2);
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--line-height-snug);
+    letter-spacing: var(--letter-spacing-tighter);
+  }
+
+  @media (max-width: 900px) {
+    .settings-layout {
+      display: block;
+    }
+
+    .settings-nav {
+      position: static;
+      margin-bottom: var(--s2);
+    }
+
+    .settings-nav-list {
+      flex-direction: row;
+      overflow-x: auto;
+      gap: var(--s);
+      padding-bottom: var(--s);
+    }
+
+    .settings-nav-item {
+      flex: 0 0 auto;
+      width: auto;
+      white-space: nowrap;
+    }
+
+    .settings-content {
+      width: 100%;
+      min-width: 0;
+      max-width: none;
+      padding-top: 0;
+      overflow-x: clip;
+    }
+  }
+
+  collapsible {
+    position: relative;
+  }
+
+  .account-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s);
+    padding: var(--s2);
+  }
+
+  .account-section__identity {
+    display: flex;
+    align-items: center;
+    gap: var(--s);
+    min-width: 0;
+  }
+
+  .account-section__avatar {
+    flex: 0 0 auto;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--c-primary);
+    color: #fff;
+    font-size: 15px;
+    font-weight: var(--font-weight-semibold);
+    text-transform: uppercase;
+  }
+
+  .account-section__meta {
+    min-width: 0;
+  }
+
+  .account-section__name {
+    @include truncateText();
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-semibold);
+    color: var(--text-color);
+  }
+
+  .account-section__subtitle {
+    font-size: var(--font-size-sm);
+    color: var(--text-color-muted);
+  }
+
+  .account-section__field {
+    width: 100%;
+  }
+
+  .account-section__hint {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    color: var(--text-color-muted);
+  }
+
+  .config-section {
+    border: 1px solid var(--divider-color);
+    break-inside: avoid;
+    margin-bottom: var(--s);
+    border-radius: var(--card-border-radius);
+    background: var(--card-bg);
+
+    .md-title {
+      margin-top: 0;
+    }
+
+    ::ng-deep .collapsible-header {
+      border-bottom: 1px solid transparent;
+    }
+
+    ::ng-deep .isExpanded .collapsible-header {
+      font-weight: var(--font-weight-semibold);
+      border-color: var(--extra-border-color);
+    }
+  }
+
+  // Uncollapsed, so it has no form wrapper: match config-section's padding.
+  .time-tracking-switch {
+    padding: var(--s2) var(--s2) var(--s);
+  }
+
+  .settings-col {
+    margin-bottom: var(--s4);
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  @include mq(xs, max) {
+    .keyboard-settings {
+      display: none;
+    }
+  }
+}
+
+.sync-summary {
+  padding: var(--s2);
+
+  &__intro {
+    margin: 0 0 var(--s2);
+    color: var(--text-color-muted);
+  }
+
+  &__status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s2);
+    margin-bottom: var(--s2);
+  }
+
+  &__provider {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-half);
+    font-weight: 500;
+
+    mat-icon {
+      font-size: 20px;
+      width: 20px;
+      height: 20px;
+    }
+  }
+
+  &__pill {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-half);
+    padding: var(--s-half) var(--s);
+    border: 1px solid var(--divider-color);
+    border-radius: 999px;
+    font-size: var(--font-size-sm);
+
+    mat-icon {
+      font-size: 14px;
+      width: 14px;
+      height: 14px;
+    }
+
+    &--warn {
+      border-color: var(--color-warning);
+      color: var(--color-warning);
+    }
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s);
+  }
+}
+
+// The autocomplete panel renders in an overlay outside this component, so it
+// can only be reached from here via ::ng-deep on its own panel class — same
+// approach as `.add-task-bar-panel`.
+::ng-deep .settings-search-panel {
+  .mat-mdc-option .mdc-list-item__primary-text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-quarter);
+  }
+
+  .search-result__path {
+    font-size: var(--font-size-sm);
+    color: var(--text-color-muted);
+  }
+}
+
+.version-footer {
+  margin-top: auto;
+  text-align: center;
+  font-style: italic;
+  padding: var(--s3);
+
+  a[href] {
+    color: inherit;
+  }
+
+  // Monospace + upright so the channel suffix (I / l / 1 / L) stays readable
+  // — the version is what we ask users for in triage.
+  .version {
+    font-family: var(--font-mono-stack);
+    font-style: normal;
+
+    mat-icon {
+      font-size: 1em;
+      width: 1em;
+      height: 1em;
+      vertical-align: middle;
+      margin-left: var(--s-quarter);
+      opacity: var(--muted-alpha);
+    }
+  }
+}
+
+:host .config-section ::ng-deep {
+  .collapsible-header {
+    font-size: var(--font-size-lg);
+    line-height: var(--line-height-snug);
+    margin-top: 0;
+    padding: var(--s) var(--s2);
+  }
+
+  .collapsible-panel {
+    overflow: visible;
+
+    > * {
+      padding: 0 var(--s2);
+    }
+  }
+}

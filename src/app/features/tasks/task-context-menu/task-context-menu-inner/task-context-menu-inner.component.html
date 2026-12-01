@@ -1,0 +1,377 @@
+<div
+  #contextMenuTriggerEl
+  [style.left]="contextMenuPosition.x"
+  [style.top]="contextMenuPosition.y"
+  style="visibility: hidden; position: fixed"
+  [matMenuTriggerFor]="contextMenu"
+></div>
+
+<mat-menu
+  #contextMenu="matMenu"
+  class="mat-menu-wide mat-menu-grouped"
+  yPosition="below"
+  xPosition="after"
+  [backdropClass]="
+    isTouchActive() ? 'cdk-overlay-dark-backdrop' : 'cdk-overlay-transparent-backdrop'
+  "
+  (close)="onClose()"
+>
+  <div
+    mat-menu-item
+    style="height: 0; padding: 0; margin: 0; border: none; min-height: 0"
+    (focus)="focusFirstBtn($event)"
+  ></div>
+
+  <button
+    #scheduleMenuTrigger="matMenuTrigger"
+    [matMenuTriggerFor]="scheduleMenu"
+    mat-menu-item
+    [menuTouchFix]="scheduleMenuTrigger"
+    (menuOpened)="focusFirstSubmenuItem(scheduleMenu)"
+  >
+    <span class="menuItemLeft">
+      <mat-icon>event</mat-icon>
+      {{ T.F.TASK.CMP.SCHEDULE | translate }}
+    </span>
+  </button>
+
+  <mat-menu #scheduleMenu="matMenu">
+    <button
+      type="button"
+      (click)="quickAccessBtnClick(1)"
+      mat-menu-item
+      menuTouchFix
+    >
+      <span class="menuItemLeft">
+        <mat-icon>wb_sunny</mat-icon>
+        {{ T.G.TODAY | translate }}
+      </span>
+    </button>
+    <button
+      type="button"
+      (click)="quickAccessBtnClick(2)"
+      mat-menu-item
+      menuTouchFix
+    >
+      <span class="menuItemLeft">
+        <mat-icon>wb_twilight</mat-icon>
+        {{ tomorrowLabel }}
+      </span>
+    </button>
+    <button
+      type="button"
+      (click)="quickAccessBtnClick(3)"
+      mat-menu-item
+      menuTouchFix
+    >
+      <span class="menuItemLeft">
+        <mat-icon>next_week</mat-icon>
+        {{ nextWeekLabel }}
+      </span>
+    </button>
+    <button
+      type="button"
+      (click)="scheduleTask()"
+      mat-menu-item
+      menuTouchFix
+    >
+      <span class="menuItemLeft">
+        <mat-icon>today</mat-icon>
+        {{ T.F.TASK.D_SCHEDULE_TASK.QA_LABEL_PICK_DATE | translate }}
+      </span>
+    </button>
+    @if (task.dueWithTime || task.dueDay) {
+      <button
+        type="button"
+        (click)="unscheduleTask()"
+        mat-menu-item
+        menuTouchFix
+      >
+        <span class="menuItemLeft">
+          <mat-icon>event_busy</mat-icon>
+          {{ T.G.CLEAR | translate }}
+        </span>
+      </button>
+    }
+  </mat-menu>
+
+  @if (!isTouchActive() && !isAdvancedControls()) {
+    <button
+      (click)="toggleTaskDone()"
+      mat-menu-item
+    >
+      <span class="menuItemLeft">
+        @if (task.isDone) {
+          <mat-icon>undo</mat-icon>
+        } @else {
+          <mat-icon>check</mat-icon>
+        }
+        {{
+          (task.isDone ? T.F.TASK.CMP.MARK_UNDONE : T.F.TASK.CMP.MARK_DONE) | translate
+        }}
+      </span>
+      <span class="key-i">{{ kb.taskToggleDone }}</span>
+    </button>
+  }
+
+  <mat-divider></mat-divider>
+
+  @if (isAdvancedControls() && !task.parentId && !task.isDone) {
+    <button
+      (click)="addSubTask()"
+      mat-menu-item
+    >
+      <span class="menuItemLeft">
+        <mat-icon>playlist_add</mat-icon>
+        {{ T.F.TASK.CMP.ADD_SUB_TASK | translate }}
+      </span>
+      <span class="key-i">{{ kb.taskAddSubTask }}</span>
+    </button>
+  }
+
+  @if (!task.parentId && ((moveToProjectList$ | async)?.length || 0) > 0) {
+    <button
+      #projectMenuTrigger="matMenuTrigger"
+      [matMenuTriggerFor]="projectMenu"
+      mat-menu-item
+      [menuTouchFix]="projectMenuTrigger"
+      (menuOpened)="focusFirstSubmenuItem(projectMenu)"
+    >
+      <span class="menuItemLeft">
+        <mat-icon>forward</mat-icon>
+        {{
+          (task.projectId
+            ? T.F.TASK.CMP.MOVE_TO_OTHER_PROJECT
+            : T.F.TASK.CMP.ADD_TO_PROJECT
+          ) | translate
+        }}
+      </span>
+      <span class="key-i">{{ kb.taskMoveToProject }}</span>
+    </button>
+  }
+  <mat-divider></mat-divider>
+
+  @if (task.parentId) {
+    <button
+      (click)="convertToMainTask()"
+      mat-menu-item
+    >
+      <span class="menuItemLeft">
+        <mat-icon>subdirectory_arrow_left</mat-icon>
+        {{ T.F.TASK.CMP.CONVERT_TO_PARENT_TASK | translate }}
+      </span>
+    </button>
+  }
+  @if (
+    isAdvancedControls() &&
+    !task.parentId &&
+    !isBacklog &&
+    task.projectId &&
+    (isShowMoveFromAndToBacklogBtns$ | async)
+  ) {
+    <button
+      (click)="moveToBacklog()"
+      mat-menu-item
+    >
+      <span class="menuItemLeft">
+        <mat-icon>move_down</mat-icon>
+        {{ T.F.TASK.CMP.MOVE_TO_BACKLOG | translate }}
+      </span>
+      <span class="key-i">{{ kb.moveToBacklog }}</span>
+    </button>
+  }
+  @if (
+    isAdvancedControls() &&
+    !task.parentId &&
+    isBacklog &&
+    task.projectId &&
+    (isShowMoveFromAndToBacklogBtns$ | async)
+  ) {
+    <button
+      (click)="moveToToday()"
+      mat-menu-item
+    >
+      <span class="menuItemLeft">
+        <mat-icon>move_up</mat-icon>
+        {{ T.F.TASK.CMP.MOVE_TO_REGULAR | translate }}
+      </span>
+      <!-- No shortcut hint: taskScheduleToday (Shift+T) schedules for today and
+      does NOT move between lists. Advertising it here is what made #8592's
+      reporter expect the two to be equivalent. -->
+    </button>
+  }
+
+  @if (isTouchActive() && isInTaskRow) {
+    <button
+      (click)="enterSelectionMode()"
+      mat-menu-item
+    >
+      <span class="menuItemLeft">
+        <mat-icon>checklist_rtl</mat-icon>
+        {{ T.F.TASK.MULTI_SELECT.SELECT_ENTRY | translate }}
+      </span>
+    </button>
+  }
+
+  <mat-divider></mat-divider>
+
+  <!--TODO maybe handle dynamically -->
+  @if (task.issueId && task.issueType !== ICAL_TYPE) {
+    <a
+      [href]="issueUrl$ | async"
+      mat-menu-item
+      style="color: inherit"
+      target="_blank"
+    >
+      <span class="menuItemLeft">
+        <mat-icon [svgIcon]="task.issueType | issueIcon"></mat-icon>
+        {{ T.F.TASK.CMP.OPEN_ISSUE | translate }}
+      </span>
+    </a>
+  }
+  @if (task.issueId && task.issueType !== ICAL_TYPE) {
+    <button
+      (click)="updateIssueData()"
+      mat-menu-item
+    >
+      <span class="menuItemLeft">
+        <mat-icon [svgIcon]="task.issueType | issueIcon"></mat-icon>
+        {{ T.F.TASK.CMP.UPDATE_ISSUE_DATA | translate }}
+      </span>
+    </button>
+  }
+  @if (isPlainspaceHandoff) {
+    <button
+      #plainspaceAssignMenuTrigger="matMenuTrigger"
+      [matMenuTriggerFor]="plainspaceAssignMenu"
+      mat-menu-item
+      [menuTouchFix]="plainspaceAssignMenuTrigger"
+      (menuOpened)="loadPlainspaceMembers()"
+    >
+      <span class="menuItemLeft">
+        <mat-icon>person_add</mat-icon>
+        {{ T.PLAINSPACE.HANDOFF.ASSIGN_TO | translate }}
+      </span>
+    </button>
+    <button
+      (click)="handOffPlainspaceTask(null)"
+      mat-menu-item
+    >
+      <span class="menuItemLeft">
+        <mat-icon>group</mat-icon>
+        {{ T.PLAINSPACE.HANDOFF.RELEASE | translate }}
+      </span>
+    </button>
+  }
+  @if (pluginTaskContextMenuEntries().length) {
+    <button
+      #pluginTaskActionsMenuTrigger="matMenuTrigger"
+      [matMenuTriggerFor]="pluginTaskActionsMenu"
+      mat-menu-item
+      [menuTouchFix]="pluginTaskActionsMenuTrigger"
+      (menuOpened)="focusFirstSubmenuItem(pluginTaskActionsMenu)"
+    >
+      <span class="menuItemLeft">
+        <mat-icon>extension</mat-icon>
+        {{ T.PLUGINS.TASK_CONTEXT_MENU_ACTIONS | translate }}
+      </span>
+    </button>
+  }
+
+  <mat-divider></mat-divider>
+
+  @if (!task.isDone) {
+    <button
+      (click)="setWontDo()"
+      mat-menu-item
+    >
+      <span class="menuItemLeft">
+        <mat-icon>block</mat-icon>
+        {{ T.F.TASK.CMP.MARK_WONT_DO | translate }}
+      </span>
+    </button>
+  }
+
+  <button
+    (click)="deleteTask()"
+    class="color-warn"
+    mat-menu-item
+  >
+    <span class="menuItemLeft">
+      <mat-icon class="color-warn-i">delete_forever</mat-icon>
+      {{
+        (task.repeatCfgId ? T.F.TASK.CMP.DELETE_REPEAT_INSTANCE : T.F.TASK.CMP.DELETE)
+          | translate
+      }}
+    </span>
+    <span class="key-i">{{ kb.taskDelete }}</span>
+  </button>
+</mat-menu>
+
+<mat-menu #plainspaceAssignMenu="matMenu">
+  <ng-template matMenuContent>
+    @for (member of plainspaceMembers(); track member.id) {
+      <button
+        (click)="handOffPlainspaceTask(member)"
+        mat-menu-item
+        menuTouchFix
+      >
+        {{ member.displayName }}
+      </button>
+    } @empty {
+      <button
+        mat-menu-item
+        disabled
+      >
+        {{
+          (plainspaceMembers()
+            ? T.PLAINSPACE.HANDOFF.NO_MEMBERS
+            : T.PLAINSPACE.HANDOFF.LOADING
+          ) | translate
+        }}
+      </button>
+    }
+  </ng-template>
+</mat-menu>
+
+<mat-menu #pluginTaskActionsMenu="matMenu">
+  <ng-template matMenuContent>
+    @for (
+      entry of pluginTaskContextMenuEntries();
+      track entry.pluginId + ':' + entry.entryId
+    ) {
+      <button
+        mat-menu-item
+        menuTouchFix
+        (click)="runPluginTaskContextMenuEntry(entry)"
+      >
+        @if (entry.icon) {
+          <mat-icon>{{ entry.icon }}</mat-icon>
+        }
+        {{ entry.label }}
+      </button>
+    }
+  </ng-template>
+</mat-menu>
+
+<mat-menu #projectMenu="matMenu">
+  <ng-template matMenuContent>
+    @if (moveToProjectList$ | async; as list) {
+      @for (project of list; track trackByProjectId($index, project)) {
+        <button
+          (click)="moveTaskToProject(project.id)"
+          mat-menu-item
+          menuTouchFix
+        >
+          <select-option-row
+            [title]="projectTitle(project)"
+            [icon]="project.icon"
+            [defaultIcon]="DEFAULT_PROJECT_ICON"
+            [color]="$safeNavigationMigration(project.theme?.primary)"
+            [folderPath]="projectFolderMap().get(project.id)"
+          ></select-option-row>
+        </button>
+      }
+    }
+  </ng-template>
+</mat-menu>

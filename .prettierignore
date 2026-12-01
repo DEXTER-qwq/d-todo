@@ -1,0 +1,7 @@
+app-build
+node_modules
+.idea
+.vscode
+*.env
+*.env.example
+.prettierignore
