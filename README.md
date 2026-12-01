@@ -143,5 +143,11 @@ run.command             macOS 一键开发启动脚本
 
 ## 许可
 
-代码基于 MIT 许可，原始版权归 Super Productivity 作者所有，详见
-[LICENSE](LICENSE) 与 [NOTICE](NOTICE)。
+本项目是 Super Productivity 的个人 fork，主体代码沿用其 **MIT 许可**：
+
+- 原始代码版权归原作者 Johannes Millan（2018）所有，此声明按 MIT 要求保留
+- 本 fork 的修改与新增部分，版权归本项目维护者（2026）
+- 整体以 MIT 许可分发；第三方素材（图标字体、照片、声音文件等）的许可与署名见
+  [NOTICE](NOTICE)
+
+详见 [LICENSE](LICENSE)。
