@@ -134,12 +134,12 @@ run.command             macOS 一键开发启动脚本
 ## 说明
 
 - 数据默认保存在本机。除用户主动开启的 Dropbox 同步外，不上传任何数据。
-- 同步只支持 Dropbox，其他同步源（WebDAV/Nextcloud/OneDrive/SuperSync）不再加载。
+- 同步只支持 Dropbox，其他同步源（WebDAV/Nextcloud/OneDrive/SuperSync）不再加载，后续考虑增加百度网盘或者坚果云的实现。
 - 插件系统、社区插件和本地 MCP 已移除；内置插件不再随应用打包。
 - 上游的自动化发布流水线、Docker、自建同步服务端已移除；本 fork 用
   `packaging/release.sh` 手动发布到 GitHub Release。
 - 版本号统一为 `v1.0.0`（`package.json`、Android `versionName`、Electron 打包版本）。
-- ~~可能算ai slop, 毕竟好多我不需要的功能的代码没解耦出来改掉, 不过能跑就行~~
+- ~~可能算ai slop, 毕竟好多我不需要的功能的代码没解耦出来改掉, 不过能跑就行:)~~
 
 ## 许可
 
