@@ -14,15 +14,4 @@
       [task]="repeatCfg()"
     ></tag-list>
   </div>
-  <div class="planner-time-remaining-shared">
-    @if (overWriteTimeEstimate() > 0) {
-      {{ overWriteTimeEstimate() | msToString }} <br />
-      <span class="original-time-remaining"
-        >({{ repeatCfg().defaultEstimate | msToString }})</span
-      >
-      <!--- -->
-    } @else {
-      {{ repeatCfg().defaultEstimate | msToString }}
-    }
-  </div>
 </div>

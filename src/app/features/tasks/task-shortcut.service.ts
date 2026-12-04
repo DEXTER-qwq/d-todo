@@ -220,11 +220,6 @@ export class TaskShortcutService {
       ev.preventDefault();
       return true;
     }
-    if (checkKeyCombo(ev, keys.taskOpenEstimationDialog)) {
-      this._handleTaskShortcut(focusedTaskId, 'estimateTime');
-      ev.preventDefault();
-      return true;
-    }
     if (checkKeyCombo(ev, keys.taskSchedule)) {
       this._handleTaskShortcut(focusedTaskId, 'scheduleTask');
       ev.preventDefault();
@@ -496,10 +491,6 @@ export class TaskShortcutService {
       [keys.moveToBacklog, () => this._bulkActions.moveToBacklog()],
       [keys.taskMoveToProject, () => this._requestBulkMenu(focusedTaskId, 'project')],
       [keys.taskEditTags, () => this._requestBulkMenu(focusedTaskId, 'tags')],
-      [
-        keys.taskOpenEstimationDialog,
-        () => this._requestBulkMenu(focusedTaskId, 'estimate'),
-      ],
       [keys.taskOpenContextMenu, () => this._requestBulkMenu(focusedTaskId)],
     ];
     return bulkHandlers.find(([combo]) => combo && checkKeyCombo(ev, combo))?.[1];

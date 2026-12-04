@@ -87,50 +87,6 @@
       </div>
 
       <div class="all-controls-wrapper">
-        <div
-          (click)="onTimeWrapperClick($event)"
-          (keydown.enter)="estimateTime()"
-          (keydown.space)="$event.preventDefault(); estimateTime()"
-          [attr.role]="!t.subTasks?.length ? 'button' : null"
-          [attr.tabindex]="!t.subTasks?.length ? 0 : null"
-          [attr.aria-label]="
-            !t.subTasks?.length ? (T.F.TASK.CMP.ESTIMATE | translate) : null
-          "
-          [class.hasNoTimeSpentOrEstimate]="!t.subTasks?.length && !t.timeEstimate"
-          [class.isEditable]="!t.subTasks?.length"
-          class="time-wrapper"
-        >
-          @if (!t.subTasks?.length) {
-            <div class="time">
-              @if (t.timeSpent) {
-                <div class="time-val">
-                  <span>{{ t.timeSpent | msToString }}</span>
-                </div>
-              }
-            </div>
-          }
-          @if (t.subTasks?.length) {
-            @let subTaskTimeSpent = t.subTasks | subTaskTotalTimeSpent;
-            @if (subTaskTimeLeft() || subTaskTimeSpent) {
-              <div class="time">
-                <div class="time-val">
-                  <mat-icon
-                    inline="true"
-                    style="margin-top: -6px"
-                    >functions
-                  </mat-icon>
-                  <span>{{ subTaskTimeSpent | msToString }}</span>
-                </div>
-                <div class="separator">/</div>
-                <div class="time-val">
-                  <mat-icon inline="true">hourglass_empty</mat-icon>
-                  {{ subTaskTimeLeft() | msToString }}
-                </div>
-              </div>
-            }
-          }
-        </div>
-
         <div class="controls">
           <!-- MS To Do keeps rows clean: desktop has no hover action cluster.
                Those actions live in the detail panel / context menu instead. -->
@@ -322,13 +278,6 @@
         </div>
       </div>
     </div>
-
-    @if (isCurrent()) {
-      <progress-bar
-        [cssClass]="'bg-accent'"
-        [progress]="progress()"
-      ></progress-bar>
-    }
     @if (t.subTasks?.length || isAddSubtaskInputVisible()) {
       <div class="sub-tasks">
         @if (t.subTasks?.length) {

@@ -1,6 +1,6 @@
 # d todo
 
-一个专注个人工作流的待办 / 时间记录应用。基于
+一个专注个人工作流的待办 / 计划应用。基于
 [Super Productivity](https://github.com/super-productivity/super-productivity) 的
 个人 fork，保留其离线优先、隐私优先的核心理念，并做了本地化改造。
 
@@ -9,7 +9,7 @@
 - **应用 ID**：`com.dexter.todo`
 - **支持平台**：macOS（Electron 桌面端）、Android（Capacitor）
 - **同步**：仅 Dropbox
-- **已移除**：iOS、Windows / Linux 打包、Docker、Web/PWA 部署、E2E 与发布流水线、插件系统、社区插件、MCP/助手接入
+- **已移除**：内建时间追踪、macOS 菜单栏图标、iOS、Windows / Linux 打包、Docker、Web/PWA 部署、E2E 与发布流水线、插件系统、社区插件、MCP/助手接入
 
 ## 下载
 
@@ -134,6 +134,8 @@ run.command             macOS 一键开发启动脚本
 ## 说明
 
 - 数据默认保存在本机。除用户主动开启的 Dropbox 同步外，不上传任何数据。
+- 已移除内建时间追踪：没有任务计时、预估时间、今日工作时长和 macOS 菜单栏图标；
+  旧数据中的时间字段会保留，但不再写入新的时间。
 - 同步只支持 Dropbox，其他同步源（WebDAV/Nextcloud/OneDrive/SuperSync）不再加载，后续考虑增加百度网盘或者坚果云的实现。
 - 插件系统、社区插件和本地 MCP 已移除；内置插件不再随应用打包。
 - 上游的自动化发布流水线、Docker、自建同步服务端已移除；本 fork 用

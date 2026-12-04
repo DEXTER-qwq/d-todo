@@ -32,7 +32,6 @@ import {
   TaskWithSubTasks,
 } from '../task.model';
 import { MatDialog } from '@angular/material/dialog';
-import { DialogTimeEstimateComponent } from '../dialog-time-estimate/dialog-time-estimate.component';
 import {
   expandFadeAnimation,
   expandInOnlyAnimation,
@@ -104,14 +103,11 @@ import { TaskTitleComponent } from '../../../ui/task-title/task-title.component'
 import { MatIcon } from '@angular/material/icon';
 import { MatIconButton, MatMiniFabButton } from '@angular/material/button';
 import { TaskHoverControlsComponent } from './task-hover-controls/task-hover-controls.component';
-import { ProgressBarComponent } from '../../../ui/progress-bar/progress-bar.component';
 import { TaskListComponent } from '../task-list/task-list.component';
-import { MsToStringPipe } from '../../../ui/duration/ms-to-string.pipe';
 import { ShortPlannedAtPipe } from '../../../ui/pipes/short-planned-at.pipe';
 import { LocalDateStrPipe } from '../../../ui/pipes/local-date-str.pipe';
 import { LocaleDatePipe } from '../../../ui/pipes/locale-date.pipe';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { SubTaskTotalTimeSpentPipe } from '../pipes/sub-task-total-time-spent.pipe';
 // eslint-disable-next-line local-rules/no-sibling-feature-ui -- grandfathered feature-boundary debt (#8299)
 import { TagListComponent } from '../../tag/tag-list/tag-list.component';
 // eslint-disable-next-line local-rules/no-sibling-feature-ui -- grandfathered feature-boundary debt (#8299)
@@ -133,7 +129,6 @@ import {
   AddSubtaskInputCloseReason,
 } from '../add-subtask-input/add-subtask-input.component';
 import { AddSubtaskInputService } from '../add-subtask-input/add-subtask-input.service';
-import { getSubTaskTimeLeftForDisplay } from '../util/get-sub-task-time-left-for-display';
 import {
   getScheduledDateColor,
   readClockUntilDue,
@@ -177,18 +172,15 @@ const isInteractiveTarget = (target: EventTarget | null): boolean =>
     MatIconButton,
     TaskTitleComponent,
     TaskHoverControlsComponent,
-    ProgressBarComponent,
     MatMiniFabButton,
     forwardRef(() => TaskListComponent),
     TaskContextMenuComponent,
     MatMenu,
     MatMenuContent,
     MatMenuItem,
-    MsToStringPipe,
     LocalDateStrPipe,
     TranslatePipe,
     MatTooltip,
-    SubTaskTotalTimeSpentPipe,
     TagListComponent,
     ShortPlannedAtPipe,
     TagToggleMenuListComponent,
@@ -359,16 +351,6 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
         dueDay !== this.globalTrackingIntervalService.todayDateStr())
     );
   });
-
-  progress = computed<number>(() => {
-    const t = this.task();
-    return (t.timeEstimate && (t.timeSpent / t.timeEstimate) * 100) || 0;
-  });
-
-  // Derived from the pair rather than rounded on its own — see the helper's doc. #9190
-  subTaskTimeLeft = computed<number>(() =>
-    getSubTaskTimeLeftForDisplay(this.task().subTasks),
-  );
 
   // Checklist progress derived from markdown checklist in task notes (null = no checklist)
   checklistProgress = computed<ChecklistProgress | null>(() =>
@@ -1137,26 +1119,6 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
       }
       this.focusSelf();
     });
-  }
-
-  onTimeWrapperClick(ev: MouseEvent): void {
-    if (isMultiSelectModifierEvent(ev) || this._multiSelect.isTouchSelectionMode()) {
-      return;
-    }
-    this.estimateTime();
-  }
-
-  estimateTime(): void {
-    if (this.task().subTaskIds?.length > 0) {
-      return;
-    }
-
-    this._matDialog
-      .open(DialogTimeEstimateComponent, {
-        data: { task: this.task() },
-      })
-      .afterClosed()
-      .subscribe(() => this.focusSelf());
   }
 
   addAttachment(): void {

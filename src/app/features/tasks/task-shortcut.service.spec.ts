@@ -1212,7 +1212,6 @@ describe('TaskShortcutService', () => {
       for (const [key, code, submenu] of [
         ['g', 'KeyG', 'tags'],
         ['p', 'KeyP', 'project'],
-        ['t', 'KeyT', 'estimate'],
       ]) {
         mockMultiSelect.requestMenuOpen.calls.reset();
         expect(service.handleTaskShortcuts(createKeyboardEvent(key, code))).toBeTrue();

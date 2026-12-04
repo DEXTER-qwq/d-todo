@@ -7,8 +7,7 @@ import {
   getIsTaskWidgetUserForcedVisible,
   hideTaskWidget,
 } from './task-widget/task-widget';
-import { getIsMinimizeToTray, setIsQuiting } from './shared-state';
-import { ensureIndicator } from './indicator';
+import { setIsQuiting } from './shared-state';
 import { IS_MAC } from './common.const';
 
 // eslint-disable-next-line prefer-arrow/prefer-arrow-functions
@@ -147,18 +146,12 @@ export function toggleWindowVisibility(passedWin: BrowserWindow): void {
     return;
   }
 
-  // Hide strategy differs by platform:
-  // - macOS: the dock icon always remains after hide(), so the window stays reachable
-  //   without any tray. Match the native Cmd+H gesture users expect from "show/hide".
-  // - Windows/Linux: hide() removes the taskbar entry. Without a visible tray icon the
-  //   window becomes unreachable (#7282). Only hide to tray when minimize-to-tray is
-  //   enabled AND the tray was successfully (re)created; otherwise minimize so a taskbar
-  //   handle remains as a safety net. blur() is a Windows focus workaround (electron#20464)
-  //   and a no-op elsewhere.
+  // Hide strategy differs by platform. The app has no tray/menu-bar icon:
+  // - macOS: the dock icon always remains after hide(), so the window stays reachable.
+  //   Match the native Cmd+H gesture users expect from "show/hide".
+  // - Windows/Linux (not shipped by this fork): hide() removes the taskbar entry, so
+  //   minimize instead and keep a reachable taskbar handle (#7282).
   if (IS_MAC) {
-    win.hide();
-  } else if (getIsMinimizeToTray() && ensureIndicator()) {
-    win.blur();
     win.hide();
   } else {
     win.minimize();

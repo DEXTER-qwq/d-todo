@@ -147,21 +147,6 @@
     </button>
   }
 
-  @if (bulk.hasEstimatable()) {
-    <button
-      #estimateTrigger="matMenuTrigger"
-      [menuTouchFix]="estimateTrigger"
-      [matMenuTriggerFor]="estimateMenu"
-      mat-menu-item
-    >
-      <span class="menuItemLeft">
-        <mat-icon>hourglass_empty</mat-icon>
-        {{ T.F.TASK.CMP.ESTIMATE | translate }}
-      </span>
-      <span class="key-i">{{ kb().taskOpenEstimationDialog }}</span>
-    </button>
-  }
-
   <button
     #priorityTrigger="matMenuTrigger"
     [menuTouchFix]="priorityTrigger"
@@ -215,29 +200,6 @@
     </span>
     <span class="key-i">{{ kb().taskDelete }}</span>
   </button>
-</mat-menu>
-
-<mat-menu #estimateMenu="matMenu">
-  <ng-template matMenuContent>
-    @for (option of ESTIMATE_OPTIONS; track option.value) {
-      <button
-        (click)="bulk.setEstimate(option.ms)"
-        menuTouchFix
-        mat-menu-item
-      >
-        {{ option.label }}
-      </button>
-    }
-    <mat-divider></mat-divider>
-    <button
-      (click)="bulk.setEstimate(0)"
-      menuTouchFix
-      mat-menu-item
-    >
-      <mat-icon>clear</mat-icon>
-      {{ T.F.TASK.CMP.CLEAR_ESTIMATE | translate }}
-    </button>
-  </ng-template>
 </mat-menu>
 
 <mat-menu #priorityMenu="matMenu">

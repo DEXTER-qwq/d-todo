@@ -33,8 +33,6 @@ import { PlannerDeadlineTaskComponent } from '../planner-deadline-task/planner-d
 import { AddTaskInlineComponent } from '../add-task-inline/add-task-inline.component';
 import { NgClass } from '@angular/common';
 import { PlannerCalendarEventComponent } from '../planner-calendar-event/planner-calendar-event.component';
-import { MsToStringPipe } from '../../../ui/duration/ms-to-string.pipe';
-import { RoundDurationPipe } from '../../../ui/pipes/round-duration.pipe';
 import { ShortTimeHtmlPipe } from '../../../ui/pipes/short-time-html.pipe';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ShortDate2Pipe } from '../../../ui/pipes/short-date2.pipe';
@@ -66,8 +64,6 @@ import { PlannerGroupDropService } from '../planner-group-drop.service';
     AddTaskInlineComponent,
     NgClass,
     PlannerCalendarEventComponent,
-    MsToStringPipe,
-    RoundDurationPipe,
     ShortTimeHtmlPipe,
     TranslatePipe,
     ShortDate2Pipe,

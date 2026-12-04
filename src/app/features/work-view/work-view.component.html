@@ -11,65 +11,6 @@
       cdkScrollable
       (click)="onWorkViewBackgroundClick($event)"
     >
-      <header class="work-view-header task-list-wrapper">
-        @if (workingToday()) {
-          <div
-            @fade
-            class="status-bar"
-          >
-            <div class="item">
-              <span class="label">{{ T.WW.WORKING_TODAY | translate }}</span>
-              <span class="no-wrap">
-                <strong class="time-val">{{
-                  (workingToday() | msToString: false : true) || '0m'
-                }}</strong>
-                @if (
-                  workContextService.workingTodayArchived$ | async;
-                  as workingTodayArchived
-                ) {
-                  <span [matTooltip]="T.WW.WORKING_TODAY_ARCHIVED | translate"
-                    >(+{{ workingTodayArchived | msToString }})</span
-                  >
-                }
-                <mat-icon>timelapse</mat-icon>
-              </span>
-            </div>
-            @if (isShowTimeWorkedWithoutBreak) {
-              <div class="item hide-xs">
-                <span class="label">{{ T.WW.WITHOUT_BREAK | translate }} </span>
-                <span
-                  class="no-wrap"
-                  matTooltip="{{ T.F.TIME_TRACKING.D_IDLE.BREAK | translate }}: {{
-                    breakTimeToday() | msToString
-                  }}"
-                  [matTooltipDisabled]="!breakTimeToday()"
-                  matTooltipPosition="above"
-                >
-                  <strong class="time-val">{{
-                    (takeABreakService.timeWorkingWithoutABreak$
-                      | async
-                      | msToString: false : true) || '0m'
-                  }}</strong
-                  ><mat-icon>timer</mat-icon>
-                </span>
-                <div
-                  [matTooltip]="T.WW.RESET_BREAK_TIMER | translate"
-                  class="take-a-break-reset-btn"
-                >
-                  <button
-                    (click)="resetBreakTimer()"
-                    color="lighter"
-                    mat-mini-fab
-                  >
-                    <mat-icon>timer_off</mat-icon>
-                  </button>
-                </div>
-              </div>
-            }
-          </div>
-        }
-      </header>
-
       <div class="task-list-wrapper main-list-area">
         @if (!(workContextService.isHasTasksToWorkOn$ | async)) {
           <!-- The archived count loads asynchronously (null until then). Wait

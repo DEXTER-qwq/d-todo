@@ -24,7 +24,6 @@ import { T } from '../../../t.const';
 import { TaskContextMenuComponent } from '../../tasks/task-context-menu/task-context-menu.component';
 import { MatIcon } from '@angular/material/icon';
 import { TagListComponent } from '../../tag/tag-list/tag-list.component';
-import { MsToStringPipe } from '../../../ui/duration/ms-to-string.pipe';
 import { hasLinkHints, RenderLinksPipe } from '../../../ui/pipes/render-links.pipe';
 import { DoneToggleComponent } from '../../../ui/done-toggle/done-toggle.component';
 import { SwipeBlockComponent } from '../../../ui/swipe-block/swipe-block.component';
@@ -36,7 +35,6 @@ import { checkKeyCombo } from '../../../util/check-key-combo';
 import { MatDialog } from '@angular/material/dialog';
 import { DialogScheduleTaskComponent } from '../dialog-schedule-task/dialog-schedule-task.component';
 import { DialogDeadlineComponent } from '../../tasks/dialog-deadline/dialog-deadline.component';
-import { DialogTimeEstimateComponent } from '../../tasks/dialog-time-estimate/dialog-time-estimate.component';
 import { Store } from '@ngrx/store';
 import { TaskSharedActions } from '../../../root-store/meta/task-shared.actions';
 import { DateService } from '../../../core/date/date.service';
@@ -78,7 +76,6 @@ import { IssueSyncStateService } from '../../issue/two-way-sync/issue-sync-state
     MatIcon,
     TagListComponent,
     TaskContextMenuComponent,
-    MsToStringPipe,
     RenderLinksPipe,
     DoneToggleComponent,
     SwipeBlockComponent,
@@ -498,8 +495,6 @@ export class PlannerTaskComponent implements OnInit, OnDestroy, AfterViewInit {
       this._openTaskDialog(DialogScheduleTaskComponent);
     } else if (checkKeyCombo(keyboardEvent, keys.taskScheduleDeadline)) {
       this._openTaskDialog(DialogDeadlineComponent);
-    } else if (checkKeyCombo(keyboardEvent, keys.taskOpenEstimationDialog)) {
-      this._openTaskDialog(DialogTimeEstimateComponent);
     } else if (
       checkKeyCombo(keyboardEvent, keys.taskOpenContextMenu) ||
       this._isNativeContextMenuKey(keyboardEvent)

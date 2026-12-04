@@ -21,7 +21,7 @@ const defaultTaskNotesTemplate = `**How can I best achieve it now?**
 export const DEFAULT_DAY_START = '9:00';
 export const DEFAULT_GLOBAL_CONFIG: GlobalConfigState = {
   appFeatures: {
-    isTimeTrackingEnabled: true,
+    isTimeTrackingEnabled: false,
     isFocusModeEnabled: true,
     isSchedulerEnabled: true,
     isPlannerEnabled: true,

@@ -13,7 +13,6 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MatIcon } from '@angular/material/icon';
 import { MatButton } from '@angular/material/button';
 import { MarkdownComponent } from 'ngx-markdown';
-import { MsToStringPipe } from '../../../ui/duration/ms-to-string.pipe';
 import { LocaleDatePipe } from '../../../ui/pipes/locale-date.pipe';
 import { TaskAttachmentListComponent } from '../task-attachment/task-attachment-list/task-attachment-list.component';
 // eslint-disable-next-line local-rules/no-sibling-feature-ui -- grandfathered feature-boundary debt (#8299)
@@ -49,7 +48,6 @@ export interface ViewArchivedTaskData {
     MatIcon,
     MatButton,
     MarkdownComponent,
-    MsToStringPipe,
     LocaleDatePipe,
     TaskAttachmentListComponent,
     IssueIconPipe,

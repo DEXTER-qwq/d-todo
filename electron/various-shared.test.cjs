@@ -11,8 +11,6 @@ const originalModuleLoad = Module._load;
 const originalDateNow = Date.now;
 
 let mockNow = 0;
-let mockIsMinimizeToTray = false;
-let mockEnsureIndicator = false;
 let mockIsMac = false;
 let mockWasMaximizedBeforeHide = false;
 let mockWasFullScreen = false;
@@ -45,13 +43,7 @@ const installMocks = () => {
       };
     }
     if (request === './shared-state') {
-      return {
-        getIsMinimizeToTray: () => mockIsMinimizeToTray,
-        setIsQuiting: () => {},
-      };
-    }
-    if (request === './indicator') {
-      return { ensureIndicator: () => mockEnsureIndicator };
+      return { setIsQuiting: () => {} };
     }
     if (request === './common.const') {
       return { IS_MAC: mockIsMac };
@@ -134,8 +126,6 @@ const makeWin = (state) => {
 
 test.beforeEach(() => {
   mockNow = 100000;
-  mockIsMinimizeToTray = false;
-  mockEnsureIndicator = false;
   mockIsMac = false;
   mockWasMaximizedBeforeHide = false;
   mockWasFullScreen = false;
@@ -217,17 +207,6 @@ test('a visible-but-unfocused window is brought to front, never hidden', () => {
   toggleWindowVisibility(win);
 
   assert.deepEqual(win.calls, ['restore', 'show'], 'should bring to front, not hide');
-});
-
-test('macless minimize-to-tray hides to tray only when the indicator exists', () => {
-  mockIsMinimizeToTray = true;
-  mockEnsureIndicator = true;
-  const { toggleWindowVisibility } = loadModule();
-  const win = makeWin({ visible: true, minimized: false, focused: true });
-
-  toggleWindowVisibility(win);
-
-  assert.deepEqual(win.calls, ['blur', 'hide']);
 });
 
 test('showOrFocus restores and shows even when isVisible() stays true for a hidden window (#8448)', () => {
@@ -363,9 +342,7 @@ test('showOrFocus restores a minimized maximized window even when visibility is 
   assert.equal(win.isMaximized(), true);
 });
 
-test('minimize-to-tray falls back to minimize when the tray is unavailable (#7282)', () => {
-  mockIsMinimizeToTray = true;
-  mockEnsureIndicator = false; // tray failed to (re)create
+test('without a tray, a non-mac window minimizes and keeps its taskbar handle (#7282)', () => {
   const { toggleWindowVisibility } = loadModule();
   const win = makeWin({ visible: true, minimized: false, focused: true });
 

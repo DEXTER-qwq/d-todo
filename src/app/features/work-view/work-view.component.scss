@@ -4,6 +4,12 @@
   overflow: hidden !important;
 }
 
+// The former work-view header only held the tracked-time stats. Keep a small
+// breathing room above the first row now that it is gone.
+.today > .main-list-area {
+  padding-top: var(--s2);
+}
+
 h1 {
   margin: var(--s2) 0;
   text-align: center;
@@ -26,112 +32,6 @@ h2 {
     transition: var(--transition-duration-xs) var(--ani-standard-timing);
     opacity: 0;
   }
-}
-
-.work-view-header {
-  // Share the task column's responsive width and horizontal gutters.
-  padding-top: var(--s);
-  padding-bottom: var(--s);
-  position: relative;
-  min-height: var(--bar-height-small);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  @include mq(xs) {
-    padding-top: var(--s2);
-    padding-bottom: var(--s2);
-  }
-
-  @include smallMainContainer() {
-    .label {
-      display: none;
-    }
-
-    p {
-      margin: 0;
-    }
-  }
-
-  @include mq(xs, max) {
-    .label {
-      display: none;
-    }
-    p {
-      margin: 0;
-    }
-  }
-}
-
-.status-bar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: var(--s) var(--s3);
-  padding: var(--s-half) 0;
-  font-size: var(--font-size-sm);
-  user-select: none;
-
-  .item {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: var(--s-half);
-    position: relative;
-  }
-
-  .controls {
-    text-align: center;
-    margin: var(--s) 0;
-    white-space: nowrap;
-  }
-
-  .label {
-    color: var(--text-color-muted);
-  }
-
-  .no-wrap {
-    white-space: nowrap;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--s-quarter);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .time-val {
-    font-size: var(--font-size-md);
-    font-weight: var(--font-weight-medium);
-  }
-
-  .no-wrap > mat-icon {
-    font-size: 18px;
-    width: 18px;
-    height: 18px;
-    color: var(--text-color-muted);
-  }
-}
-
-.take-a-break-reset-btn {
-  display: none;
-  position: absolute;
-  top: 50%;
-  right: -8px;
-  z-index: 4;
-  transform: translateY(-50%) scale(0);
-  transition: var(--transition-standard);
-  opacity: 0;
-  visibility: hidden;
-  @include mq(xs) {
-    display: block;
-  }
-}
-
-.item:hover .take-a-break-reset-btn {
-  opacity: 1;
-  transform: translateY(-50%) scale(1);
-  visibility: visible;
 }
 
 .hide-controls-icon {
@@ -370,12 +270,13 @@ collapsible.is-group {
   // this the implicit auto column sizes to max-content (760px), so the list
   // overflows under the detail panel and row titles cannot ellipsize.
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto 1fr auto;
+  // Two children only now: the task list and the pinned add bar (the header
+  // that used to hold the time stats is gone).
+  grid-template-rows: minmax(0, 1fr) auto;
   // The dock replaces the bottom padding that used to keep the floating add
   // button clear of the list; the list wrapper keeps its own bottom padding.
   padding-bottom: 0;
 
-  > .work-view-header,
   > .main-list-area,
   > .dock-add-task-wrapper {
     margin-top: 0;
@@ -385,7 +286,6 @@ collapsible.is-group {
   // Auto side margins make a grid item shrink-wrap. Fill the row instead, so
   // the list is left-aligned and its left edge stays put when the detail panel
   // opens (only the width changes, MS To Do style).
-  > .work-view-header,
   > .main-list-area {
     margin-left: 0;
     margin-right: 0;

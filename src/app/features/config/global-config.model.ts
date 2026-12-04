@@ -7,6 +7,10 @@ import { KeyboardConfig } from '@sp/keyboard-config';
 import { TaskReminderOptionId } from '../tasks/task.model';
 
 export type AppFeaturesConfig = Readonly<{
+  /**
+   * Always false in this fork: time tracking was removed. Kept in the synced
+   * config shape so data written by older/other clients still validates.
+   */
   isTimeTrackingEnabled: boolean;
   isFocusModeEnabled: boolean;
   isSchedulerEnabled: boolean;

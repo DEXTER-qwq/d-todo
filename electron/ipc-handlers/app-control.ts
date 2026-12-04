@@ -4,13 +4,7 @@ import { dirname, join } from 'path';
 import { IPC } from '../shared-with-frontend/ipc-events.const';
 import { getWin } from '../main-window';
 import { raiseForReminder, quitApp, showOrFocus } from '../various-shared';
-import {
-  getIsLocked,
-  setIsMinimizeToTray,
-  setIsTrayShowCurrentTask,
-  setIsTrayShowCurrentCountdown,
-} from '../shared-state';
-import { refreshIndicator } from '../indicator';
+import { getIsLocked } from '../shared-state';
 import { lockscreen } from '../lockscreen';
 import { errorHandlerWithFrontendInform } from '../error-handler-with-frontend-inform';
 import { GlobalConfigState } from '../../src/app/features/config/global-config.model';
@@ -54,13 +48,6 @@ export const initAppControlIpc = (): void => {
   ipcMain.on(IPC.RELOAD_MAIN_WIN, () => getWin().reload());
 
   const updateSettings = async (ev: any, cfg: GlobalConfigState): Promise<void> => {
-    setIsMinimizeToTray(cfg.misc.isMinimizeToTray);
-    setIsTrayShowCurrentTask(
-      cfg.tasks?.isTrayShowCurrent ?? !!cfg.misc.isTrayShowCurrentTask,
-    );
-    setIsTrayShowCurrentCountdown(!!cfg.misc.isTrayShowCurrentCountdown);
-    refreshIndicator();
-
     if (cfg.misc.isUseCustomWindowTitleBar !== undefined) {
       await saveSimpleStore(
         SimpleStoreKey.IS_USE_CUSTOM_WINDOW_TITLE_BAR,

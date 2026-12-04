@@ -216,6 +216,9 @@ export const globalConfigReducer = createReducer<GlobalConfigState>(
         ...stripRemovedUserProfilesSetting(
           appDataComplete.globalConfig.appFeatures ?? {},
         ),
+        // Time tracking is removed from this fork. Force it off even for
+        // settings saved by an older build or synced from another client.
+        isTimeTrackingEnabled: false,
       },
       tasks: {
         ...DEFAULT_GLOBAL_CONFIG.tasks,
@@ -262,6 +265,9 @@ export const globalConfigReducer = createReducer<GlobalConfigState>(
     const updatedSection = {
       ...state[sectionKey],
       ...normalizedSectionCfg,
+      // Same reason as loadAllData: a synced or stale update must not bring
+      // the removed time-tracking feature back.
+      ...(sectionKey === 'appFeatures' ? { isTimeTrackingEnabled: false } : {}),
     };
 
     // Preserve this device's local-only sync settings ONLY when the update came

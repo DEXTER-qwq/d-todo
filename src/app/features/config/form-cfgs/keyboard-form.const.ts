@@ -74,7 +74,6 @@ export const KEYBOARD_SETTINGS_FORM_CFG: ConfigFormSection<KeyboardConfig> = {
     kbField('taskEditTitle', T.GCF.KEYBOARD.TASK_EDIT_TITLE),
     kbField('taskToggleDetailPanelOpen', T.GCF.KEYBOARD.TASK_TOGGLE_DETAIL_PANEL_OPEN),
     kbField('taskOpenNotesPanel', T.GCF.KEYBOARD.TASK_OPEN_NOTES_PANEL),
-    kbField('taskOpenEstimationDialog', T.GCF.KEYBOARD.TASK_OPEN_ESTIMATION_DIALOG),
     kbField('taskSchedule', T.GCF.KEYBOARD.TASK_SCHEDULE),
     kbField('taskScheduleToday', T.GCF.KEYBOARD.TASK_SCHEDULE_TODAY),
     kbField('taskScheduleTomorrow', T.GCF.KEYBOARD.TASK_SCHEDULE_TOMORROW),

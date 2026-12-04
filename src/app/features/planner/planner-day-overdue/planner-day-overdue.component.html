@@ -1,8 +1,6 @@
 <header>
   <div class="day-title">{{ T.G.OVERDUE | translate }}</div>
   <div class="day-counts">
-    <span>{{ totalEstimate() | roundDuration | msToString }}</span>
-
     @if ((overdueTasks() || []).length > 5) {
       <mat-icon inline="true">task_alt</mat-icon>
       <span>{{ (overdueTasks() || []).length }}</span>

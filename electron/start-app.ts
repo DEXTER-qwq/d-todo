@@ -20,11 +20,13 @@ import { initFullScreenBlocker } from './full-screen-blocker';
 import { initLauncherShortcuts } from './launcher-shortcuts';
 import { CONFIG } from './CONFIG';
 import { lazySetInterval } from './shared-with-frontend/lazy-set-interval';
-import { initIndicator } from './indicator';
 import { quitApp, showOrFocus } from './various-shared';
 import { closeWinAndQuit, createWindow, getIsAppReady } from './main-window';
 import { IdleTimeHandler } from './idle-time-handler';
-import { destroyTaskWidget } from './task-widget/task-widget';
+import {
+  destroyTaskWidget,
+  initTaskWidgetSettingsListener,
+} from './task-widget/task-widget';
 import {
   initializeProtocolHandling,
   processPendingProtocolUrls,
@@ -51,8 +53,6 @@ const IS_DEV = process.env.NODE_ENV === 'DEV';
 
 let isShowDevTools: boolean = IS_DEV;
 let customUrl: string;
-let isDisableTray = false;
-let forceDarkTray = false;
 let isStartMinimized = false;
 
 if (IS_DEV) {
@@ -119,16 +119,6 @@ export const startApp = (): void => {
 
   // NOTE: needs to be executed before everything else
   process.argv.forEach((val) => {
-    if (val && val.includes('--disable-tray')) {
-      isDisableTray = true;
-      log('Disable tray icon');
-    }
-
-    if (val && val.includes('--force-dark-tray')) {
-      forceDarkTray = true;
-      log('Force dark mode for tray icon');
-    }
-
     if (val && val.includes(START_MINIMIZED_ARG)) {
       isStartMinimized = true;
       log('Start minimized');
@@ -315,9 +305,9 @@ export const startApp = (): void => {
   appIN.on('ready', () => initFullScreenBlocker(IS_DEV));
   appIN.on('ready', () => initLauncherShortcuts(appIN, () => mainWin));
 
-  if (!isDisableTray) {
-    appIN.on('ready', createIndicator);
-  }
+  // The desktop task widget is the only remaining consumer of current-task
+  // IPC now that the menu-bar icon is gone.
+  appIN.on('ready', initTaskWidgetSettingsListener);
 
   appIN.on('activate', () => {
     // On OS X it's common to re-create a window in the app when the
@@ -476,20 +466,6 @@ export const startApp = (): void => {
 
   // HELPER FUNCTIONS
   // ----------------
-  // eslint-disable-next-line prefer-arrow/prefer-arrow-functions
-  function createIndicator(): void {
-    initIndicator({
-      app,
-      showApp,
-      // Same path as the app menu's Quit: run the before-close work (sync,
-      // finish-day) first. Calling quitApp() directly set isQuiting, so the
-      // close handler skipped the pending before-close ids (#11049).
-      quitApp: () => closeWinAndQuit(quitApp),
-      ICONS_FOLDER,
-      forceDarkTray,
-    });
-  }
-
   // eslint-disable-next-line prefer-arrow/prefer-arrow-functions
   async function createMainWin(): Promise<void> {
     mainWin = await createWindow({

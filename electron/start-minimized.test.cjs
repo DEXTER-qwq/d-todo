@@ -12,14 +12,10 @@ test('the flag is --start-minimized', () => {
   assert.equal(START_MINIMIZED_ARG, '--start-minimized');
 });
 
-test('hides the window when there is a tray to bring it back', () => {
-  assert.equal(getStartMinimizedMode({ hasTray: true, isMac: false }), 'hide');
+test('hides the window on macOS (the Dock icon remains)', () => {
+  assert.equal(getStartMinimizedMode({ isMac: true }), 'hide');
 });
 
-test('hides the window on macOS even without a tray (the Dock icon remains)', () => {
-  assert.equal(getStartMinimizedMode({ hasTray: false, isMac: true }), 'hide');
-});
-
-test('minimizes instead of hiding without a tray on Windows/Linux (#7282)', () => {
-  assert.equal(getStartMinimizedMode({ hasTray: false, isMac: false }), 'minimize');
+test('minimizes instead of hiding on Windows/Linux, which have no tray (#7282)', () => {
+  assert.equal(getStartMinimizedMode({ isMac: false }), 'minimize');
 });

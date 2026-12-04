@@ -536,6 +536,29 @@ export const initTaskWidgetSettingsListener = (): void => {
   ipcMain.on(IPC.UPDATE_TASK_WIDGET_SETTINGS, (_ev, cfg: TaskWidgetConfig) => {
     applyTaskWidgetSettings(cfg);
   });
+
+  // Relocated from the retired menu-bar/tray module, which used to own this
+  // channel. The renderer still sends current-task updates for the desktop
+  // widget (there is no tracking UI left to do it for the tray).
+  ipcMain.on(
+    IPC.CURRENT_TASK_UPDATED,
+    (
+      _ev,
+      nextCurrentTask: TaskCopy | null,
+      _isPomodoroEnabled: boolean,
+      _currentPomodoroSessionTime: number,
+      isInFocusMode: boolean,
+      focusSessionTime: number,
+    ) => {
+      updateTaskWidgetTask(
+        nextCurrentTask,
+        false,
+        0,
+        !!isInFocusMode,
+        focusSessionTime || 0,
+      );
+    },
+  );
 };
 
 const formatTime = (timeMs: number): string => {

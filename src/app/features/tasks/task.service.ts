@@ -224,7 +224,7 @@ export class TaskService {
         withLatestFrom(this.currentTask$, this._imexMetaService.isDataImportInProgress$),
       )
       .subscribe(([tick, currentTask, isImportInProgress]) => {
-        if (currentTask?.id && !isImportInProgress) {
+        if (currentTask?.id && !isImportInProgress && this.isTimeTrackingEnabled()) {
           // Update local state immediately (existing behavior)
           this.addTimeSpent(currentTask, tick.duration, tick.date);
 
@@ -320,10 +320,9 @@ export class TaskService {
 
   // ----
   setCurrentId(id: string | null): void {
-    if (id) {
-      this._store.dispatch(setCurrentTask({ id }));
-    } else {
-      this._store.dispatch(unsetCurrentTask());
+    // Tracking is removed: only clearing an old running task is allowed.
+    if (!id || this.isTimeTrackingEnabled()) {
+      this._store.dispatch(id ? setCurrentTask({ id }) : unsetCurrentTask());
     }
   }
 

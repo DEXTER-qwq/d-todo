@@ -24,7 +24,6 @@ import { DialogConfirmComponent } from '../../ui/dialog-confirm/dialog-confirm.c
 import { DialogPromptComponent } from '../../ui/dialog-prompt/dialog-prompt.component';
 import { expandAnimation, expandFadeAnimation } from '../../ui/animations/expand.ani';
 import { LayoutService } from '../../core-ui/layout/layout.service';
-import { TakeABreakService } from '../take-a-break/take-a-break.service';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   animationFrameScheduler,
@@ -69,12 +68,11 @@ import {
 import { CdkScrollable } from '@angular/cdk/scrolling';
 import { MatTooltip } from '@angular/material/tooltip';
 import { MatIcon } from '@angular/material/icon';
-import { MatButton, MatIconButton, MatMiniFabButton } from '@angular/material/button';
+import { MatButton, MatIconButton } from '@angular/material/button';
 import { TaskListComponent } from '../tasks/task-list/task-list.component';
 import { SplitComponent } from './split/split.component';
 import { BacklogComponent } from './backlog/backlog.component';
 import { AsyncPipe, CommonModule } from '@angular/common';
-import { MsToStringPipe } from '../../ui/duration/ms-to-string.pipe';
 import { TranslatePipe } from '@ngx-translate/core';
 import {
   selectLaterTodayTasksWithSubTasks,
@@ -142,7 +140,6 @@ const INITIAL_CUSTOMIZED_UNDONE_TASKS: CustomizedUndoneTasks = { list: [] };
     CdkScrollable,
     MatTooltip,
     MatIcon,
-    MatMiniFabButton,
     MatButton,
     MatIconButton,
     RouterLink,
@@ -150,7 +147,6 @@ const INITIAL_CUSTOMIZED_UNDONE_TASKS: CustomizedUndoneTasks = { list: [] };
     SplitComponent,
     BacklogComponent,
     AsyncPipe,
-    MsToStringPipe,
     TranslatePipe,
     CollapsibleComponent,
     CommonModule,
@@ -169,7 +165,6 @@ export class WorkViewComponent implements OnInit, OnDestroy {
 
   taskService = inject(TaskService);
   private readonly _taskArchiveOrchestrator = inject(TaskArchiveOrchestratorService);
-  takeABreakService = inject(TakeABreakService);
   layoutService = inject(LayoutService);
   sectionService = inject(SectionService);
   customizerService = inject(TaskViewCustomizerService);
@@ -310,10 +305,6 @@ export class WorkViewComponent implements OnInit, OnDestroy {
   estimateRemainingToday = toSignal(this.workContextService.estimateRemainingToday$, {
     initialValue: 0,
   });
-  workingToday = toSignal(this.workContextService.workingToday$, { initialValue: 0 });
-  breakTimeToday = toSignal(this.workContextService.breakTimeToday$, {
-    initialValue: 0,
-  });
   selectedTaskId = this.taskService.selectedTaskId;
   isOnTodayList = toSignal(this.workContextService.isTodayList$, { initialValue: false });
   isDoneHidden = signal(!!localStorage.getItem(LS.DONE_TASKS_HIDDEN));
@@ -384,7 +375,6 @@ export class WorkViewComponent implements OnInit, OnDestroy {
     () => this.isOnTodayList() && this.overdueTasks().length > 0,
   );
 
-  isShowTimeWorkedWithoutBreak: boolean = true;
   splitInputPos: number = 100;
   T: typeof T = T;
 
@@ -700,10 +690,6 @@ export class WorkViewComponent implements OnInit, OnDestroy {
           this.sectionService.updateSection(id, { title: newTitle });
         }
       });
-  }
-
-  resetBreakTimer(): void {
-    this.takeABreakService.resetTimer();
   }
 
   async moveDoneToArchive(): Promise<void> {

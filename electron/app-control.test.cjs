@@ -10,9 +10,6 @@ const appControlModulePath = path.resolve(__dirname, 'ipc-handlers/app-control.t
 
 let ipcHandlers;
 let nextIsLocked;
-let sharedState;
-let refreshIndicatorCalls;
-let localRestApiConfig;
 let focusCalls;
 let badgeCounts;
 
@@ -88,23 +85,6 @@ const installMocks = () => {
     if (request === '../shared-state') {
       return {
         getIsLocked: () => nextIsLocked,
-        setIsMinimizeToTray: (value) => {
-          sharedState.isMinimizeToTray = value;
-        },
-        setIsTrayShowCurrentTask: (value) => {
-          sharedState.isTrayShowCurrentTask = value;
-        },
-        setIsTrayShowCurrentCountdown: (value) => {
-          sharedState.isTrayShowCurrentCountdown = value;
-        },
-      };
-    }
-
-    if (request === '../indicator') {
-      return {
-        refreshIndicator: () => {
-          refreshIndicatorCalls += 1;
-        },
       };
     }
 
@@ -138,14 +118,6 @@ const installMocks = () => {
       };
     }
 
-    if (request === '../local-rest-api') {
-      return {
-        updateLocalRestApiConfig: (cfg) => {
-          localRestApiConfig = cfg;
-        },
-      };
-    }
-
     return originalModuleLoad.call(this, request, parent, isMain);
   };
 };
@@ -158,13 +130,6 @@ const loadAppControlModule = () => {
 test.beforeEach(() => {
   ipcHandlers = new Map();
   nextIsLocked = false;
-  sharedState = {
-    isMinimizeToTray: undefined,
-    isTrayShowCurrentTask: undefined,
-    isTrayShowCurrentCountdown: undefined,
-  };
-  refreshIndicatorCalls = 0;
-  localRestApiConfig = undefined;
   focusCalls = [];
   badgeCounts = [];
 
@@ -205,59 +170,6 @@ test('badge IPC accepts counts and rejects malformed input', () => {
   assert.deepEqual(badgeCounts, [5, 0, 123]);
   handler({}, 5, 'data:image/png;base64,AAAA');
   assert.deepEqual(badgeCounts, [5, 0, 123, 5]);
-});
-
-test('settings update reads current task tray setting from tasks config', async () => {
-  const { initAppControlIpc } = loadAppControlModule();
-  initAppControlIpc();
-
-  const updateSettings = ipcHandlers.get('TRANSFER_SETTINGS_TO_ELECTRON');
-  assert.equal(typeof updateSettings, 'function');
-
-  const cfg = {
-    tasks: {
-      isTrayShowCurrent: false,
-    },
-    misc: {
-      isMinimizeToTray: true,
-      isTrayShowCurrentTask: true,
-      isTrayShowCurrentCountdown: false,
-      // Synced from another device: must not reach the REST API listener, whose
-      // switch is device-local now.
-      isLocalRestApiEnabled: true,
-    },
-  };
-
-  await updateSettings({}, cfg);
-
-  assert.equal(sharedState.isMinimizeToTray, true);
-  assert.equal(sharedState.isTrayShowCurrentTask, false);
-  assert.equal(sharedState.isTrayShowCurrentCountdown, false);
-  assert.equal(refreshIndicatorCalls, 1);
-  assert.equal(localRestApiConfig, undefined);
-});
-
-test('settings update falls back to legacy misc tray task setting', async () => {
-  const { initAppControlIpc } = loadAppControlModule();
-  initAppControlIpc();
-
-  const updateSettings = ipcHandlers.get('UPDATE_SETTINGS');
-  assert.equal(typeof updateSettings, 'function');
-
-  await updateSettings(
-    {},
-    {
-      misc: {
-        isMinimizeToTray: false,
-        isTrayShowCurrentTask: true,
-        isTrayShowCurrentCountdown: true,
-      },
-    },
-  );
-
-  assert.equal(sharedState.isTrayShowCurrentTask, true);
-  assert.equal(sharedState.isTrayShowCurrentCountdown, true);
-  assert.equal(refreshIndicatorCalls, 1);
 });
 
 test('SHOW_OR_FOCUS routes reminder requests to the raise-only path (#10410)', () => {

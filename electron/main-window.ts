@@ -26,9 +26,8 @@ import {
   hideTaskWidget,
   showTaskWidget,
 } from './task-widget/task-widget';
-import { ensureIndicator } from './indicator';
 import { getStartMinimizedMode } from './start-minimized';
-import { getIsMinimizeToTray, getIsQuiting, setIsQuiting } from './shared-state';
+import { getIsQuiting, setIsQuiting } from './shared-state';
 import { createMenuTemplate } from './menu';
 import { loadSimpleStoreAll } from './simple-store';
 import { SimpleStoreKey } from './shared-with-frontend/simple-store.const';
@@ -106,34 +105,8 @@ export const getWin = (): BrowserWindow => {
   return mainWinModule.win;
 };
 
-// How long the "quit requested" intent survives before auto-clearing.
-// Long enough to cover normal before-close IPC (sync, finish-day prompt);
-// short enough that if the user cancels finish-day and then clicks the
-// window close button, they get their normal minimize-to-tray behavior
-// rather than being re-prompted indefinitely.
-const QUIT_REQUEST_TIMEOUT_MS = 5_000;
-
-let isQuitRequested = false;
-let quitRequestResetTimer: NodeJS.Timeout | undefined;
-
-const getIsQuitRequested = (): boolean => isQuitRequested;
-
-const setIsQuitRequested = (flag: boolean): void => {
-  if (quitRequestResetTimer) clearTimeout(quitRequestResetTimer);
-  isQuitRequested = flag;
-  quitRequestResetTimer = flag
-    ? setTimeout(() => {
-        isQuitRequested = false;
-        quitRequestResetTimer = undefined;
-      }, QUIT_REQUEST_TIMEOUT_MS)
-    : undefined;
-};
-
 export const closeWinAndQuit = (quitApp: () => void): void => {
   if (mainWin && !mainWin.isDestroyed()) {
-    // Ensure the close handler takes the real close path (not the minimize-to-tray
-    // hide branch) so the before-close IPC flow (sync, finish-day) completes.
-    setIsQuitRequested(true);
     mainWin.close();
   } else {
     // No window to drive the IPC flow through — quit directly. No flag
@@ -529,7 +502,7 @@ export const createWindow = async ({
   // show gracefully
   mainWin.once('ready-to-show', () => {
     if (isStartMinimized) {
-      const mode = getStartMinimizedMode({ hasTray: !!ensureIndicator(), isMac: IS_MAC });
+      const mode = getStartMinimizedMode({ isMac: IS_MAC });
       log('Start minimized: main window', mode === 'hide' ? 'stays hidden' : 'minimized');
       if (mode === 'minimize') {
         // Minimizing a window that was never shown leaves it without a taskbar
@@ -872,8 +845,6 @@ const appCloseHandler = (app: App): void => {
     if (ids.length === 0) {
       // Destroy task widget before closing main window
       destroyTaskWidget();
-      // The quit request can time out while the user answers the finish-day prompt
-      setIsQuitRequested(true);
       mainWin.close();
     } else if (mainWin && !mainWin.isDestroyed()) {
       // Holds that wait for the others (sync before close) act once they are
@@ -886,16 +857,6 @@ const appCloseHandler = (app: App): void => {
     // NOTE: this might not work if we run a second instance of the app
     log('close event: isQuiting=', getIsQuiting(), 'pendingBeforeCloseIds=', ids);
     if (!getIsQuiting()) {
-      if (getIsMinimizeToTray() && !getIsQuitRequested()) {
-        const indicator = ensureIndicator();
-        if (indicator) {
-          event.preventDefault();
-          mainWin.hide();
-          showTaskWidget();
-          return;
-        }
-      }
-
       event.preventDefault();
 
       // A gone renderer (killed, oom, ...) never answers, so waiting for it
@@ -910,10 +871,6 @@ const appCloseHandler = (app: App): void => {
   });
 
   mainWin.on('closed', () => {
-    // Clear any pending reset timer so it doesn't keep the event loop alive
-    // after the window is gone.
-    setIsQuitRequested(false);
-
     // Dereference the window object
     mainWin = null;
     mainWinModule.win = null;
@@ -934,21 +891,12 @@ const appMinimizeHandler = (app: App): void => {
   if (!getIsQuiting()) {
     // TODO find reason for the typing error
     // @ts-ignore
-    mainWin.on('minimize', (event: Event) => {
-      if (getIsMinimizeToTray()) {
-        const indicator = ensureIndicator();
-        if (!indicator) {
-          return;
-        }
-        event.preventDefault();
-        mainWin.hide();
-        showTaskWidget();
-      } else {
-        // For regular minimize (not to tray), also show task widget
-        showTaskWidget();
-        if (IS_MAC) {
-          app.dock?.show();
-        }
+    mainWin.on('minimize', () => {
+      // There is no tray to minimize into; keep the normal minimize and show
+      // the task widget alongside it.
+      showTaskWidget();
+      if (IS_MAC) {
+        app.dock?.show();
       }
     });
   }

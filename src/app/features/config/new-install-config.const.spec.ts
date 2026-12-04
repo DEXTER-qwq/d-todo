@@ -23,10 +23,10 @@ const loadStoredConfig = (globalConfig: Partial<GlobalConfigState>): GlobalConfi
   );
 
 describe('NEW_INSTALL_CONFIG_SECTIONS', () => {
-  it('starts calm: tasks, planner and time tracking, without the extras', () => {
+  it('starts calm: tasks and planner, without the extras', () => {
     expect(NEW_INSTALL_APP_FEATURES).toEqual({
       ...DEFAULT_GLOBAL_CONFIG.appFeatures,
-      isTimeTrackingEnabled: true,
+      isTimeTrackingEnabled: false,
       isPlannerEnabled: true,
       isProjectNotesEnabled: true,
       isSearchEnabled: true,
@@ -64,7 +64,11 @@ describe('NEW_INSTALL_CONFIG_SECTIONS', () => {
 
   it('keeps the full defaults for filling missing keys of existing data', () => {
     // Existing users must not lose features or reminders they never touched.
-    expect(Object.values(DEFAULT_GLOBAL_CONFIG.appFeatures).every(Boolean)).toBeTrue();
+    const { isTimeTrackingEnabled, ...remainingAppFeatures } =
+      DEFAULT_GLOBAL_CONFIG.appFeatures;
+    // Time tracking is removed from this fork; everything else keeps its default.
+    expect(isTimeTrackingEnabled).toBeFalse();
+    expect(Object.values(remainingAppFeatures).every(Boolean)).toBeTrue();
     expect(DEFAULT_GLOBAL_CONFIG.idle.isOnlyOpenIdleWhenCurrentTask).toBeFalse();
     expect(DEFAULT_GLOBAL_CONFIG.takeABreak.isTakeABreakEnabled).toBeTrue();
     expect(DEFAULT_GLOBAL_CONFIG.focusMode.isManualBreakStart).toBeFalse();
