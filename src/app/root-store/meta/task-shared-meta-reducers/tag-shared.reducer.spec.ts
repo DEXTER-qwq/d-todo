@@ -19,10 +19,10 @@ import {
 import { TODAY_TAG } from '../../../features/tag/tag.const';
 import { TASK_REPEAT_CFG_FEATURE_NAME } from '../../../features/task-repeat-cfg/store/task-repeat-cfg.selectors';
 import { TaskRepeatCfgState } from '../../../features/task-repeat-cfg/task-repeat-cfg.model';
-import { TIME_TRACKING_FEATURE_KEY } from '../../../features/time-tracking/store/time-tracking.reducer';
-import { TimeTrackingState } from '../../../features/time-tracking/time-tracking.model';
-import { ISSUE_PROVIDER_FEATURE_KEY } from '../../../features/issue/store/issue-provider.reducer';
-import { IssueProviderState } from '../../../features/issue/issue.model';
+import { TIME_TRACKING_FEATURE_KEY } from '../../../op-log/model/legacy-compat-models';
+import { TimeTrackingState } from '../../../op-log/model/legacy-compat-models';
+import { ISSUE_PROVIDER_FEATURE_KEY } from '../../../op-log/model/legacy-compat-models';
+import { IssueProviderState } from '../../../op-log/model/legacy-compat-models';
 
 describe('tagSharedMetaReducer', () => {
   let mockReducer: jasmine.Spy;

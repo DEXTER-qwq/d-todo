@@ -8,22 +8,27 @@ import { validateFull } from './validation-fn';
 import { initialTaskState } from '../../features/tasks/store/task.reducer';
 import { initialProjectState } from '../../features/project/store/project.reducer';
 import { initialTagState } from '../../features/tag/store/tag.reducer';
-import { initialNoteState } from '../../features/note/store/note.reducer';
+import {
+  BOARDS_FEATURE_NAME,
+  initialBoardsState,
+  initialMetricState,
+  initialNoteState,
+  initialTimeTrackingState,
+  issueProviderInitialState,
+  Note,
+  NOTE_FEATURE_NAME,
+  TIME_TRACKING_FEATURE_KEY,
+} from '../model/legacy-compat-models';
 import { initialSimpleCounterState } from '../../features/simple-counter/store/simple-counter.reducer';
 import { initialTaskRepeatCfgState } from '../../features/task-repeat-cfg/store/task-repeat-cfg.reducer';
 import { plannerInitialState } from '../../features/planner/store/planner.reducer';
-import { initialBoardsState } from '../../features/boards/store/boards.reducer';
-import { issueProviderInitialState } from '../../features/issue/store/issue-provider.reducer';
-import { initialMetricState } from '../../features/metric/store/metric.reducer';
 import { DEFAULT_GLOBAL_CONFIG } from '../../features/config/default-global-config.const';
 import { menuTreeInitialState } from '../../features/menu-tree/store/menu-tree.reducer';
-import { initialTimeTrackingState } from '../../features/time-tracking/store/time-tracking.reducer';
 import { DEFAULT_PROJECT } from '../../features/project/project.const';
 import { DEFAULT_TAG } from '../../features/tag/tag.const';
 import { DEFAULT_TASK, Task } from '../../features/tasks/task.model';
 import { Project } from '../../features/project/project.model';
 import { Tag } from '../../features/tag/tag.model';
-import { Note } from '../../features/note/note.model';
 import {
   MenuTreeKind,
   MenuTreeProjectNode,
@@ -33,12 +38,9 @@ import { RootState } from '../../root-store/root-state';
 import { TASK_FEATURE_NAME } from '../../features/tasks/store/task.reducer';
 import { PROJECT_FEATURE_NAME } from '../../features/project/store/project.reducer';
 import { TAG_FEATURE_NAME } from '../../features/tag/store/tag.reducer';
-import { NOTE_FEATURE_NAME } from '../../features/note/store/note.reducer';
 import { CONFIG_FEATURE_NAME } from '../../features/config/store/global-config.reducer';
-import { BOARDS_FEATURE_NAME } from '../../features/boards/store/boards.reducer';
 import { menuTreeFeatureKey } from '../../features/menu-tree/store/menu-tree.reducer';
 import { plannerFeatureKey } from '../../features/planner/store/planner.reducer';
-import { TIME_TRACKING_FEATURE_KEY } from '../../features/time-tracking/store/time-tracking.reducer';
 import { appStateFeatureKey } from '../../root-store/app-state/app-state.reducer';
 import { getDbDateStr } from '../../util/get-db-date-str';
 import { initialSectionState } from '../../features/section/store/section.reducer';

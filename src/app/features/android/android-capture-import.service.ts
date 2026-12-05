@@ -12,7 +12,7 @@ import {
   addInboxTaskAction,
   AgentCapture,
   toCaptureTask,
-} from '../tasks/agent-capture/super-sync-capture-source';
+} from '../tasks/native-capture/capture-task.util';
 import { GlobalConfigService } from '../config/global-config.service';
 import { DEFAULT_GLOBAL_CONFIG } from '../config/default-global-config.const';
 import { TaskSharedActions } from '../../root-store/meta/task-shared.actions';

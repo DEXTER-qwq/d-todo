@@ -23,8 +23,8 @@ import {
 } from './is-related-model-data-valid';
 import { DEFAULT_GLOBAL_CONFIG } from '../../features/config/default-global-config.const';
 import { plannerInitialState } from '../../features/planner/store/planner.reducer';
-import { initialTimeTrackingState } from '../../features/time-tracking/store/time-tracking.reducer';
-import { initialMetricState } from '../../features/metric/store/metric.reducer';
+import { initialTimeTrackingState } from '../model/legacy-compat-models';
+import { initialMetricState } from '../model/legacy-compat-models';
 import { menuTreeInitialState } from '../../features/menu-tree/store/menu-tree.reducer';
 import { DEFAULT_TASK, Task } from '../../features/tasks/task.model';
 import { DEFAULT_PROJECT } from '../../features/project/project.const';

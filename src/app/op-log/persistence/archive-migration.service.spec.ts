@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { ArchiveMigrationService } from './archive-migration.service';
 import { ArchiveStoreService } from './archive-store.service';
 import { LegacyPfDbService } from '../../core/persistence/legacy-pf-db.service';
-import { ArchiveModel } from '../../features/time-tracking/time-tracking.model';
+import { ArchiveModel } from '../model/legacy-compat-models';
 
 describe('ArchiveMigrationService', () => {
   let service: ArchiveMigrationService;

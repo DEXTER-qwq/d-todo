@@ -17,8 +17,8 @@ import { ProjectService } from '../../features/project/project.service';
 import { LayoutService } from '../layout/layout.service';
 import { TaskService } from '../../features/tasks/task.service';
 import { T } from '../../t.const';
-import { filter, map, switchMap } from 'rxjs/operators';
-import { of, Subscription } from 'rxjs';
+import { map } from 'rxjs/operators';
+import { Subscription } from 'rxjs';
 import { WorkContextService } from '../../features/work-context/work-context.service';
 import { SimpleCounterService } from '../../features/simple-counter/simple-counter.service';
 import { SimpleCounter } from '../../features/simple-counter/simple-counter.model';
@@ -38,9 +38,6 @@ import { DataInitStateService } from '../../core/data-init/data-init-state.servi
 import { SyncStatus } from '../../op-log/sync-exports';
 import { CdkScrollable } from '@angular/cdk/scrolling';
 import { PageTitleComponent } from './page-title/page-title.component';
-import { TrackedTaskPillComponent } from './tracked-task-pill/tracked-task-pill.component';
-import { RemoteTrackingPillComponent } from '../../features/tracking-presence/remote-tracking-pill/remote-tracking-pill.component';
-import { TrackingPresenceService } from '../../features/tracking-presence/tracking-presence.service';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { EmlDropDirective } from '../../core/drop-paste-input/eml-drop.directive';
 import { wheelDeltaPx } from '../../util/wheel-delta-px';
@@ -73,8 +70,6 @@ const ACTION_ROW_REVEAL_PIN_MS = 400;
     EmlDropDirective,
     CdkScrollable,
     PageTitleComponent,
-    TrackedTaskPillComponent,
-    RemoteTrackingPillComponent,
   ],
 })
 export class MainHeaderComponent implements OnDestroy {
@@ -102,70 +97,9 @@ export class MainHeaderComponent implements OnDestroy {
 
   isXs = this.layoutService.isXs;
 
-  private _currentTaskContext$ = this.taskService.currentTaskParentOrCurrent$.pipe(
-    filter((ct) => !!ct),
-    switchMap((currentTask) =>
-      this.workContextService.activeWorkContextId$.pipe(
-        filter((activeWorkContextId) => !!activeWorkContextId),
-        switchMap((activeWorkContextId) => {
-          if (
-            currentTask.projectId === activeWorkContextId ||
-            currentTask.tagIds.includes(activeWorkContextId as string)
-          ) {
-            return of(null);
-          }
-          return currentTask.projectId
-            ? this.projectService.getByIdOnce$(currentTask.projectId)
-            : of(null);
-        }),
-      ),
-    ),
-  );
-
-  currentTaskContext = toSignal(this._currentTaskContext$);
-
-  // Convert more observables to signals
-
-  currentTask = toSignal(this.taskService.currentTask$);
   currentTaskId = this.taskService.currentTaskId;
-  // Null while THIS device tracks — the local tracked-task-pill wins the slot.
-  // Boolean gate, not the full view: the view object is re-minted on every
-  // staleness tick and would re-dirty this hot-path component twice a minute.
-  isRemoteTrackingShown = inject(TrackingPresenceService).isRemoteSessionShown;
   enabledSimpleCounters = toSignal(this.simpleCounterService.enabledSimpleCounters$, {
     initialValue: [],
-  });
-  isShowIssuePanel = this.layoutService.isShowIssuePanel;
-  isShowNotes = this.layoutService.isShowNotes;
-  isShowScheduleDayPanel = this.layoutService.isShowScheduleDayPanel;
-
-  /**
-   * Which right-panel content is open, as one comparable key.
-   *
-   * Drives the action-row reveal: a change means the user opened, switched or
-   * closed a panel whose toggle lives at the row's end. The task-detail panel
-   * is deliberately absent — it opens from the task list, not from a header
-   * toggle, so there is nothing in the row to reveal for it. One known edge:
-   * selecting a task WHILE e.g. notes is open dispatches
-   * `hideNonTaskSidePanelContent`, so this key reads NOTES → null and the row
-   * returns to rest even though the panel itself stays open (now showing the
-   * task). Cosmetic motion only — no control becomes unreachable — and
-   * "reveal start on select" is arguably right anyway, so it is left as is.
-   */
-  private readonly _activePanelKey = computed<string | null>(() => {
-    if (this.isShowNotes()) {
-      return 'NOTES';
-    }
-    if (this.isShowIssuePanel()) {
-      return 'ISSUES';
-    }
-    if (this.isShowScheduleDayPanel()) {
-      return 'SCHEDULE';
-    }
-    if (this.layoutService.isShowPluginPanel()) {
-      return `PLUGIN:${this.layoutService.activePluginId()}`;
-    }
-    return null;
   });
   syncIsEnabledAndReady = toSignal(this.syncWrapperService.isEnabledAndReady$);
   syncState = toSignal(this.syncWrapperService.syncState$);
@@ -520,33 +454,6 @@ export class MainHeaderComponent implements OnDestroy {
         return;
       }
       untracked(() => this._reveal('start'));
-    });
-
-    /**
-     * Keep the toggle that closes a panel on screen.
-     *
-     * Opening a panel shrinks the row, which pushes the very button just
-     * clicked — last in DOM order — behind the trailing edge, leaving the
-     * panel with no visible header control to close it. So an open or switch
-     * reveals the row's end, and a close returns the row to rest. Skipped
-     * below 600px, where the bottom nav owns the panel toggles and the panel
-     * is a bottom sheet, and on boot (same sentinel as above).
-     */
-    let prevPanelKey: string | null | undefined;
-    effect(() => {
-      const panelKey = this._activePanelKey();
-      const isFirstRun = prevPanelKey === undefined;
-      const isChanged = panelKey !== prevPanelKey;
-      prevPanelKey = panelKey;
-      if (isFirstRun || !isChanged) {
-        return;
-      }
-      untracked(() => {
-        if (this.hasBottomNav()) {
-          return;
-        }
-        this._reveal(panelKey === null ? 'start' : 'end');
-      });
     });
 
     afterNextRender(() => {

@@ -2,7 +2,7 @@ import { ArchiveModel } from '../archive.model';
 import {
   TimeTrackingState,
   TTWorkContextSessionMap,
-} from '../../time-tracking/time-tracking.model';
+} from '../../../op-log/model/legacy-compat-models';
 import { ArchiveTask, TaskArchive } from '../../tasks/task.model';
 import { ImpossibleError } from '../../../op-log/sync-exports';
 import { dirtyDeepCopy } from '../../../util/dirtyDeepCopy';

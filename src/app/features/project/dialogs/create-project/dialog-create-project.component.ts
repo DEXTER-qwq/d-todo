@@ -21,7 +21,6 @@ import { FormsModule, ReactiveFormsModule, UntypedFormGroup } from '@angular/for
 import { FormlyFieldConfig, FormlyFormOptions, FormlyModule } from '@ngx-formly/core';
 import { ProjectService } from '../../project.service';
 import { DEFAULT_PROJECT } from '../../project.const';
-import { JiraCfg } from '../../../issue/providers/jira/jira.model';
 import { CREATE_PROJECT_BASIC_CONFIG_FORM_CONFIG } from '../../project-form-cfg.const';
 import { SS } from '../../../../core/persistence/storage-keys.const';
 import { Subscription } from 'rxjs';
@@ -30,8 +29,6 @@ import {
   saveToSessionStorage,
 } from '../../../../core/persistence/local-storage';
 import { T } from '../../../../t.const';
-import { CaldavCfg } from 'src/app/features/issue/providers/caldav/caldav.model';
-import { OpenProjectCfg } from '../../../issue/providers/open-project/open-project.model';
 import {
   getRandomWorkContextColor,
   PRESET_COLORS,
@@ -91,9 +88,6 @@ export class DialogCreateProjectComponent implements OnInit, OnDestroy {
     ...DEFAULT_PROJECT,
     theme: { ...DEFAULT_PROJECT.theme, primary: getRandomWorkContextColor() },
   };
-  jiraCfg?: JiraCfg;
-  caldavCfg?: CaldavCfg;
-  openProjectCfg?: OpenProjectCfg;
 
   formBasic: UntypedFormGroup = new UntypedFormGroup({});
   formOptionsBasic: FormlyFormOptions = {

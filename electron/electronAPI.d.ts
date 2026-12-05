@@ -6,25 +6,12 @@
 // create-task-placeholder's `NodeJS.Timeout`),
 // so re-expose them explicitly instead of by accident.
 /// <reference types="node" />
-import {
-  GlobalConfigState,
-  TakeABreakConfig,
-  TaskWidgetConfig,
-} from '../src/app/features/config/global-config.model';
+import { GlobalConfigState } from '../src/app/features/config/global-config.model';
 import { KeyboardConfig } from './shared-with-frontend/keyboard-config.model';
 import { AppDataCompleteLegacy } from '../src/app/imex/sync/sync.model';
-import { Task } from '../src/app/features/tasks/task.model';
 import { LocalBackupMeta } from '../src/app/imex/local-backup/local-backup.model';
 import { AppDataComplete } from '../src/app/op-log/model/model-config';
-import { PluginNodeExecutionElectronApi } from './shared-with-frontend/plugin-node-execution.model';
-import {
-  LocalRestApiRequestPayload,
-  LocalRestApiResponsePayload,
-  LocalRestApiState,
-} from './shared-with-frontend/local-rest-api.model';
 import { ElectronDistChannel } from './shared-with-frontend/get-dist-channel';
-import { CertTrustElectronApi } from './shared-with-frontend/cert-trust-hosts';
-import { JiraElectronApi } from './shared-with-frontend/jira-request.model';
 
 export interface ElectronAPI {
   on(channel: string, listener: (...args: unknown[]) => void): void;
@@ -45,62 +32,6 @@ export interface ElectronAPI {
   listBackups(): Promise<LocalBackupMeta[]>;
 
   loadBackupData(backupPath: string): Promise<string>;
-
-  fileSyncSave(args: {
-    relativePath: string;
-    localRev: string | null;
-    dataStr: string;
-  }): Promise<string | Error>;
-
-  fileSyncLoad(args: {
-    relativePath: string;
-    localRev: string | null;
-  }): Promise<{ rev: string; dataStr: string | undefined } | Error>;
-
-  fileSyncRemove(args: { relativePath: string }): Promise<unknown | Error>;
-
-  checkDirExists(args: { relativePath?: string }): Promise<true | Error>;
-
-  /**
-   * Opens the native folder picker for the sync folder. Prepare-only (#9075):
-   * the pick is held main-side as a pending candidate and does NOT become the
-   * live sync target until `commitPickedDirectory()` (settings Save).
-   * Resolves to:
-   * - `string`: the canonicalized candidate folder path (display only)
-   * - `undefined`: the user cancelled the picker
-   * - `Error`: the pick succeeded but main could not canonicalize/validate it
-   *   (e.g. the folder was deleted right after picking, EACCES, or the
-   *   folder lives inside the app's private dir). No candidate is stored in
-   *   this case; the renderer must treat it as a failure, not a picked path.
-   */
-  pickDirectory(): Promise<string | Error | undefined>;
-
-  /**
-   * Persists the pending picked folder (see `pickDirectory`) as the live sync
-   * target. Call from settings Save only. Resolves to:
-   * - `{ path, isChanged }`: committed; `isChanged` is false when the user
-   *   re-picked the folder that was already configured (callers must skip
-   *   target-change invalidation in that case)
-   * - `null`: no pending candidate (routine save without a pick) — a no-op
-   * - `Error`: validation/persistence failed (e.g. folder deleted between
-   *   pick and Save). The candidate is kept so a retry fails loudly instead
-   *   of silently saving without the folder change.
-   */
-  commitPickedDirectory(): Promise<{ path: string; isChanged: boolean } | null | Error>;
-
-  /**
-   * Drops the pending picked folder without touching the live sync target.
-   * Call when the settings UI closes without a save. No-op if nothing is
-   * pending.
-   */
-  discardPickedDirectory(): Promise<void>;
-
-  /**
-   * Returns the main-owned sync folder path for display, or null if not yet
-   * configured. The renderer must not pass this value back to file-sync IPCs
-   * — those take only the relative path; main resolves against its own copy.
-   */
-  getSyncFolderPath(): Promise<string | null>;
 
   showOpenDialog(options: {
     properties: string[];
@@ -125,8 +56,6 @@ export interface ElectronAPI {
    */
   imageCacheGetDataUrl(id: string): Promise<string | null>;
 
-  // checkDirExists(dirPath: string): Promise<true | Error>;
-
   // STANDARD
   // --------
   setZoomFactor(zoomFactor: number): void;
@@ -136,18 +65,6 @@ export interface ElectronAPI {
   openPath(path: string): void;
 
   openExternalUrl(url: string): void;
-
-  saveFileDialog(
-    filename: string,
-    data: string,
-  ): Promise<{ success: boolean; path?: string }>;
-
-  shareNative(payload: {
-    text?: string;
-    url?: string;
-    title?: string;
-    files?: string[];
-  }): Promise<{ success: boolean; error?: string }>;
 
   isLinux(): boolean;
 
@@ -213,17 +130,11 @@ export interface ElectronAPI {
 
   showEmojiPanel(): void;
 
-  relaunch(): void;
-
-  exit(exitCode: number): void;
-
   shutdownNow(): void;
 
   flashFrame(): void;
 
   showOrFocus(opts?: { isReminder?: boolean }): void;
-
-  lockScreen(): void;
 
   informAboutAppReady(): void;
 
@@ -233,61 +144,16 @@ export interface ElectronAPI {
 
   setDoneRegisterBeforeClose(id: string): void;
 
-  setProgressBar(args: {
-    progress: number;
-    progressBarMode: 'normal' | 'paused' | 'none';
-  }): void;
   setDueTaskBadge(count: number, iconDataUrl?: string): void;
 
   sendAppSettingsToElectron(globalCfg: GlobalConfigState): void;
 
   sendSettingsUpdate(globalCfg: GlobalConfigState): void;
 
-  updateTaskWidgetSettings(cfg: TaskWidgetConfig): void;
-
-  updateTitleBarDarkMode(isDarkMode: boolean): void;
-
   registerGlobalShortcuts(keyboardConfig: KeyboardConfig): void;
-
-  showFullScreenBlocker(args: { msg?: string; takeABreakCfg: TakeABreakConfig }): void;
 
   backupAppData(args: {
     data: AppDataCompleteLegacy | AppDataComplete;
     maxBackupFiles?: number | null;
   }): Promise<void>;
-
-  updateCurrentTask(
-    task: Task | null,
-    isPomodoroEnabled: boolean,
-    currentPomodoroSessionTime: number,
-    isFocusModeEnabled?: boolean,
-    currentFocusSessionTime?: number,
-    focusModeMode?: string,
-  );
-
-  updateTodayTasks(
-    tasks: { id: string; title: string; timeEstimate: number; timeSpent: number }[],
-  ): void;
-
-  onSwitchTask(listener: (taskId: string) => void): void;
-
-  consumeJiraApi(): JiraElectronApi | null;
-
-  consumeCertTrustApi(): CertTrustElectronApi | null;
-
-  consumePluginNodeExecutionApi(): PluginNodeExecutionElectronApi | null;
-
-  // Plugin OAuth
-  pluginOAuthPrepare(port?: number): Promise<{ port: number }>;
-  pluginOAuthStart(url: string): void;
-  onPluginOAuthCb(
-    listener: (data: { code?: string; error?: string; state?: string }) => void,
-  ): void;
-
-  onLocalRestApiRequest(listener: (payload: LocalRestApiRequestPayload) => void): void;
-  sendLocalRestApiResponse(payload: LocalRestApiResponsePayload): void;
-  getLocalRestApiToken(): Promise<string>;
-  regenerateLocalRestApiToken(): Promise<string>;
-  getLocalRestApiState(): Promise<LocalRestApiState>;
-  setLocalRestApiEnabled(isEnabled: boolean): Promise<LocalRestApiState>;
 }

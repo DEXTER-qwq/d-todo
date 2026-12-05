@@ -46,8 +46,6 @@ import {
   DropListService,
 } from '../../../core-ui/drop-list/drop-list.service';
 import { LayoutService } from '../../../core-ui/layout/layout.service';
-import { IssueService } from '../../issue/issue.service';
-import { SearchResultItem } from '../../issue/issue.model';
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { TaskComponent } from '../task/task.component';
@@ -55,7 +53,6 @@ import { AsyncPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { TaskViewCustomizerService } from '../../task-view-customizer/task-view-customizer.service';
 import { TaskLog } from '../../../core/log';
-import { ScheduleExternalDragService } from '../../schedule/schedule-week/schedule-external-drag.service';
 import { DEFAULT_OPTIONS, NO_TAG_GROUP_ID } from '../../task-view-customizer/types';
 import { dragDelayForTouch, isTouchActive } from '../../../util/input-intent';
 import { performHapticFeedback } from '../../../util/haptic-feedback';
@@ -128,9 +125,7 @@ export class TaskListComponent implements OnDestroy, AfterViewInit {
   private _workContextService = inject(WorkContextService);
   private _store = inject(Store);
   private _sectionService = inject(SectionService);
-  private _issueService = inject(IssueService);
   private _taskViewCustomizerService = inject(TaskViewCustomizerService);
-  private _scheduleExternalDragService = inject(ScheduleExternalDragService);
   private _dateService = inject(DateService);
   private _ngZone = inject(NgZone);
   dropListService = inject(DropListService);
@@ -204,7 +199,6 @@ export class TaskListComponent implements OnDestroy, AfterViewInit {
   ngOnDestroy(): void {
     this._clearDragPointerTracking?.();
     this.dropListService.unregisterDropList(this.dropList()!);
-    this._scheduleExternalDragService.setActiveTask(null);
     this.dropListService.setActiveDragPointer(null);
   }
 
@@ -224,17 +218,12 @@ export class TaskListComponent implements OnDestroy, AfterViewInit {
     }
   }
 
-  onDragStarted(task: TaskWithSubTasks, event: CdkDragStart): void {
+  onDragStarted(task: TaskWithSubTasks, _event: CdkDragStart): void {
     // On touch, drag starts after a long-press delay; confirm the pickup.
     if (isTouchActive()) {
       performHapticFeedback('longPress');
     }
     this.multiDrag.start(task);
-    // External schedule/tag drops remain single-task paths.
-    this._scheduleExternalDragService.setActiveTask(
-      this.multiDrag.ids().length > 1 ? null : task,
-      event.source._dragRef,
-    );
     if (task.parentId) {
       // Runs synchronously before CDK's `_startReceiving` pass, so the
       // top-level lists get their geometry cached even though the pointer is
@@ -247,7 +236,6 @@ export class TaskListComponent implements OnDestroy, AfterViewInit {
   onDragEnded(): void {
     this.multiDrag.finish();
     this._clearDragPointerTracking?.();
-    this._scheduleExternalDragService.setActiveTask(null);
     this.dropListService.setActiveDragPointer(null);
   }
 
@@ -458,11 +446,7 @@ export class TaskListComponent implements OnDestroy, AfterViewInit {
   }
 
   async drop(
-    ev: CdkDragDrop<
-      DropModelDataForList,
-      DropModelDataForList | string,
-      TaskWithSubTasks | SearchResultItem
-    >,
+    ev: CdkDragDrop<DropModelDataForList, DropModelDataForList, TaskWithSubTasks>,
   ): Promise<void> {
     const srcListData = ev.previousContainer.data;
     const targetListData = ev.container.data;
@@ -473,11 +457,6 @@ export class TaskListComponent implements OnDestroy, AfterViewInit {
       taskCount: this.filteredTasks()?.length,
     });
 
-    if (this._scheduleExternalDragService.isCancelNextDrop()) {
-      this._scheduleExternalDragService.setCancelNextDrop(false);
-      return;
-    }
-
     if (this.multiDrag.isCancelled()) {
       return;
     }
@@ -487,12 +466,6 @@ export class TaskListComponent implements OnDestroy, AfterViewInit {
       ev.previousContainer === ev.container &&
       ev.previousIndex === ev.currentIndex;
     const targetTask = targetListData.filteredTasks[ev.currentIndex] as TaskCopy;
-
-    if ('issueData' in draggedTask) {
-      return this._addFromIssuePanel(draggedTask, srcListData as string);
-    } else if (typeof srcListData === 'string') {
-      throw new Error('Should not happen 2');
-    }
 
     if (!this._isListGroupDrag() && targetTask && targetTask.id === draggedTask.id) {
       return;
@@ -676,21 +649,6 @@ export class TaskListComponent implements OnDestroy, AfterViewInit {
     const afterTaskId = currentIndex > 0 ? (others[currentIndex - 1]?.id ?? null) : null;
     this.dropListService.blockAniTrigger$.next();
     host.placeRow(taskId, afterTaskId);
-  }
-
-  async _addFromIssuePanel(
-    item: SearchResultItem,
-    issueProviderId: string,
-  ): Promise<void> {
-    if (!item.issueType || !item.issueData || !issueProviderId) {
-      throw new Error('No issueData');
-    }
-
-    await this._issueService.addTaskFromIssue({
-      issueDataReduced: item.issueData,
-      issueProviderId: issueProviderId,
-      issueProviderKey: item.issueType,
-    });
   }
 
   // Dispatches a drag-drop to the right list-type action (regular/backlog/

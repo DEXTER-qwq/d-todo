@@ -82,10 +82,6 @@ import {
   selectStartOfNextDayDiffMs,
   selectTodayStr,
 } from '../../root-store/app-state/app-state.selectors';
-import { CalendarIntegrationService } from '../calendar-integration/calendar-integration.service';
-import { PlannerCalendarEventComponent } from '../planner/planner-calendar-event/planner-calendar-event.component';
-import { ScheduleCalendarMapEntry } from '../schedule/schedule.model';
-import { getLaterTodayCalendarEvents } from './get-later-today-calendar-events';
 import {
   getEndOfTodayTime,
   isLaterTodayEntryUpcoming,
@@ -101,7 +97,6 @@ import { TaskSharedActions } from '../../root-store/meta/task-shared.actions';
 import { TODAY_TAG } from '../tag/tag.const';
 import { getEmptyStateHint } from './get-empty-state-hint';
 import { LS } from '../../core/persistence/storage-keys.const';
-import { FinishDayBtnComponent } from './finish-day-btn/finish-day-btn.component';
 import { ScheduledDateGroupPipe } from '../../ui/pipes/scheduled-date-group.pipe';
 import {
   selectTaskRepeatCfgsByProjectId,
@@ -112,9 +107,6 @@ import { RepeatCfgPreviewComponent } from '../task-repeat-cfg/repeat-cfg-preview
 import { recordSearchNavDebug } from '../../util/search-nav-debug';
 import { dragDelayForTouch } from '../../util/input-intent';
 import { DateService } from '../../core/date/date.service';
-import { PluginBridgeService } from '../../plugins/plugin-bridge.service';
-import { PlainspaceClaimPoolComponent } from '../plainspace/claim-pool/claim-pool.component';
-import { PlainspaceSharedTask } from '../plainspace/plainspace-shared-task.model';
 import { DIALOG_AUTO_FOCUS_TYPING } from '../../util/dialog-auto-focus';
 
 // Stable reference used as the toSignal initial value below so the deselect
@@ -151,11 +143,8 @@ const INITIAL_CUSTOMIZED_UNDONE_TASKS: CustomizedUndoneTasks = { list: [] };
     CollapsibleComponent,
     CommonModule,
     MatMenuModule,
-    FinishDayBtnComponent,
     ScheduledDateGroupPipe,
     RepeatCfgPreviewComponent,
-    PlainspaceClaimPoolComponent,
-    PlannerCalendarEventComponent,
     AddTaskBarComponent,
   ],
 })
@@ -179,8 +168,6 @@ export class WorkViewComponent implements OnInit, OnDestroy {
   private _matDialog = inject(MatDialog);
   private _destroyRef = inject(DestroyRef);
   private _dateService = inject(DateService);
-  private _pluginBridge = inject(PluginBridgeService);
-  private _calendarIntegrationService = inject(CalendarIntegrationService);
   private _globalTrackingIntervalService = inject(GlobalTrackingIntervalService);
   protected readonly dragDelayForTouch = dragDelayForTouch;
   protected readonly IS_ELECTRON = IS_ELECTRON;
@@ -191,24 +178,6 @@ export class WorkViewComponent implements OnInit, OnDestroy {
 
   private _activeWorkContext = toSignal(this.workContextService.activeWorkContext$);
 
-  private _isTodayContext = computed(
-    () => this._activeWorkContext()?.id === TODAY_TAG.id,
-  );
-
-  /**
-   * Whether the current work context allows a plugin embed in the work-view
-   * body. Mirrors the restriction documented on `PluginAPI.showInWorkContext`:
-   * project and TODAY contexts only — a plugin embed is never shown for a
-   * regular tag or a non-work-view route.
-   */
-  private _isEmbeddableContext = computed(
-    () => this.isProjectContext() || this._isTodayContext(),
-  );
-
-  isFinishDayEnabled = computed(
-    () => this._globalConfigService.appFeatures().isFinishDayEnabled,
-  );
-
   // TODO refactor all to signals
   overdueTasks = toSignal(this._store.select(selectOverdueTasksWithSubTasks), {
     initialValue: [],
@@ -216,13 +185,6 @@ export class WorkViewComponent implements OnInit, OnDestroy {
   private _laterTodayTaskCandidates = toSignal(
     this._store.select(selectLaterTodayTasksWithSubTasks),
     { initialValue: [] as TaskWithSubTasks[] },
-  );
-  // Calendar events are not in the store — sourced live (cached + polled,
-  // shareReplay/refCount) from the calendar integration. Shown as read-only
-  // outlines in the "Later Today" section, mirroring the planner.
-  private _calendarEventEntries = toSignal(
-    this._calendarIntegrationService.calendarEvents$,
-    { initialValue: [] as ScheduleCalendarMapEntry[] },
   );
   private _todayStr = toSignal(this._store.select(selectTodayStr), {
     initialValue: '',
@@ -234,25 +196,9 @@ export class WorkViewComponent implements OnInit, OnDestroy {
     this._store.select(selectStartOfNextDayDiffMs),
     { initialValue: 0 },
   );
-  // Re-evaluate the now/end-of-today window on a coarse tick so tasks and events
-  // drop out of "Later Today" once they start. Nothing is dispatched when a start
-  // time passes, so without this both lists would keep showing an appointment
-  // that is already running (and the main list would keep hiding it).
+  // Re-evaluate the now/end-of-today window on a coarse tick so tasks
+  // drop out of "Later Today" once they start.
   private _refreshTick = toSignal(this._globalTrackingIntervalService.minuteTick$);
-  // `equal: fastArrayCompare` keeps the array ref stable across ticks that
-  // change nothing, so OnPush children are not re-rendered every minute.
-  laterTodayCalendarEvents = computed(
-    () => {
-      this._refreshTick();
-      return getLaterTodayCalendarEvents(
-        this._calendarEventEntries(),
-        this._todayStr(),
-        this._startOfNextDayDiffMs(),
-        Date.now(),
-      );
-    },
-    { equal: fastArrayCompare },
-  );
   // The selector's cutoff is only as fresh as the last task-state change, so
   // re-apply it here against the current clock. It can only ever include too
   // much, which makes this filter enough to keep the panel exact.
@@ -285,9 +231,7 @@ export class WorkViewComponent implements OnInit, OnDestroy {
   // on screen would contradict a sentence telling the user to add tasks.
   emptyStateHint = computed(() => {
     const ctx = this._activeWorkContext();
-    const hasLaterToday =
-      this.isOnTodayList() &&
-      (this.laterTodayTasks().length > 0 || this.laterTodayCalendarEvents().length > 0);
+    const hasLaterToday = this.isOnTodayList() && this.laterTodayTasks().length > 0;
     if (
       !ctx ||
       this.isShowOverduePanel() ||
@@ -318,18 +262,6 @@ export class WorkViewComponent implements OnInit, OnDestroy {
   isLaterTodayHidden = signal(!!localStorage.getItem(LS.LATER_TODAY_TASKS_HIDDEN));
   isOverdueHidden = signal(!!localStorage.getItem(LS.OVERDUE_TASKS_HIDDEN));
   isRepeatCfgsHidden = signal(!!localStorage.getItem(LS.REPEAT_CFGS_HIDDEN));
-  // Claim pool is tucked away (collapsed) by default.
-  isClaimPoolHidden = signal(
-    localStorage.getItem(LS.PLAINSPACE_CLAIM_POOL_HIDDEN) !== 'false',
-  );
-
-  // Unclaimed Plainspace tasks for a shared project, fed from project-task-page
-  // (PlainspaceClaimPoolService). Read-only until claimed; never enters the SP
-  // task store / op-log sync. Empty for non-shared projects and tags.
-  readonly unclaimedTasks = input<PlainspaceSharedTask[]>([]);
-  isShowClaimPool = computed(
-    () => this.isProjectContext() && this.unclaimedTasks().length > 0,
-  );
 
   repeatCfgsForContext = toSignal(
     this.workContextService.activeWorkContextTypeAndId$.pipe(
@@ -487,15 +419,6 @@ export class WorkViewComponent implements OnInit, OnDestroy {
         localStorage.setItem(LS.REPEAT_CFGS_HIDDEN, 'true');
       } else {
         localStorage.removeItem(LS.REPEAT_CFGS_HIDDEN);
-      }
-    });
-
-    effect(() => {
-      // Persist 'false' when expanded; default (absent) means collapsed.
-      if (this.isClaimPoolHidden()) {
-        localStorage.removeItem(LS.PLAINSPACE_CLAIM_POOL_HIDDEN);
-      } else {
-        localStorage.setItem(LS.PLAINSPACE_CLAIM_POOL_HIDDEN, 'false');
       }
     });
 
@@ -787,7 +710,14 @@ export class WorkViewComponent implements OnInit, OnDestroy {
       this._pendingFocusItemTimeout = undefined;
     }
 
-    const container = this._splitTopElement;
+    const splitTop = this._splitTopElement;
+    const scrollArea = splitTop?.querySelector(
+      ':scope > .today-scroll-area',
+    ) as HTMLElement | null;
+    const container =
+      scrollArea && splitTop?.querySelector(':scope > .dock-add-task-wrapper')
+        ? scrollArea
+        : splitTop;
     // Avoid querySelector here — task IDs are nanoid-generated and may start
     // with `-` or a digit, which would throw SyntaxError.
     const byId = document.getElementById(`t-${taskId}`);

@@ -1,15 +1,15 @@
 /* eslint-disable @typescript-eslint/naming-convention */
 import { taskBatchUpdateMetaReducer } from './task-batch-update.reducer';
-import { TaskSharedActions } from '../task-shared.actions';
-import { RootState } from '../../root-state';
-import { TASK_FEATURE_NAME } from '../../../features/tasks/store/task.reducer';
-import { Task } from '../../../features/tasks/task.model';
-import { Action, ActionReducer } from '@ngrx/store';
 import {
   BatchOperation,
   BatchTaskCreate,
   BatchTaskUpdate,
-} from '@super-productivity/plugin-api';
+  TaskSharedActions,
+} from '../task-shared.actions';
+import { RootState } from '../../root-state';
+import { TASK_FEATURE_NAME } from '../../../features/tasks/store/task.reducer';
+import { Task } from '../../../features/tasks/task.model';
+import { Action, ActionReducer } from '@ngrx/store';
 import { createBaseState, createMockTask } from './test-utils';
 import { Log } from '../../../core/log';
 

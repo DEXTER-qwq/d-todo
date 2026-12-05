@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ArchiveDbAdapter } from './archive-db-adapter.service';
 import { ArchiveStoreService } from '../../op-log/persistence/archive-store.service';
-import { ArchiveModel } from '../../features/time-tracking/time-tracking.model';
+import { ArchiveModel } from '../../op-log/model/legacy-compat-models';
 
 describe('ArchiveDbAdapter', () => {
   let adapter: ArchiveDbAdapter;

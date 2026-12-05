@@ -1,7 +1,6 @@
 import { createTask } from '../task.test-helper';
 import { TaskWithSubTasks } from '../task.model';
 import { TaskSharedActions } from '../../../root-store/meta/task-shared.actions';
-import { PLAINSPACE_TYPE } from '../../issue/issue.const';
 import { INBOX_PROJECT } from '../../project/project.const';
 import {
   getRecentlyDeletedChanges,
@@ -53,20 +52,6 @@ describe('recently-deleted.util', () => {
 
       expect(entries.map((e) => e.id)).toEqual(['sub']);
       expect(entries[0].subTasks).toEqual([]);
-    });
-
-    it('skips Plainspace tasks', () => {
-      const task = {
-        ...createTask({ id: 'p', title: 'Shared', issueType: PLAINSPACE_TYPE }),
-        subTasks: [],
-      } as TaskWithSubTasks;
-
-      expect(
-        getRecentlyDeletedEntriesFromAction(
-          TaskSharedActions.deleteTask({ task }),
-          DELETED_AT,
-        ),
-      ).toEqual([]);
     });
 
     it('skips blank tasks (they get no undo snack either)', () => {

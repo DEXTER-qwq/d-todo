@@ -19,24 +19,30 @@ import { DateService } from '../../../../core/date/date.service';
 import { SnackService } from '../../../../core/snack/snack.service';
 import { ClientIdService } from '../../../../core/util/client-id.service';
 import { SnackParams } from '../../../../core/snack/snack.model';
-import { boardsFeature } from '../../../../features/boards/store/boards.reducer';
+import {
+  BOARDS_FEATURE_NAME,
+  boardsReducer,
+  ISSUE_PROVIDER_FEATURE_KEY,
+  issueProviderReducer,
+  METRIC_FEATURE_NAME,
+  metricReducer,
+  NOTE_FEATURE_NAME,
+  noteReducer,
+  PLUGIN_METADATA_FEATURE_NAME,
+  pluginMetadataReducer,
+  PLUGIN_USER_DATA_FEATURE_NAME,
+  pluginUserDataReducer,
+  TIME_TRACKING_FEATURE_KEY,
+  timeTrackingReducer,
+} from '../../../model/legacy-compat-models';
 import {
   CONFIG_FEATURE_NAME,
   globalConfigReducer,
 } from '../../../../features/config/store/global-config.reducer';
-import { issueProvidersFeature } from '../../../../features/issue/store/issue-provider.reducer';
 import {
   menuTreeFeatureKey,
   menuTreeReducer,
 } from '../../../../features/menu-tree/store/menu-tree.reducer';
-import {
-  METRIC_FEATURE_NAME,
-  metricReducer,
-} from '../../../../features/metric/store/metric.reducer';
-import {
-  NOTE_FEATURE_NAME,
-  noteReducer,
-} from '../../../../features/note/store/note.reducer';
 import { plannerFeature } from '../../../../features/planner/store/planner.reducer';
 import {
   PROJECT_FEATURE_NAME,
@@ -63,17 +69,8 @@ import {
   TASK_FEATURE_NAME,
   taskReducer,
 } from '../../../../features/tasks/store/task.reducer';
-import { timeTrackingFeature } from '../../../../features/time-tracking/store/time-tracking.reducer';
 import { WORK_CONTEXT_FEATURE_NAME } from '../../../../features/work-context/store/work-context.selectors';
 import { workContextReducer } from '../../../../features/work-context/store/work-context.reducer';
-import {
-  PLUGIN_METADATA_FEATURE_NAME,
-  pluginMetadataReducer,
-} from '../../../../plugins/store/plugin-metadata.reducer';
-import {
-  PLUGIN_USER_DATA_FEATURE_NAME,
-  pluginUserDataReducer,
-} from '../../../../plugins/store/plugin-user-data.reducer';
 import { AppStateActions } from '../../../../root-store/app-state/app-state.actions';
 import { appStateFeature } from '../../../../root-store/app-state/app-state.reducer';
 import { META_REDUCERS } from '../../../../root-store/meta/meta-reducer-registry';
@@ -662,7 +659,7 @@ export class SyncFuzzHarness {
         }),
         StoreModule.forFeature(appStateFeature),
         StoreModule.forFeature(CONFIG_FEATURE_NAME, globalConfigReducer),
-        StoreModule.forFeature(issueProvidersFeature),
+        StoreModule.forFeature(ISSUE_PROVIDER_FEATURE_KEY, issueProviderReducer),
         StoreModule.forFeature(METRIC_FEATURE_NAME, metricReducer),
         StoreModule.forFeature(NOTE_FEATURE_NAME, noteReducer),
         StoreModule.forFeature(PROJECT_FEATURE_NAME, projectReducer),
@@ -673,8 +670,8 @@ export class SyncFuzzHarness {
         StoreModule.forFeature(TASK_REPEAT_CFG_FEATURE_NAME, taskRepeatCfgReducer),
         StoreModule.forFeature(TASK_FEATURE_NAME, taskReducer),
         StoreModule.forFeature(WORK_CONTEXT_FEATURE_NAME, workContextReducer),
-        StoreModule.forFeature(boardsFeature),
-        StoreModule.forFeature(timeTrackingFeature),
+        StoreModule.forFeature(BOARDS_FEATURE_NAME, boardsReducer),
+        StoreModule.forFeature(TIME_TRACKING_FEATURE_KEY, timeTrackingReducer),
         StoreModule.forFeature(plannerFeature),
         StoreModule.forFeature(PLUGIN_USER_DATA_FEATURE_NAME, pluginUserDataReducer),
         StoreModule.forFeature(PLUGIN_METADATA_FEATURE_NAME, pluginMetadataReducer),

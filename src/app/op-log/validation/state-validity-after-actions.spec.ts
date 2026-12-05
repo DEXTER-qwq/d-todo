@@ -15,7 +15,6 @@ import {
   createValidTask,
   createValidProject,
   createValidTag,
-  createValidNote,
   validateAppData,
   appDataToRootState,
   rootStateToAppData,
@@ -36,7 +35,6 @@ import {
   archiveProject,
 } from '../../features/project/store/project.actions';
 import { addTag, updateTag, deleteTag } from '../../features/tag/store/tag.actions';
-import { addNote } from '../../features/note/store/note.actions';
 import {
   taskSharedCrudMetaReducer,
   taskSharedLifecycleMetaReducer,
@@ -54,7 +52,14 @@ import {
 } from '../../features/project/store/project.reducer';
 import { tagReducer, TAG_FEATURE_NAME } from '../../features/tag/store/tag.reducer';
 import { taskReducer, TASK_FEATURE_NAME } from '../../features/tasks/store/task.reducer';
-import { noteReducer, NOTE_FEATURE_NAME } from '../../features/note/store/note.reducer';
+import {
+  noteReducer,
+  NOTE_FEATURE_NAME,
+  boardsReducer,
+  BOARDS_FEATURE_NAME,
+  timeTrackingReducer,
+  TIME_TRACKING_FEATURE_KEY,
+} from '../model/legacy-compat-models';
 import {
   menuTreeReducer,
   menuTreeFeatureKey,
@@ -64,17 +69,9 @@ import {
   plannerFeatureKey,
 } from '../../features/planner/store/planner.reducer';
 import {
-  boardsReducer,
-  BOARDS_FEATURE_NAME,
-} from '../../features/boards/store/boards.reducer';
-import {
   globalConfigReducer,
   CONFIG_FEATURE_NAME,
 } from '../../features/config/store/global-config.reducer';
-import {
-  timeTrackingReducer,
-  TIME_TRACKING_FEATURE_KEY,
-} from '../../features/time-tracking/store/time-tracking.reducer';
 import {
   MenuTreeKind,
   MenuTreeProjectNode,
@@ -727,23 +724,6 @@ describe('State Validity After Actions', () => {
         if (!validationResult.isValid) {
           fail(`deleteTag with tasks produced invalid state: ${validationResult.error}`);
         }
-      });
-    });
-  });
-
-  describe('Note Actions', () => {
-    describe('addNote', () => {
-      it('should produce valid state when adding a note to a project', () => {
-        const appData = createValidAppData();
-        const newNote = createValidNote('note1', 'INBOX');
-
-        const action = addNote({ note: newNote });
-
-        const { newAppData, validationResult } = applyActionAndValidate(appData, action);
-
-        expect(validationResult.isValid).toBe(true);
-        expect(newAppData.note.ids).toContain('note1');
-        expect(newAppData.note.entities.note1).toEqual(newNote);
       });
     });
   });

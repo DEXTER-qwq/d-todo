@@ -3,9 +3,8 @@ import { EntityState } from '@ngrx/entity';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered feature-boundary debt (#8299)
 import { TaskAttachment } from '../tasks/task-attachment/task-attachment.model';
 import { Tag } from '../tag/tag.model';
-import { MetricState } from '../metric/metric.model';
+import { MetricState, NoteState } from '../../op-log/model/legacy-compat-models';
 import { Project } from './project.model';
-import { NoteState } from '../note/note.model';
 
 export interface ProjectArchivedRelatedData {
   note?: NoteState;

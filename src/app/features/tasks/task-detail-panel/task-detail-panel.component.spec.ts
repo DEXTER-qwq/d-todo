@@ -9,7 +9,6 @@ import { ProjectService } from '../../project/project.service';
 import { TaskMoveToProjectService } from '../task-move-to-project.service';
 import { LayoutService } from '../../../core-ui/layout/layout.service';
 import { GlobalConfigService } from '../../config/global-config.service';
-import { IssueService } from '../../issue/issue.service';
 import { TaskRepeatCfgService } from '../../task-repeat-cfg/task-repeat-cfg.service';
 import { MatDialog } from '@angular/material/dialog';
 import { DateTimeFormatService } from '../../../core/date-time-format/date-time-format.service';
@@ -70,13 +69,6 @@ describe('TaskDetailPanelComponent', () => {
       clipboardImages: jasmine.createSpy().and.returnValue(null),
       misc: jasmine.createSpy().and.returnValue({}),
     });
-    const mockIssueService = jasmine.createSpyObj(
-      'IssueService',
-      ['getById$', 'getMappedAttachments'],
-      {},
-    );
-    mockIssueService.getById$.and.returnValue(of(null));
-    mockIssueService.getMappedAttachments.and.returnValue([]);
 
     const mockTaskRepeatCfgService = jasmine.createSpyObj('TaskRepeatCfgService', [
       'getTaskRepeatCfgByIdAllowUndefined$',
@@ -119,7 +111,6 @@ describe('TaskDetailPanelComponent', () => {
         },
         { provide: LayoutService, useValue: mockLayoutService },
         { provide: GlobalConfigService, useValue: mockGlobalConfigService },
-        { provide: IssueService, useValue: mockIssueService },
         { provide: TaskRepeatCfgService, useValue: mockTaskRepeatCfgService },
         { provide: MatDialog, useValue: mockMatDialog },
         { provide: DateTimeFormatService, useValue: mockDateTimeFormatService },
@@ -287,7 +278,6 @@ describe('TaskDetailPanelComponent', () => {
 
     it('expands only the notes section by default on mobile', () => {
       expect(component.panelState.isExpandedAttachmentPanel()).toBeFalse();
-      expect(component.isExpandedIssuePanel()).toBeFalse();
       expect(component.isExpandedNotesPanel).toBeTrue();
     });
   });
@@ -477,7 +467,6 @@ describe('TaskDetailPanelComponent stale-focus guard', () => {
             tasks: () => ({ isMarkdownFormattingInNotesEnabled: false }),
           },
         },
-        { provide: IssueService, useValue: { getById$: () => of(null) } },
         {
           provide: TaskRepeatCfgService,
           useValue: { getTaskRepeatCfgByIdAllowUndefined$: () => of(null) },
@@ -712,7 +701,6 @@ describe('TaskDetailPanelComponent notes target does not auto-edit', () => {
             tasks: () => ({ isMarkdownFormattingInNotesEnabled: false }),
           },
         },
-        { provide: IssueService, useValue: { getById$: () => of(null) } },
         {
           provide: TaskRepeatCfgService,
           useValue: { getTaskRepeatCfgByIdAllowUndefined$: () => of(null) },
@@ -823,7 +811,6 @@ describe('TaskDetailPanelComponent add sub-task', () => {
             tasks: () => ({ isMarkdownFormattingInNotesEnabled: false }),
           },
         },
-        { provide: IssueService, useValue: { getById$: () => of(null) } },
         {
           provide: TaskRepeatCfgService,
           useValue: { getTaskRepeatCfgByIdAllowUndefined$: () => of(null) },

@@ -6,7 +6,6 @@ import { getWorklogWeekForDate, WorklogService } from './worklog.service';
 import { WorkContextService } from '../work-context/work-context.service';
 import { DataInitStateService } from '../../core/data-init/data-init-state.service';
 import { TaskService } from '../tasks/task.service';
-import { TimeTrackingService } from '../time-tracking/time-tracking.service';
 import { TaskArchiveService } from '../archive/task-archive.service';
 import { DateTimeFormatService } from 'src/app/core/date-time-format/date-time-format.service';
 import { WorkContext, WorkContextType } from '../work-context/work-context.model';
@@ -216,12 +215,6 @@ describe('WorklogService context-aware loading', () => {
           useValue: { taskFeatureState$: of({ ids: [], entities: {} }) },
         },
         {
-          provide: TimeTrackingService,
-          useValue: {
-            getLegacyWorkStartEndForWorkContext: () => Promise.resolve({}),
-          },
-        },
-        {
           provide: TaskArchiveService,
           useValue: { load: () => Promise.resolve({ ids: [], entities: {} }) },
         },
@@ -298,14 +291,14 @@ describe('WorklogService context-aware loading', () => {
     sub.unsubscribe();
   });
 
-  it('reloads on navigation to a metrics/worklog URL even on the same context', async () => {
+  it('reloads on navigation to a worklog/history URL even on the same context', async () => {
     const sub = service.worklog$.subscribe();
     await Promise.resolve();
     await Promise.resolve();
     expect(loadCalls.length).toBe(1);
 
     routerEvents$.next(
-      new NavigationEnd(1, '/project/project-A/metrics', '/project/project-A/metrics'),
+      new NavigationEnd(1, '/project/project-A/history', '/project/project-A/history'),
     );
     await Promise.resolve();
     await Promise.resolve();

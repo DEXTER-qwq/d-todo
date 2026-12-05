@@ -28,20 +28,7 @@
        reverted `0a95482e64`. And it does not ride along when the nav teleports
        into the 48px vertical rail, where a name has no room -- there it simply
        stays here in the header, as it always has. -->
-  <div class="pill-slot">
-    @if (isDataLoaded()) {
-      <tracked-task-pill
-        [currentTask]="currentTask()"
-        [currentTaskContext]="currentTaskContext()"
-      ></tracked-task-pill>
-      <!-- Ambient presence chip: what ANOTHER device is tracking. Only when
-           this device is not tracking itself — one tracking surface at a
-           time, and the takeover rule guarantees a single active session. -->
-      @if (isRemoteTrackingShown()) {
-        <remote-tracking-pill></remote-tracking-pill>
-      }
-    }
-  </div>
+  <div class="pill-slot"></div>
 
   <nav
     class="action-nav-right"

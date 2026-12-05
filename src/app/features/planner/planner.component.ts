@@ -22,7 +22,6 @@ import { GlobalTrackingIntervalService } from '../../core/global-tracking-interv
 import { combineLatest } from 'rxjs';
 import { distinctUntilChanged, map } from 'rxjs/operators';
 import { TaskService } from '../tasks/task.service';
-import { hidePluginPanel } from '../../core-ui/layout/store/layout.actions';
 
 @Component({
   selector: 'planner',
@@ -91,10 +90,6 @@ export class PlannerComponent {
       return;
     }
     this._taskService.setSelectedId(null);
-    this.layoutService.hideNotes();
-    this.layoutService.hideAddTaskPanel();
-    this.layoutService.hideScheduleDayPanel();
-    this._store.dispatch(hidePluginPanel());
   }
 
   constructor() {

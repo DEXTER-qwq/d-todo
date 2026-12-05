@@ -15,7 +15,6 @@ import { DEFAULT_TAG } from './tag.const';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { sortByTitle } from '../../util/sort-by-title';
 import { getRandomWorkContextColor } from '../../ui/work-context-color';
-import { DeletedTagTitlesSidecarService } from '../issue/two-way-sync/deleted-tag-titles-sidecar.service';
 import { MenuTreeService } from '../menu-tree/menu-tree.service';
 
 @Injectable({
@@ -23,7 +22,6 @@ import { MenuTreeService } from '../menu-tree/menu-tree.service';
 })
 export class TagService {
   private _store$ = inject<Store<TagState>>(Store);
-  private _deletedTagTitlesSidecar = inject(DeletedTagTitlesSidecarService);
   private _menuTreeService = inject(MenuTreeService);
 
   tags$: Observable<Tag[]> = this._store$.pipe(select(selectAllTags));
@@ -63,9 +61,6 @@ export class TagService {
   }
 
   deleteTag(id: string): void {
-    // Sidecar before dispatch so the push-on-delete effect can find titles
-    // without persisting them into the op-log action payload (rule 9).
-    this._deletedTagTitlesSidecar.set(this._getTagTitlesByIds([id]));
     this._store$.dispatch(deleteTag({ id }));
   }
 
@@ -78,7 +73,6 @@ export class TagService {
   }
 
   deleteTags(ids: string[]): void {
-    this._deletedTagTitlesSidecar.set(this._getTagTitlesByIds(ids));
     this._store$.dispatch(deleteTags({ ids }));
   }
 
@@ -106,16 +100,5 @@ export class TagService {
       id: newTag.id,
       action: addTag({ tag: newTag }),
     };
-  }
-
-  private _getTagTitlesByIds(ids: string[]): string[] {
-    const idSet = new Set(ids);
-    try {
-      return this.tags()
-        .filter((tag) => idSet.has(tag.id))
-        .map((tag) => tag.title);
-    } catch {
-      return [];
-    }
   }
 }

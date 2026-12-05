@@ -11,9 +11,7 @@ import { DateService } from '../../../core/date/date.service';
 import { LayoutService } from '../../../core-ui/layout/layout.service';
 import { DateTimeFormatService } from '../../../core/date-time-format/date-time-format.service';
 import { CdkDragDrop, CdkDragStart, DragRef } from '@angular/cdk/drag-drop';
-import { of } from 'rxjs';
-import { TaskCopy, TaskWithSubTasks } from '../../tasks/task.model';
-import { ScheduleExternalDragService } from '../../schedule/schedule-week/schedule-external-drag.service';
+import { TaskCopy } from '../../tasks/task.model';
 import { TaskSharedActions } from '../../../root-store/meta/task-shared.actions';
 import { TaskMultiDragService } from '../../tasks/task-multi-drag.service';
 import { PlannerGroupDropService } from '../planner-group-drop.service';
@@ -89,13 +87,11 @@ describe('PlannerDayComponent', () => {
   });
 });
 
-describe('PlannerDayComponent side nav drag (#11210)', () => {
+describe('PlannerDayComponent drag and drop (#11210)', () => {
   const task = { id: 't1' } as TaskCopy;
-  const taskWithSubTasks = { id: 't1', subTasks: [] } as unknown as TaskWithSubTasks;
   const dragRef = {} as DragRef;
   let component: PlannerDayComponent;
   let store: MockStore;
-  let externalDragService: ScheduleExternalDragService;
   let groupDrop: jasmine.SpyObj<PlannerGroupDropService>;
 
   beforeEach(() => {
@@ -107,10 +103,7 @@ describe('PlannerDayComponent side nav drag (#11210)', () => {
         { provide: TaskMultiDragService, useValue: createMultiDragStub() },
         { provide: PlannerGroupDropService, useValue: groupDrop },
         { provide: MatDialog, useValue: jasmine.createSpyObj('MatDialog', ['open']) },
-        {
-          provide: TaskService,
-          useValue: { getByIdWithSubTaskData$: () => of(taskWithSubTasks) },
-        },
+        { provide: TaskService, useValue: {} },
         { provide: DateService, useValue: {} },
         { provide: LayoutService, useValue: { isXs: signal(false) } },
         {
@@ -124,7 +117,6 @@ describe('PlannerDayComponent side nav drag (#11210)', () => {
     component.day = { dayDate: '2026-05-11', isToday: true } as PlannerDay;
     store = TestBed.inject(MockStore);
     spyOn(store, 'dispatch');
-    externalDragService = TestBed.inject(ScheduleExternalDragService);
   });
 
   const sameListDrop = (): CdkDragDrop<string, string, TaskCopy> => {
@@ -138,28 +130,7 @@ describe('PlannerDayComponent side nav drag (#11210)', () => {
     } as unknown as CdkDragDrop<string, string, TaskCopy>;
   };
 
-  it('registers the dragged task with its subtasks so the side nav can handle it', () => {
-    component.onDragStarted(task, {
-      source: { _dragRef: dragRef },
-    } as unknown as CdkDragStart);
-
-    expect(externalDragService.activeTask()).toBe(taskWithSubTasks);
-    expect(externalDragService.activeDragRef()).toBe(dragRef);
-
-    component.onDragEnded();
-    expect(externalDragService.activeTask()).toBeNull();
-  });
-
-  it('skips the in-list reorder when the side nav already handled the drop', () => {
-    externalDragService.setCancelNextDrop(true);
-
-    component.drop('TODO', [task], sameListDrop());
-
-    expect(store.dispatch).not.toHaveBeenCalled();
-    expect(externalDragService.isCancelNextDrop()).toBe(false);
-  });
-
-  it('reorders within today when no external drop happened', () => {
+  it('reorders within today when dropped in the same list', () => {
     component.drop('TODO', [task], sameListDrop());
 
     expect(store.dispatch).toHaveBeenCalledWith(
@@ -196,7 +167,7 @@ describe('PlannerDayComponent side nav drag (#11210)', () => {
 
     beforeEach(() => groupDrop.isGroupDrag.and.returnValue(true));
 
-    it('registers no single task, so only the side nav group path moves it', () => {
+    it('starts multi-drag and rejects single-card drops when dragging a group', () => {
       component.onDragStarted(task, {
         source: { _dragRef: dragRef },
       } as unknown as CdkDragStart);
@@ -205,8 +176,6 @@ describe('PlannerDayComponent side nav drag (#11210)', () => {
         task,
         'PLANNER',
       );
-      expect(externalDragService.activeTask()).toBeNull();
-      expect(externalDragService.activeDragRef()).toBe(dragRef);
       expect(component.acceptSingleCard()).toBeFalse();
     });
 

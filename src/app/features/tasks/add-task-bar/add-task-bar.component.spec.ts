@@ -10,7 +10,6 @@ import { WorkContextService } from '../../work-context/work-context.service';
 import { ProjectService } from '../../project/project.service';
 import { TagService } from '../../tag/tag.service';
 import { GlobalConfigService } from '../../config/global-config.service';
-import { AddTaskBarIssueSearchService } from './add-task-bar-issue-search.service';
 import { SnackService } from '../../../core/snack/snack.service';
 import { WorkContextType } from '../../work-context/work-context.model';
 import { Project } from '../../project/project.model';
@@ -29,7 +28,6 @@ import { getDbDateStr } from '../../../util/get-db-date-str';
 import { TaskRepeatCfgService } from '../../task-repeat-cfg/task-repeat-cfg.service';
 import { SS } from '../../../core/persistence/storage-keys.const';
 import { BodyClass } from '../../../app.constants';
-import { IosKeyboardService } from '../../../core/theme/ios-keyboard.service';
 import { IS_ANDROID_WEB_VIEW_TOKEN } from '../../../util/is-android-web-view';
 
 type ProjectServiceSignals = {
@@ -65,7 +63,6 @@ describe('AddTaskBarComponent', () => {
   let mockStore: jasmine.SpyObj<Store>;
   let mockMatDialog: jasmine.SpyObj<MatDialog>;
   let mockSnackService: jasmine.SpyObj<SnackService>;
-  let mockAddTaskBarIssueSearchService: jasmine.SpyObj<AddTaskBarIssueSearchService>;
   let mockDateService: jasmine.SpyObj<DateService>;
 
   // Mock data
@@ -229,10 +226,6 @@ describe('AddTaskBarComponent', () => {
     mockStore.select.and.returnValue(of([]));
     mockMatDialog = jasmine.createSpyObj('MatDialog', ['open']);
     mockSnackService = jasmine.createSpyObj('SnackService', ['open']);
-    mockAddTaskBarIssueSearchService = jasmine.createSpyObj(
-      'AddTaskBarIssueSearchService',
-      ['getFilteredIssueSuggestions$', 'addTaskFromExistingTaskOrIssue'],
-    );
     mockDateService = jasmine.createSpyObj('DateService', [
       'todayStr',
       'getStartOfNextDayDiffMs',
@@ -241,8 +234,6 @@ describe('AddTaskBarComponent', () => {
     mockDateService.todayStr.and.callFake(() => getDbDateStr(new Date()));
     mockDateService.getStartOfNextDayDiffMs.and.returnValue(0);
     mockDateService.getLogicalTodayDate.and.callFake(() => new Date());
-    // Setup method returns
-    mockAddTaskBarIssueSearchService.getFilteredIssueSuggestions$.and.returnValue(of([]));
 
     await TestBed.configureTestingModule({
       imports: [AddTaskBarComponent, NoopAnimationsModule, TranslateModule.forRoot()],
@@ -257,10 +248,6 @@ describe('AddTaskBarComponent', () => {
         { provide: Store, useValue: mockStore },
         { provide: MatDialog, useValue: mockMatDialog },
         { provide: SnackService, useValue: mockSnackService },
-        {
-          provide: AddTaskBarIssueSearchService,
-          useValue: mockAddTaskBarIssueSearchService,
-        },
       ],
     }).compileComponents();
 
@@ -380,34 +367,6 @@ describe('AddTaskBarComponent', () => {
       fixture.nativeElement.style.setProperty('--keyboard-overlay-offset', '40px');
 
       expect(getComputedStyle(fixture.nativeElement).bottom).toBe('56px');
-    });
-
-    // The offset is bound on the host from IosKeyboardService rather than
-    // inherited from <html>, where writing it restyles the whole list (#9779).
-    it('takes the iOS keyboard offset from IosKeyboardService', () => {
-      document.body.classList.add(BodyClass.isIOS);
-      fixture.componentRef.setInput('isGlobalBarVariant', true);
-      const iosKeyboardService = TestBed.inject(IosKeyboardService);
-
-      iosKeyboardService.keyboardOverlayOffset.set('40px');
-      fixture.detectChanges();
-      expect(getComputedStyle(fixture.nativeElement).bottom).toBe('56px');
-
-      // Hidden again: the host binding goes away and the :root default applies.
-      iosKeyboardService.keyboardOverlayOffset.set(null);
-      fixture.detectChanges();
-      expect(getComputedStyle(fixture.nativeElement).bottom).toBe('16px');
-    });
-
-    // Inline bars (planner, plan-tomorrow) never read the offset, so they do
-    // not get the style write either: with the signal set, this host (not
-    // flagged as the global variant) keeps the :root default.
-    it('does not bind the keyboard offset on inline bars', () => {
-      document.body.classList.add(BodyClass.isIOS);
-      TestBed.inject(IosKeyboardService).keyboardOverlayOffset.set('40px');
-      fixture.detectChanges();
-
-      expect(getComputedStyle(fixture.nativeElement).bottom).toBe('16px');
     });
 
     it('does not add the safe area to the keyboard offset for non-iOS touch builds', () => {
@@ -1460,10 +1419,6 @@ describe('AddTaskBarComponent', () => {
           { provide: Store, useValue: mockStore },
           { provide: MatDialog, useValue: mockMatDialog },
           { provide: SnackService, useValue: mockSnackService },
-          {
-            provide: AddTaskBarIssueSearchService,
-            useValue: mockAddTaskBarIssueSearchService,
-          },
         ],
       }).compileComponents();
 
@@ -1827,10 +1782,6 @@ describe('AddTaskBarComponent', () => {
             { provide: Store, useValue: mockStore },
             { provide: MatDialog, useValue: mockMatDialog },
             { provide: SnackService, useValue: mockSnackService },
-            {
-              provide: AddTaskBarIssueSearchService,
-              useValue: mockAddTaskBarIssueSearchService,
-            },
             { provide: IS_ANDROID_WEB_VIEW_TOKEN, useValue: true },
           ],
         }).compileComponents();

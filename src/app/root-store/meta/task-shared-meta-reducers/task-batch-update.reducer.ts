@@ -1,19 +1,19 @@
 import { Action, ActionReducer } from '@ngrx/store';
 import { DEFAULT_TASK, Task, TaskCopy } from '../../../features/tasks/task.model';
-import { TaskSharedActions } from '../task-shared.actions';
-
-import { taskAdapter } from '../../../features/tasks/store/task.adapter';
-import { TASK_FEATURE_NAME } from '../../../features/tasks/store/task.reducer';
-import { PROJECT_FEATURE_NAME } from '../../../features/project/store/project.reducer';
-import { nanoid } from 'nanoid';
-import { RootState } from '../../root-state';
 import {
   BatchOperation,
   BatchTaskCreate,
   BatchTaskDelete,
   BatchTaskReorder,
   BatchTaskUpdate,
-} from '@super-productivity/plugin-api';
+  TaskSharedActions,
+} from '../task-shared.actions';
+
+import { taskAdapter } from '../../../features/tasks/store/task.adapter';
+import { TASK_FEATURE_NAME } from '../../../features/tasks/store/task.reducer';
+import { PROJECT_FEATURE_NAME } from '../../../features/project/store/project.reducer';
+import { nanoid } from 'nanoid';
+import { RootState } from '../../root-state';
 import { Log } from '../../../core/log';
 import { validateAndFixDataConsistencyAfterBatchUpdate } from './validate-and-fix-data-consistency-after-batch-update';
 

@@ -13,7 +13,6 @@ import android.os.Handler
 import android.os.Looper
 import android.text.format.DateUtils
 import android.util.Log
-import android.view.View
 import android.widget.RemoteViews
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import com.superproductivity.superproductivity.App
@@ -165,13 +164,12 @@ class TaskListWidgetProvider : AppWidgetProvider() {
 
         /**
          * One read of the blob per refresh, shared by every widget id: the Today
-         * header (or its #9098 outdated form), the current-task row, and the raw
-         * JSON so a project widget can look up its own title without reading again.
+         * header (or its #9098 outdated form), and the raw JSON so a project
+         * widget can look up its own title without reading again.
          */
         private data class Snapshot(
             val json: String?,
-            val todayHeader: CharSequence,
-            val currentTask: WidgetCurrentTask?
+            val todayHeader: CharSequence
         )
 
         /**
@@ -192,7 +190,7 @@ class TaskListWidgetProvider : AppWidgetProvider() {
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to read widget data for header", e)
                 // Unknown stamp: keep the pre-#9098 behaviour rather than cry stale.
-                return Snapshot(null, context.getString(R.string.widget_header_title), null)
+                return Snapshot(null, context.getString(R.string.widget_header_title))
             }
             val meta = WidgetData.parseMeta(json)
             val nowMs = System.currentTimeMillis()
@@ -211,7 +209,7 @@ class TaskListWidgetProvider : AppWidgetProvider() {
                     )
                 } ?: context.getString(R.string.widget_header_outdated_unknown)
             }
-            return Snapshot(json, header, WidgetData.parseCurrentTask(json, nowMs))
+            return Snapshot(json, header)
         }
 
         /**
@@ -350,8 +348,7 @@ class TaskListWidgetProvider : AppWidgetProvider() {
                     appWidgetManager,
                     appWidgetId,
                     header = projectTitle ?: snapshot.todayHeader,
-                    projectIdToOpen = projectId.takeIf { projectTitle != null },
-                    currentTask = snapshot.currentTask
+                    projectIdToOpen = projectId.takeIf { projectTitle != null }
                 )
             }
             // setRemoteAdapter alone does not re-invoke the factory's onDataSetChanged()
@@ -365,26 +362,11 @@ class TaskListWidgetProvider : AppWidgetProvider() {
             appWidgetManager: AppWidgetManager,
             appWidgetId: Int,
             header: CharSequence,
-            projectIdToOpen: String?,
-            currentTask: WidgetCurrentTask?
+            projectIdToOpen: String?
         ) {
             val views = RemoteViews(context.packageName, R.layout.widget_task_list)
 
             views.setTextViewText(R.id.widget_header_title, header)
-
-            if (currentTask != null) {
-                views.setViewVisibility(R.id.widget_tracking_row, View.VISIBLE)
-                views.setTextViewText(
-                    R.id.widget_tracking_title,
-                    context.getString(R.string.widget_tracking_title, currentTask.title)
-                )
-                views.setTextViewText(
-                    R.id.widget_tracking_device,
-                    context.getString(R.string.widget_tracking_device, currentTask.deviceLabel)
-                )
-            } else {
-                views.setViewVisibility(R.id.widget_tracking_row, View.GONE)
-            }
 
             val serviceIntent = Intent(context, TaskListWidgetService::class.java).apply {
                 putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
@@ -404,13 +386,7 @@ class TaskListWidgetProvider : AppWidgetProvider() {
             )
             views.setPendingIntentTemplate(R.id.widget_task_list, clickPendingIntent)
 
-            // Tracking row tap → open app
-            val openAppPendingIntent = PendingIntent.getActivity(
-                context, 0, openAppIntent(context),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            // Header/empty tap on a Today widget → open Today. Its own identity
-            // (action and data differ from the plain open-app intent above).
+            // Header/empty tap on a Today widget → open Today.
             val openTodayPendingIntent = PendingIntent.getActivity(
                 context, 0, openTodayIntent(context),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -432,7 +408,6 @@ class TaskListWidgetProvider : AppWidgetProvider() {
             } ?: openTodayPendingIntent
             views.setOnClickPendingIntent(R.id.widget_header, openSourcePendingIntent)
             views.setOnClickPendingIntent(R.id.widget_empty, openSourcePendingIntent)
-            views.setOnClickPendingIntent(R.id.widget_tracking_row, openAppPendingIntent)
 
             // "+" → quick add dialog; the app itself stays closed. The capture goes
             // to this widget's project, or to Today. One PendingIntent per widget

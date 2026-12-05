@@ -18,9 +18,6 @@ import {
 } from '../../core/theme/keyboard-css-vars.const';
 import { MAT_BOTTOM_SHEET_DATA, MatBottomSheetRef } from '@angular/material/bottom-sheet';
 import { TaskDetailPanelComponent } from '../tasks/task-detail-panel/task-detail-panel.component';
-import { NotesComponent } from '../note/notes/notes.component';
-import { IssuePanelComponent } from '../issue-panel/issue-panel.component';
-import { ScheduleDayPanelComponent } from '../schedule/schedule-day-panel/schedule-day-panel.component';
 import { fadeAnimation } from '../../ui/animations/fade.ani';
 import { taskDetailPanelTaskChangeAnimation } from '../tasks/task-detail-panel/task-detail-panel.ani';
 import { TaskService } from '../tasks/task.service';
@@ -72,8 +69,6 @@ export const getInitialBottomPanelHeightRatio = (
   switch (panelContent) {
     case 'TASK':
       return PANEL_HEIGHTS.TASK_PANEL_HEIGHT;
-    case 'NOTES':
-      return PANEL_HEIGHTS.NOTES_PANEL_HEIGHT;
     default:
       return PANEL_HEIGHTS.OTHER_PANEL_HEIGHT;
   }
@@ -108,12 +103,7 @@ const KEYBOARD_RESIZE_DEBOUNCE_MS = 100;
   styleUrls: ['./bottom-panel-container.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   animations: [fadeAnimation, taskDetailPanelTaskChangeAnimation],
-  imports: [
-    TaskDetailPanelComponent,
-    NotesComponent,
-    IssuePanelComponent,
-    ScheduleDayPanelComponent,
-  ],
+  imports: [TaskDetailPanelComponent],
   standalone: true,
 })
 export class BottomPanelContainerComponent implements AfterViewInit, OnDestroy {

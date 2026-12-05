@@ -135,7 +135,7 @@ class CaptureInboxTest {
     fun keepsSharesOutOfTheTitleCaptureRead() {
         val inbox = inbox()
         val typed = inbox.add("Typed", "overlay", createdAt = 2)
-        val shared = inbox.addShare(share(), isUpload = false)
+        val shared = inbox.addShare(share())
 
         val captures = JSONArray(inbox.pendingJson())
         assertEquals(1, captures.length())
@@ -148,65 +148,5 @@ class CaptureInboxTest {
         assertEquals("share", entry.getString("source"))
         assertEquals("https://example.com/a", entry.getString("link"))
         assertEquals("example.com: a", entry.getString("title"))
-    }
-
-    @Test
-    fun anUploadingShareIsNotImportedUntilReleasedOrTakenOver() {
-        val inbox = inbox()
-        val id = inbox.addShare(share(), isUpload = true)
-        assertEquals(0, JSONArray(inbox.pendingSharesJson()).length())
-
-        inbox.releaseUpload(id)
-        assertEquals(1, JSONArray(inbox.pendingSharesJson()).length())
-        assertTrue(inbox.beginUpload(id) is CaptureInbox.UploadStart.Done)
-    }
-
-    @Test
-    fun onlyOneUploadAttemptAtATime() {
-        val inbox = inbox()
-        val id = inbox.addShare(share(), isUpload = true)
-
-        val first = inbox.beginUpload(id, now = 1_000)
-        assertTrue(first is CaptureInbox.UploadStart.Ready)
-        assertTrue(inbox.beginUpload(id, now = 2_000) is CaptureInbox.UploadStart.Busy)
-
-        inbox.endUploadAttempt(id)
-        assertTrue(inbox.beginUpload(id, now = 3_000) is CaptureInbox.UploadStart.Ready)
-        // A killed attempt frees the entry once its lease ran out.
-        assertTrue(
-            inbox.beginUpload(id, now = 3_000 + CaptureInbox.SEND_LEASE_MS)
-                is CaptureInbox.UploadStart.Ready,
-        )
-    }
-
-    @Test
-    fun takeOverSkipsAnAttemptInFlight() {
-        val inbox = inbox()
-        val idle = inbox.addShare(share("idle"), isUpload = true)
-        val sending = inbox.addShare(share("sending"), isUpload = true)
-        inbox.beginUpload(sending, now = 10_000)
-
-        assertEquals(listOf(idle), inbox.takeOverUploads(now = 20_000))
-        assertEquals(listOf(idle), ids(inbox.pendingSharesJson()))
-        assertTrue(inbox.beginUpload(idle) is CaptureInbox.UploadStart.Done)
-
-        // After the lease, the stuck attempt is taken over too.
-        assertEquals(listOf(sending), inbox.takeOverUploads(now = 10_000 + CaptureInbox.SEND_LEASE_MS))
-        assertEquals(2, JSONArray(inbox.pendingSharesJson()).length())
-    }
-
-    @Test
-    fun anUploadedShareIsGone() {
-        val inbox = inbox()
-        val id = inbox.addShare(share(), isUpload = true)
-        assertTrue(inbox.beginUpload(id) is CaptureInbox.UploadStart.Ready)
-        assertTrue(inbox.acknowledge(id))
-        assertTrue(inbox.beginUpload(id) is CaptureInbox.UploadStart.Done)
-        assertEquals(emptyList<String>(), inbox.takeOverUploads())
-    }
-
-    private fun ids(json: String): List<String> {
-        val array = JSONArray(json)
-        return (0 until array.length()).map { array.getJSONObject(it).getString("id") }
     }
 }

@@ -8,10 +8,8 @@ files:
   - '!electron/**/*.test.cjs'
   - '!electron/**/*.js.map'
   - .tmp/angular-dist/**/*
-  - 'embedded.provisionprofile'
   # Exclude Nx binaries - they're build tools, not runtime dependencies
   - '!**/@nx/nx-darwin-*/**'
-  - '!**/@nx/nx-win32-*/**'
   # Capacitor (mobile shim) - never required from electron/ at runtime
   - '!**/@capacitor/**'
   - '!**/@capawesome/**'
@@ -32,7 +30,6 @@ files:
   - '!**/hash-wasm/**'
   # uuidv7 is imported by src/ (Angular bundle inlines it); not used by electron/
   - '!**/uuidv7/**'
-#afterSign: ./tools/notarizeMacApp.js
 
 directories:
   output: './.tmp/app-builds'
@@ -52,17 +49,13 @@ mac:
   hardenedRuntime: true
   gatekeeperAssess: false
   darkModeSupport: true
-  notarize: true
+  notarize: false
   extendInfo:
     ITSAppUsesNonExemptEncryption: false
-    # hardened runtime denies Apple Events without it; used by the app-auto-track plugin
-    NSAppleEventsUsageDescription: Super Productivity reads the frontmost app and window title to suggest which task to track.
   target:
     - target: dmg
       arch:
         - arm64
-        - x64
-        - universal
 
 dmg:
-  sign: true
+  sign: false

@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { IDBPDatabase, openDB } from 'idb';
-import { ArchiveModel } from '../../features/time-tracking/time-tracking.model';
+import { ArchiveModel } from '../model/legacy-compat-models';
 import {
   DB_NAME,
   DB_VERSION,

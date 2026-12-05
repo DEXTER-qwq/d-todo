@@ -1,16 +1,13 @@
 import { SyncProviderId } from './provider.const';
 import { SyncProviderBase } from './provider.interface';
 import { DROPBOX_APP_KEY } from '../../imex/sync/dropbox/dropbox.const';
-import { IS_ELECTRON } from '../../app.constants';
-import { IS_ANDROID_WEB_VIEW } from '../../util/is-android-web-view';
 import { environment } from '../../../environments/environment';
 
 let _providersPromise: Promise<SyncProviderBase<SyncProviderId>[]> | null = null;
 
 /**
- * Lazily loads and instantiates all sync providers.
- * Provider modules (Dropbox, WebDAV, SuperSync, LocalFile) are only imported
- * when this function is first called, keeping them out of the initial bundle.
+ * Lazily loads and instantiates sync providers (Dropbox-only).
+ * Kept lazy so the Dropbox provider module stays out of the initial bundle.
  */
 export const loadSyncProviders = (): Promise<SyncProviderBase<SyncProviderId>[]> => {
   if (!_providersPromise) {
@@ -22,36 +19,13 @@ export const loadSyncProviders = (): Promise<SyncProviderBase<SyncProviderId>[]>
   return _providersPromise;
 };
 
-/**
- * Narrow interface for LocalFile sync providers that expose directory picker methods.
- * Used to avoid `as any` casts in sync-form.const.ts.
- */
-export interface LocalFileSyncPicker {
-  pickDirectory(): Promise<string | void>;
-  setupSaf(): Promise<string>;
-}
-
 const _createProviders = async (): Promise<SyncProviderBase<SyncProviderId>[]> => {
   const { createDropboxProvider } = await import('./file-based/dropbox/dropbox');
 
-  const providers: SyncProviderBase<SyncProviderId>[] = [
+  return [
     createDropboxProvider({
       appKey: DROPBOX_APP_KEY,
       basePath: environment.production ? `/` : `/DEV/`,
     }) as SyncProviderBase<SyncProviderId>,
   ];
-
-  if (IS_ELECTRON) {
-    const { createLocalFileSyncElectron } =
-      await import('./file-based/local-file/local-file-sync-electron');
-    providers.push(createLocalFileSyncElectron() as SyncProviderBase<SyncProviderId>);
-  }
-
-  if (IS_ANDROID_WEB_VIEW) {
-    const { createLocalFileSyncAndroid } =
-      await import('./file-based/local-file/local-file-sync-android');
-    providers.push(createLocalFileSyncAndroid() as SyncProviderBase<SyncProviderId>);
-  }
-
-  return providers;
 };

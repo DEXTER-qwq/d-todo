@@ -37,7 +37,7 @@ import {
   SINGLETON_KEY,
   STORE_NAMES,
 } from './db-keys.const';
-import { ArchiveModel } from '../../features/time-tracking/time-tracking.model';
+import { ArchiveModel } from '../model/legacy-compat-models';
 import { LockService } from '../sync/lock.service';
 
 describe('OperationLogStoreService', () => {

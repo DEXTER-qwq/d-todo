@@ -5,7 +5,7 @@ import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
-import com.superproductivity.superproductivity.FullscreenActivity
+import com.superproductivity.superproductivity.CapacitorMainActivity
 
 /**
  * Recovers from a *transient* WebView init failure (#7518) by relaunching the app
@@ -61,14 +61,13 @@ object WebViewRecovery {
      * user-initiated recovery (the block screen's "Retry" / "Try anyway"), where no
      * settle delay or retry-budget accounting applies.
      *
-     * Always targets [FullscreenActivity] explicitly rather than
+     * Always targets [CapacitorMainActivity] explicitly rather than
      * PackageManager.getLaunchIntentForPackage, which can return null in stripped
-     * Android variants and would leave the user on an empty screen. FullscreenActivity
-     * itself routes via LaunchDecider to CapacitorMainActivity when appropriate.
+     * Android variants and would leave the user on an empty screen.
      */
     fun relaunchNow(activity: Activity) {
         activity.startActivity(
-            Intent(activity, FullscreenActivity::class.java)
+            Intent(activity, CapacitorMainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
         )
         activity.finish()

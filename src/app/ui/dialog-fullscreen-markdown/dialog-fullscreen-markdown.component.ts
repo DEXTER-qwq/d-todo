@@ -55,8 +55,6 @@ import { ClipboardPasteHandlerService } from '../../core/clipboard-image/clipboa
 import { toggleChecklistItemAtIndex } from '../../features/markdown-checklist/checklist-operations';
 import { HISTORY_STATE } from 'src/app/app.constants';
 import { IS_MOBILE } from 'src/app/util/is-mobile';
-import { IS_IOS } from 'src/app/util/is-ios';
-import { Keyboard } from '@capacitor/keyboard';
 import { DialogMarkdownShortcutsComponent } from './dialog-markdown-shortcuts.component';
 import { LiveMarkdownEditorComponent } from '../inline-markdown/live-markdown/live-markdown-editor.component';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
@@ -207,15 +205,6 @@ export class DialogFullscreenMarkdownComponent implements OnInit, AfterViewInit 
       .subscribe((value) => {
         this._updateResolvedContent(value);
       });
-
-    // Show the iOS keyboard accessory bar while this dialog is open so the
-    // Done button is available; the bar is globally hidden elsewhere.
-    if (IS_IOS) {
-      Keyboard.setAccessoryBarVisible({ isVisible: true });
-      this._destroyRef.onDestroy(() => {
-        Keyboard.setAccessoryBarVisible({ isVisible: false });
-      });
-    }
 
     // Handle Escape key - save and close
     this._matDialogRef.disableClose = true;

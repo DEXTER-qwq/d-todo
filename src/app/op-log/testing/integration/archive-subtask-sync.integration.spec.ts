@@ -13,7 +13,6 @@ import { ArchiveService } from '../../../features/archive/archive.service';
 import { ArchiveOperationHandler } from '../../apply/archive-operation-handler.service';
 import { TaskArchiveService } from '../../../features/archive/task-archive.service';
 import { ArchiveDbAdapter } from '../../../core/persistence/archive-db-adapter.service';
-import { TimeTrackingService } from '../../../features/time-tracking/time-tracking.service';
 import { flattenTasks } from '../../../features/tasks/store/task.selectors';
 import { ArchiveModel } from '../../../features/archive/archive.model';
 import { provideMockStore } from '@ngrx/store/testing';
@@ -496,11 +495,6 @@ describe('Archive Subtask Sync - Handler Integration', () => {
     mockArchiveDbAdapter.saveArchiveYoung.and.returnValue(Promise.resolve());
     mockArchiveDbAdapter.saveArchiveOld.and.returnValue(Promise.resolve());
 
-    const mockTimeTrackingService = jasmine.createSpyObj('TimeTrackingService', [
-      'cleanupDataEverywhereForProject',
-      'cleanupArchiveDataForTag',
-    ]);
-
     TestBed.configureTestingModule({
       providers: [
         OperationLogStoreService,
@@ -508,7 +502,6 @@ describe('Archive Subtask Sync - Handler Integration', () => {
         { provide: ArchiveService, useValue: mockArchiveService },
         { provide: TaskArchiveService, useValue: mockTaskArchiveService },
         { provide: ArchiveDbAdapter, useValue: mockArchiveDbAdapter },
-        { provide: TimeTrackingService, useValue: mockTimeTrackingService },
         provideMockStore({ selectors: [{ selector: selectAllTagIds, value: [] }] }),
       ],
     });

@@ -22,8 +22,6 @@ import {
 } from '../tasks/task-criteria/task-criteria';
 import { filterToCriteria, SORT_OPTION_TO_KEY } from './filter-to-criteria';
 import { TaskCriteria } from '../tasks/task-criteria/task-criteria.model';
-import { buildViewFromList, getFilterTitle, ViewSourceList } from './save-as-view';
-import { BoardCfg } from '../boards/boards.model';
 import { WorkContextService } from '../work-context/work-context.service';
 import { WorkContextType } from '../work-context/work-context.model';
 import { ProjectService } from '../project/project.service';
@@ -365,39 +363,6 @@ export class TaskViewCustomizerService {
     return filterToCriteria(filter, {
       tags: this._allTags().filter((tag) => tag.id !== TODAY_TAG.id),
       projects: this._allProjects,
-    });
-  }
-
-  /**
-   * A one-column view showing what `list` shows with the current filter and
-   * sort. `undoneTasks` are the list's undone tasks: when grouped by tag, the
-   * tags the filtered ones carry become the view's sections.
-   */
-  buildViewFromList(
-    list: Omit<ViewSourceList, 'visibleTasks'>,
-    undoneTasks: readonly TaskWithSubTasks[],
-  ): { board: BoardCfg; hints: string[] } {
-    const filter = this.selectedFilter();
-    const criteria = this._toCriteria(filter);
-    const ctx = this._criteriaCtx();
-    return buildViewFromList({
-      list: {
-        ...list,
-        visibleTasks: criteria
-          ? undoneTasks.filter((task) => matchesTaskCriteria(task, criteria, ctx))
-          : undoneTasks,
-      },
-      filter,
-      sort: this.selectedSort(),
-      groupType: this.selectedGroup().type,
-      tags: this._tagsInSidebarOrder(),
-      projects: this._allProjects,
-      otherSectionTitle: this._translateService.instant(T.F.BOARDS.V.SECTION_OTHER),
-      filterTitle: getFilterTitle(
-        filter,
-        { tags: this._tagsInSidebarOrder(), projects: this._allProjects },
-        (key) => this._translateService.instant(key),
-      ),
     });
   }
 

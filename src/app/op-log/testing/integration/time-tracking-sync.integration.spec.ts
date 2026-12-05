@@ -5,7 +5,7 @@ import { ActionType, OpType, Operation } from '../../core/operation.types';
 import { resetTestUuidCounter, TestClient } from './helpers/test-client.helper';
 import { MockSyncServer } from './helpers/mock-sync-server.helper';
 import { uuidv7 } from '../../../util/uuid-v7';
-import { TimeTrackingState } from '../../../features/time-tracking/time-tracking.model';
+import { TimeTrackingState } from '../../model/legacy-compat-models';
 
 /**
  * Integration tests for Time Tracking Sync scenarios.

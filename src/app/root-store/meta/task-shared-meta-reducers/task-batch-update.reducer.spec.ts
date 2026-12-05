@@ -1,18 +1,18 @@
 /* eslint-disable @typescript-eslint/naming-convention */
 import { taskBatchUpdateMetaReducer } from './task-batch-update.reducer';
-import { TaskSharedActions } from '../task-shared.actions';
+import {
+  BatchOperation,
+  BatchTaskCreate,
+  BatchTaskDelete,
+  BatchTaskReorder,
+  BatchTaskUpdate,
+  TaskSharedActions,
+} from '../task-shared.actions';
 import { RootState } from '../../root-state';
 import { TASK_FEATURE_NAME } from '../../../features/tasks/store/task.reducer';
 import { PROJECT_FEATURE_NAME } from '../../../features/project/store/project.reducer';
 import { Task } from '../../../features/tasks/task.model';
 import { Action, ActionReducer } from '@ngrx/store';
-import {
-  BatchTaskCreate,
-  BatchTaskUpdate,
-  BatchTaskDelete,
-  BatchTaskReorder,
-  BatchOperation,
-} from '@super-productivity/plugin-api';
 import { createBaseState, createStateWithExistingTasks } from './test-utils';
 
 describe('taskBatchUpdateMetaReducer', () => {

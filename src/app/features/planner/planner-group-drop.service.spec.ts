@@ -33,7 +33,6 @@ describe('PlannerGroupDropService', () => {
     tasks: [],
     deadlineTasks: [],
     noStartTimeRepeatProjections: [],
-    allDayEvents: [],
     scheduledIItems: [],
     ...overrides,
   });

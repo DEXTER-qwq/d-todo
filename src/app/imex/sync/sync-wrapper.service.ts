@@ -1,5 +1,5 @@
-import { DestroyRef, inject, Injectable, Injector } from '@angular/core';
-import { BehaviorSubject, combineLatest, firstValueFrom, Observable, of } from 'rxjs';
+import { inject, Injectable } from '@angular/core';
+import { BehaviorSubject, firstValueFrom, Observable, of } from 'rxjs';
 import { GlobalConfigService } from '../../features/config/global-config.service';
 import {
   distinctUntilChanged,
@@ -10,7 +10,7 @@ import {
   switchMap,
   timeout,
 } from 'rxjs/operators';
-import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { toObservable } from '@angular/core/rxjs-interop';
 import {
   SyncAlreadyInProgressError,
   LockAcquisitionTimeoutError,
@@ -65,7 +65,6 @@ import { ReminderService } from '../../features/reminder/reminder.service';
 import { DialogHandleDecryptErrorComponent } from './dialog-handle-decrypt-error/dialog-handle-decrypt-error.component';
 import { DialogEnterEncryptionPasswordComponent } from './dialog-enter-encryption-password/dialog-enter-encryption-password.component';
 import { SyncLog } from '../../core/log';
-import { SuperSyncEncryptionPromptService } from './super-sync-encryption-prompt.service';
 import { SyncProviderAuthService } from './sync-provider-auth.service';
 import { SyncUploadRejectionNoticeService } from './sync-upload-rejection-notice.service';
 import { promiseTimeout } from '../../util/promise-timeout';
@@ -78,17 +77,12 @@ import {
   SyncIncompatibleVersionNoticeService,
 } from './sync-incompatible-version-notice.service';
 import { SuperSyncStatusService } from '../../op-log/sync/super-sync-status.service';
-import { SuperSyncWebSocketService } from '../../op-log/sync/super-sync-websocket.service';
-import { WsTriggeredDownloadService } from '../../op-log/sync/ws-triggered-download.service';
-import { TrackingPresenceService } from '../../features/tracking-presence/tracking-presence.service';
-import { RemoteTrackingAndroidNotifierService } from '../../features/tracking-presence/remote-tracking-android-notifier.service';
 import { IS_ELECTRON } from '../../app.constants';
 import { OperationLogStoreService } from '../../op-log/persistence/operation-log-store.service';
 import { OperationLogSyncService } from '../../op-log/sync/operation-log-sync.service';
 import { SyncSessionValidationService } from '../../op-log/sync/sync-session-validation.service';
 import { SyncCycleGuardService } from '../../op-log/sync/sync-cycle-guard.service';
 import { WrappedProviderService } from '../../op-log/sync-providers/wrapped-provider.service';
-import { isSuperSyncWebSocketAccess } from '@sp/sync-providers/super-sync';
 import { isTransientNetworkError } from '@sp/sync-providers/http';
 import { HydrationStateService } from '../../op-log/apply/hydration-state.service';
 import type { UploadOutcome } from '../../op-log/core/types/sync-results.types';
@@ -123,20 +117,12 @@ export class SyncWrapperService {
   private _incompatibleVersionNotice = inject(SyncIncompatibleVersionNoticeService);
   private _uploadRejectionNotice = inject(SyncUploadRejectionNoticeService);
   private _superSyncStatusService = inject(SuperSyncStatusService);
-  private _superSyncWsService = inject(SuperSyncWebSocketService);
-  private _wsDownloadService = inject(WsTriggeredDownloadService);
-  private _trackingPresenceService = inject(TrackingPresenceService);
-  private _remoteTrackingNotifier = inject(RemoteTrackingAndroidNotifierService);
   private _opLogStore = inject(OperationLogStoreService);
   private _opLogSyncService = inject(OperationLogSyncService);
   private _sessionValidation = inject(SyncSessionValidationService);
   private _syncCycleGuard = inject(SyncCycleGuardService);
   private _wrappedProvider = inject(WrappedProviderService);
   private _hydrationState = inject(HydrationStateService);
-  // For click-time resolution of SuperSyncEncryptionSetupService only — it
-  // injects this service, so a constructor-time inject would be circular.
-  private _injector = inject(Injector);
-  private _encryptionPrompt = inject(SuperSyncEncryptionPromptService);
   private _providerAuth = inject(SyncProviderAuthService);
 
   syncState$ = this._providerManager.syncStatus$;
@@ -148,35 +134,12 @@ export class SyncWrapperService {
     map((cfg) => toSyncProviderId(cfg.syncProvider)),
   );
 
-  private _destroyRef = inject(DestroyRef);
-
-  // Disconnect WebSocket when sync provider changes away from SuperSync or sync is disabled
-  private _wsProviderCleanup = this.syncProviderId$
-    .pipe(distinctUntilChanged(), takeUntilDestroyed(this._destroyRef))
-    .subscribe((providerId) => {
-      if (providerId !== SyncProviderId.SuperSync) {
-        this.disconnectWebSocket();
-      }
-    });
-
   /**
    * Sync interval in milliseconds.
-   * - When WebSocket is connected: 5 minutes (health check only)
-   * - When WebSocket is disconnected: 1 minute for SuperSync
-   * - Other providers: user-configured value
    * - Return 0 when manual sync only is enabled to disable automatic triggers
    */
-  syncInterval$: Observable<number> = combineLatest([
-    this.syncCfg$,
-    toObservable(this._superSyncWsService.isConnected),
-  ]).pipe(
-    map(([cfg, wsConnected]) => {
-      if (cfg.isManualSyncOnly) return 0;
-      if (cfg.syncProvider === SyncProviderId.SuperSync) {
-        return wsConnected ? 300_000 : 60_000;
-      }
-      return cfg.syncInterval;
-    }),
+  syncInterval$: Observable<number> = this.syncCfg$.pipe(
+    map((cfg) => (cfg.isManualSyncOnly ? 0 : cfg.syncInterval)),
     distinctUntilChanged(),
   );
 
@@ -212,14 +175,6 @@ export class SyncWrapperService {
    * without being blocked by recurring auto-sync dialogs. Cleared when encryption config changes.
    */
   private _suppressEncryptionDialogs = false;
-
-  /**
-   * Tracks consecutive SuperSync AuthFailSPError occurrences.
-   * Tolerates up to 2 transient 401s (e.g. infrastructure errors);
-   * on the 3rd consecutive failure, clears the token so re-auth dialog opens.
-   * Reset to 0 on any successful sync or any non-auth error.
-   */
-  private _consecutiveSuperSyncAuthFailures = 0;
 
   /**
    * Observable for UI: true when all local changes have been uploaded.
@@ -302,10 +257,7 @@ export class SyncWrapperService {
    *   which already owns the encryption-setup interaction — without it, the
    *   preflight would re-arm the very snack whose click started the flow.
    */
-  async sync(
-    isUserTriggered = false,
-    opts?: { suppressEncryptionRequiredSnack?: boolean },
-  ): Promise<SyncStatus | 'HANDLED_ERROR'> {
+  async sync(isUserTriggered = false): Promise<SyncStatus | 'HANDLED_ERROR'> {
     // Block sync if encryption operation is in progress (password change, enable/disable)
     if (this._isEncryptionOperationInProgress$.getValue()) {
       SyncLog.log('Sync blocked: encryption operation in progress');
@@ -341,10 +293,7 @@ export class SyncWrapperService {
     this._hydrationState.openSyncWindow(0);
     // Set SYNCING status so ImmediateUploadService knows not to interfere
     this._providerManager.setSyncStatus('SYNCING');
-    const result = await this._sync(
-      isUserTriggered,
-      opts?.suppressEncryptionRequiredSnack === true,
-    ).finally(() => {
+    const result = await this._sync(isUserTriggered).finally(() => {
       this._isSyncInProgress$.next(false);
       this._hydrationState.closeSyncWindow();
       this._syncCycleGuard.end();
@@ -354,17 +303,6 @@ export class SyncWrapperService {
         this._providerManager.setSyncStatus('UNKNOWN_OR_CHANGED');
       }
     });
-
-    // After any successful sync, prompt for encryption if SuperSync is active
-    // without it. This ensures data is downloaded and merged first, preventing
-    // data loss. Note: a successful sync now returns UpdateRemote when data
-    // changed and InSync only when nothing changed (discussion #7196), so this
-    // gate must accept both — only HANDLED_ERROR skips the prompt.
-    if (result !== 'HANDLED_ERROR') {
-      this._promptSuperSyncEncryptionIfNeeded().catch((err) => {
-        SyncLog.err('Error prompting for encryption:', err);
-      });
-    }
 
     return result;
   }
@@ -451,98 +389,7 @@ export class SyncWrapperService {
     }
   }
 
-  /**
-   * Connects the WebSocket for real-time sync notifications.
-   * Called after a successful SuperSync sync cycle.
-   */
-  async connectWebSocket(): Promise<void> {
-    const providerId = await firstValueFrom(this.syncProviderId$);
-    if (providerId !== SyncProviderId.SuperSync) {
-      return;
-    }
-
-    const provider = await this._providerManager.getProviderById(
-      SyncProviderId.SuperSync,
-    );
-    if (!provider) {
-      SyncLog.warn(
-        'SyncWrapperService: No SuperSync provider found for WebSocket connection',
-      );
-      return;
-    }
-
-    if (!isSuperSyncWebSocketAccess(provider)) {
-      SyncLog.warn(
-        'SyncWrapperService: SuperSync provider does not expose WebSocket access',
-      );
-      return;
-    }
-    const wsParams = await provider.getWebSocketParams();
-    if (!wsParams) {
-      SyncLog.warn(
-        'SyncWrapperService: No WebSocket params available from SuperSync provider',
-      );
-      return;
-    }
-
-    await this._superSyncWsService.connect(wsParams.baseUrl, wsParams.accessToken);
-    this._wsDownloadService.start();
-  }
-
-  /**
-   * Starts/stops tracking presence per the experimental opt-in. Runs after
-   * EVERY SuperSync sync cycle (not just on connect — the socket stays up for
-   * days), so toggling the setting takes effect on the next sync. Both
-   * start() and stop() are idempotent.
-   *
-   * The opt-in lives in the SuperSync provider's private config (the same
-   * per-device store the checkbox reads/writes, never uploaded), NOT the
-   * global config: it is a per-device choice — a device syncing global config
-   * from a device that opted in must not silently start broadcasting too.
-   */
-  private async _applyTrackingPresenceGate(): Promise<void> {
-    let isEnabled = false;
-    try {
-      const provider = await this._providerManager.getProviderById(
-        SyncProviderId.SuperSync,
-      );
-      const privateCfg = provider ? await provider.privateCfg.load() : null;
-      isEnabled = !!(privateCfg as { isTrackingPresenceEnabled?: boolean } | null)
-        ?.isTrackingPresenceEnabled;
-    } catch (err) {
-      SyncLog.warn('SyncWrapperService: Failed to read presence opt-in', err);
-    }
-    if (isEnabled) {
-      this._trackingPresenceService.start();
-      this._remoteTrackingNotifier.start();
-    } else {
-      this._remoteTrackingNotifier.stop();
-      // Opt-out path: the socket stays up, so the final frame goes out on its
-      // own — nothing to wait for here.
-      void this._trackingPresenceService.stop();
-    }
-  }
-
-  /**
-   * Disconnects the WebSocket and stops WS-triggered downloads.
-   */
-  disconnectWebSocket(): void {
-    this._remoteTrackingNotifier.stop();
-    const presenceFlushed = this._trackingPresenceService.stop();
-    this._wsDownloadService.stop();
-    // The producer's final `stopped` frame cannot be sent synchronously (key
-    // resolution + WebCrypto encryption are async) and needs the socket alive
-    // to reach the wire. Closing in the same tick drops it and leaves the
-    // user's other devices on a phantom session for up to 30min, so close only
-    // once the frame has been handed to the WebSocket. The handle always
-    // settles (see TrackingPresenceService.stop).
-    void presenceFlushed.finally(() => this._superSyncWsService.disconnect());
-  }
-
-  private async _sync(
-    isUserTriggered: boolean,
-    isEncryptionRequiredSnackSuppressed: boolean,
-  ): Promise<SyncStatus | 'HANDLED_ERROR'> {
+  private async _sync(isUserTriggered: boolean): Promise<SyncStatus | 'HANDLED_ERROR'> {
     const providerId = await firstValueFrom(this.syncProviderId$);
     if (!providerId) {
       throw new Error('No Sync Provider for sync()');
@@ -553,7 +400,7 @@ export class SyncWrapperService {
     // retry, USE_REMOTE force-download) flips the latch; the wrapper reads
     // it once before claiming IN_SYNC. (#7330)
     return this._sessionValidation.withSession(() =>
-      this._syncBody(providerId, isUserTriggered, isEncryptionRequiredSnackSuppressed),
+      this._syncBody(providerId, isUserTriggered, false),
     );
   }
 
@@ -625,10 +472,6 @@ export class SyncWrapperService {
           keepDecryptedPrefix: true,
         },
       );
-      // Auth is confirmed working if download didn't throw AuthFailSPError.
-      // Reset here rather than only at InSync so early returns (cancelled,
-      // LWW pending, payload rejected) also break the consecutive-failure chain.
-      this._consecutiveSuperSyncAuthFailures = 0;
       SyncLog.log(`SyncWrapperService: Download complete. kind=${downloadResult.kind}`);
 
       // Skip the upload entirely when the user cancelled the sync import conflict
@@ -700,42 +543,6 @@ export class SyncWrapperService {
             'Reporting UNKNOWN_OR_CHANGED (sync paused until encryption is set up).',
         );
         this._providerManager.setSyncStatus('UNKNOWN_OR_CHANGED');
-        // Fresh setup already opens its dedicated modal after this sync, and the
-        // encryption-setup preflight already owns the interaction — both would
-        // otherwise get a duplicate persistent snack.
-        if (
-          isUserTriggered &&
-          !isEncryptionRequiredSnackSuppressed &&
-          !this._encryptionPrompt.isArmedForSetupSync
-        ) {
-          this._snackService.open({
-            msg: T.F.SYNC.S.ENCRYPTION_REQUIRED_FOR_SUPERSYNC,
-            type: 'WARNING',
-            actionStr: T.F.SYNC.FORM.SUPER_SYNC.SETUP_ENCRYPTION_BTN,
-            actionFn: async () => {
-              // This snack can sit for hours, and the enable dialog deletes ALL
-              // server data before re-uploading local state — a peer may have
-              // enabled encryption and uploaded newer data meanwhile. NEVER open
-              // the dialog directly from here: the setup flow re-syncs first and
-              // re-checks the key is still missing (a now-encrypted remote
-              // surfaces as DecryptNoPasswordError → enter-password flow).
-              // Resolved lazily via the injector — the flow service injects this
-              // service, so a constructor-time reference would be circular.
-              const { SuperSyncEncryptionSetupService } =
-                await import('./super-sync-encryption-setup.service');
-              await this._injector
-                .get(SuperSyncEncryptionSetupService)
-                .syncThenOfferSetup();
-            },
-            // Persistent (duration 0): must survive the header's routine
-            // "sync complete" snack that lands right after this one — the snack
-            // slot's persistent-action rule keeps it on top. Cost: it also holds
-            // back later non-persistent snacks until dismissed/actioned, which is
-            // accepted for an actionable "sync is paused" state; a stale click
-            // degrades safely via the guarded flow above.
-            config: { duration: 0 },
-          });
-        }
         return SyncStatus.UpdateRemote;
       }
 
@@ -873,27 +680,6 @@ export class SyncWrapperService {
         uploadResult.kind === 'completed' && uploadResult.uploadedCount > 0;
       const didChange = didDownloadChanges || didUploadChanges;
 
-      // Connect WebSocket after first successful SuperSync sync (fire-and-forget)
-      if (
-        providerId === SyncProviderId.SuperSync &&
-        !this._superSyncWsService.isConnected()
-      ) {
-        this.connectWebSocket().catch((err) => {
-          SyncLog.warn(
-            'SyncWrapperService: WebSocket connection failed, will retry on next sync',
-            err,
-          );
-        });
-      }
-      if (providerId === SyncProviderId.SuperSync) {
-        // Must run every cycle, NOT only inside connectWebSocket(): the socket
-        // stays connected for days, so gating there would make toggling the
-        // presence setting (an opt-OUT too) silently do nothing until reconnect.
-        this._applyTrackingPresenceGate().catch((err) => {
-          SyncLog.warn('SyncWrapperService: Failed to apply presence setting', err);
-        });
-      }
-
       return didChange ? SyncStatus.UpdateRemote : SyncStatus.InSync;
     } catch (error) {
       // DecryptNoPasswordError is expected control flow, not a failure: it signals the
@@ -903,15 +689,6 @@ export class SyncWrapperService {
       // at error level would re-raise the very noise that scoping was meant to remove.
       if (!(error instanceof DecryptNoPasswordError)) {
         SyncLog.err(error);
-      }
-
-      // Reset consecutive SuperSync auth failure counter for non-auth errors.
-      // Only AuthFailSPError for SuperSync should accumulate the counter.
-      if (
-        !(error instanceof AuthFailSPError) ||
-        providerId !== SyncProviderId.SuperSync
-      ) {
-        this._consecutiveSuperSyncAuthFailures = 0;
       }
 
       if (
@@ -936,37 +713,7 @@ export class SyncWrapperService {
         this._providerManager.setSyncStatus('ERROR');
         this._superSyncStatusService.clearScope();
         // Clear stale auth credentials so isReady() returns false and re-auth dialog opens.
-        // SuperSync AuthFailSPError gets special handling: tolerate up to 2 transient 401s
-        // (e.g. infrastructure errors returning 401 instead of 500), but on the 3rd
-        // consecutive failure, clear the token to break the stale-credential loop.
-        // Dropbox clears its refreshable OAuth token immediately so its re-auth flow
-        // works. WebDAV/Nextcloud intentionally do NOT clear: the credential is a
-        // user-typed (often irrecoverable) password, not a refreshable token — they
-        // expose no clearAuthCredentials hook, so clearAuthCredentials() below is a
-        // no-op for them and the actionable snackbar handles recovery without
-        // destroying the user's config. See issue #7616 — do NOT re-add a WebDAV
-        // clearAuthCredentials override.
-        let skipClear = false;
-        if (error instanceof AuthFailSPError && providerId === SyncProviderId.SuperSync) {
-          this._consecutiveSuperSyncAuthFailures++;
-          // The 401 may be another browser tab having rotated the token on
-          // the shared store ("sign out other devices"): this tab's cached
-          // cfg keeps serving the revoked token. Drop the cache so the next
-          // attempt reads the current token from disk — a genuine rotation
-          // then succeeds and resets the counter instead of striking out
-          // and wiping the fresh token via clearAuthCredentials below.
-          try {
-            await this._providerManager.invalidateCredentialCache(providerId);
-          } catch (invalidateError) {
-            SyncLog.err('Failed to invalidate credential cache:', invalidateError);
-          }
-          if (this._consecutiveSuperSyncAuthFailures < 3) {
-            skipClear = true;
-          } else {
-            this._consecutiveSuperSyncAuthFailures = 0;
-          }
-        }
-        if (providerId && !skipClear) {
+        if (providerId) {
           try {
             await this._providerManager.clearAuthCredentials(providerId);
           } catch (clearError) {
@@ -1739,21 +1486,6 @@ export class SyncWrapperService {
    */
 
   private _passwordDialog?: MatDialogRef<any, Record<string, unknown>>;
-
-  /**
-   * Called by the sync config dialog immediately after (re)enabling SuperSync from
-   * a disabled state, so the setup encryption modal fires once for that setup sync.
-   */
-  markPromptEncryptionAfterSetupSync(): void {
-    this._encryptionPrompt.markPromptAfterSetupSync();
-  }
-
-  private _promptSuperSyncEncryptionIfNeeded(): Promise<void> {
-    return this._encryptionPrompt.promptIfNeeded({
-      getProviderId: () => firstValueFrom(this.syncProviderId$),
-      onEncryptionEnabled: () => this.sync(),
-    });
-  }
 
   private _openConflictDialog$(
     conflictData: ConflictData,

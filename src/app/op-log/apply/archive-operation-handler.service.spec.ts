@@ -12,7 +12,6 @@ import { ArchiveModel } from '../../features/archive/archive.model';
 import { TaskSharedActions } from '../../root-store/meta/task-shared.actions';
 import { flushYoungToOld } from '../../features/archive/store/archive.actions';
 import { deleteTag, deleteTags } from '../../features/tag/store/tag.actions';
-import { TimeTrackingService } from '../../features/time-tracking/time-tracking.service';
 import { loadAllData } from '../../root-store/meta/load-all-data.action';
 import { ArchiveDbAdapter } from '../../core/persistence/archive-db-adapter.service';
 import { OpType } from '../core/operation.types';
@@ -98,7 +97,6 @@ describe('ArchiveOperationHandler', () => {
   let mockArchiveService: jasmine.SpyObj<ArchiveService>;
   let mockTaskArchiveService: jasmine.SpyObj<TaskArchiveService>;
   let mockArchiveDbAdapter: jasmine.SpyObj<ArchiveDbAdapter>;
-  let mockTimeTrackingService: jasmine.SpyObj<TimeTrackingService>;
   let mockLockService: jasmine.SpyObj<LockService>;
   let store: MockStore;
 
@@ -142,10 +140,6 @@ describe('ArchiveOperationHandler', () => {
       'unlinkIssueProviderFromArchiveTasks',
     ]);
     mockTaskArchiveService.hasTasksBatch.and.returnValue(Promise.resolve(new Map()));
-    mockTimeTrackingService = jasmine.createSpyObj('TimeTrackingService', [
-      'cleanupDataEverywhereForProject',
-      'cleanupArchiveDataForTag',
-    ]);
     mockLockService = jasmine.createSpyObj('LockService', ['request']);
     mockLockService.request.and.callFake(
       <T>(_lockName: string, callback: () => Promise<T>): Promise<T> => callback(),
@@ -186,10 +180,6 @@ describe('ArchiveOperationHandler', () => {
     mockTaskArchiveService.unlinkIssueProviderFromArchiveTasks.and.returnValue(
       Promise.resolve(),
     );
-    mockTimeTrackingService.cleanupDataEverywhereForProject.and.returnValue(
-      Promise.resolve(),
-    );
-    mockTimeTrackingService.cleanupArchiveDataForTag.and.returnValue(Promise.resolve());
 
     TestBed.configureTestingModule({
       providers: [
@@ -197,7 +187,6 @@ describe('ArchiveOperationHandler', () => {
         { provide: ArchiveService, useValue: mockArchiveService },
         { provide: TaskArchiveService, useValue: mockTaskArchiveService },
         { provide: ArchiveDbAdapter, useValue: mockArchiveDbAdapter },
-        { provide: TimeTrackingService, useValue: mockTimeTrackingService },
         { provide: LockService, useValue: mockLockService },
         provideMockStore({
           selectors: [{ selector: selectAllTagIds, value: ['tag-kept'] }],
@@ -739,9 +728,6 @@ describe('ArchiveOperationHandler', () => {
         expect(
           mockTaskArchiveService.removeAllArchiveTasksForProject,
         ).toHaveBeenCalledWith('project-1', { isIgnoreDBLock: true });
-        expect(
-          mockTimeTrackingService.cleanupDataEverywhereForProject,
-        ).toHaveBeenCalledWith('project-1');
       });
 
       it('should NOT pass isIgnoreDBLock for local operations', async () => {
@@ -792,9 +778,6 @@ describe('ArchiveOperationHandler', () => {
           ['tag-1'],
           { isIgnoreDBLock: true },
         );
-        expect(mockTimeTrackingService.cleanupArchiveDataForTag).toHaveBeenCalledWith(
-          'tag-1',
-        );
       });
 
       it('should NOT pass isIgnoreDBLock for local operations', async () => {
@@ -824,16 +807,6 @@ describe('ArchiveOperationHandler', () => {
         expect(mockTaskArchiveService.removeTagsFromAllTasks).toHaveBeenCalledWith(
           ['tag-1', 'tag-2', 'tag-3'],
           { isIgnoreDBLock: true },
-        );
-        expect(mockTimeTrackingService.cleanupArchiveDataForTag).toHaveBeenCalledTimes(3);
-        expect(mockTimeTrackingService.cleanupArchiveDataForTag).toHaveBeenCalledWith(
-          'tag-1',
-        );
-        expect(mockTimeTrackingService.cleanupArchiveDataForTag).toHaveBeenCalledWith(
-          'tag-2',
-        );
-        expect(mockTimeTrackingService.cleanupArchiveDataForTag).toHaveBeenCalledWith(
-          'tag-3',
         );
       });
 

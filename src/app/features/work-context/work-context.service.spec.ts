@@ -18,7 +18,6 @@ import { TranslateModule } from '@ngx-translate/core';
 import { TagService } from '../tag/tag.service';
 import { GlobalTrackingIntervalService } from '../../core/global-tracking-interval/global-tracking-interval.service';
 import { DateService } from '../../core/date/date.service';
-import { TimeTrackingService } from '../time-tracking/time-tracking.service';
 import { TaskArchiveService } from '../archive/task-archive.service';
 import { DEFAULT_TAG, IMPORTANT_TAG, TODAY_TAG, URGENT_TAG } from '../tag/tag.const';
 import { WorkContext, WorkContextThemeCfg, WorkContextType } from './work-context.model';
@@ -32,7 +31,6 @@ describe('WorkContextService - undoneTasks$ filtering', () => {
   let tagServiceMock: jasmine.SpyObj<TagService>;
   let globalTrackingIntervalServiceMock: jasmine.SpyObj<GlobalTrackingIntervalService>;
   let dateServiceMock: jasmine.SpyObj<DateService>;
-  let timeTrackingServiceMock: jasmine.SpyObj<TimeTrackingService>;
   let taskArchiveServiceMock: jasmine.SpyObj<TaskArchiveService>;
   let service: WorkContextService;
 
@@ -87,16 +85,12 @@ describe('WorkContextService - undoneTasks$ filtering', () => {
       'todayStr',
       'getStartOfNextDayDiffMs',
     ]);
-    timeTrackingServiceMock = jasmine.createSpyObj('TimeTrackingService', [
-      'getWorkStartEndForWorkContext$',
-    ]);
     taskArchiveServiceMock = jasmine.createSpyObj('TaskArchiveService', ['loadYoung']);
 
     // Configure mock return values
     tagServiceMock.getTagById$.and.returnValue(of(TODAY_TAG));
     dateServiceMock.todayStr.and.returnValue('2023-06-13');
     dateServiceMock.getStartOfNextDayDiffMs.and.returnValue(0);
-    timeTrackingServiceMock.getWorkStartEndForWorkContext$.and.returnValue(of({}));
     taskArchiveServiceMock.loadYoung.and.returnValue(
       Promise.resolve({ ids: [], entities: {} }),
     );
@@ -141,7 +135,6 @@ describe('WorkContextService - undoneTasks$ filtering', () => {
           useValue: globalTrackingIntervalServiceMock,
         },
         { provide: DateService, useValue: dateServiceMock },
-        { provide: TimeTrackingService, useValue: timeTrackingServiceMock },
         { provide: TaskArchiveService, useValue: taskArchiveServiceMock },
         WorkContextService,
       ],
@@ -249,29 +242,6 @@ describe('WorkContextService - undoneTasks$ filtering', () => {
       const done = await firstValueFrom(service.doneTasks$);
 
       expect(done.map((t) => t.id)).toEqual(['DUE_TODAY', 'DONE_EARLIER']);
-    });
-  });
-
-  describe('breakTimeToday$', () => {
-    it('exposes recorded break time for the current day', (done) => {
-      const today = '2023-06-13';
-      service.activeWorkContextTTData$ = of({
-        [today]: { bt: 10 * 60 * 1000 },
-      });
-
-      service.breakTimeToday$.subscribe((breakTime) => {
-        expect(breakTime).toBe(10 * 60 * 1000);
-        done();
-      });
-    });
-
-    it('defaults to zero when no break time is recorded', (done) => {
-      service.activeWorkContextTTData$ = of({});
-
-      service.breakTimeToday$.subscribe((breakTime) => {
-        expect(breakTime).toBe(0);
-        done();
-      });
     });
   });
 
@@ -569,11 +539,6 @@ describe('WorkContextService - getDoneTodayInArchive', () => {
     dateServiceMock = jasmine.createSpyObj('DateService', ['todayStr', 'isToday']);
     dateServiceMock.todayStr.and.returnValue('2026-04-06');
 
-    const timeTrackingServiceMock = jasmine.createSpyObj('TimeTrackingService', [
-      'getWorkStartEndForWorkContext$',
-    ]);
-    timeTrackingServiceMock.getWorkStartEndForWorkContext$.and.returnValue(of({}));
-
     taskArchiveServiceMock = jasmine.createSpyObj('TaskArchiveService', ['loadYoung']);
 
     TestBed.configureTestingModule({
@@ -595,7 +560,6 @@ describe('WorkContextService - getDoneTodayInArchive', () => {
           useValue: globalTrackingIntervalServiceMock,
         },
         { provide: DateService, useValue: dateServiceMock },
-        { provide: TimeTrackingService, useValue: timeTrackingServiceMock },
         { provide: TaskArchiveService, useValue: taskArchiveServiceMock },
         WorkContextService,
       ],
@@ -713,7 +677,6 @@ describe('WorkContextService - getDoneTodayInArchive', () => {
 });
 
 describe('WorkContextService - activeWorkContext$ distinctUntilChanged', () => {
-  let timeTrackingServiceMock: jasmine.SpyObj<TimeTrackingService>;
   let store: MockStore;
   let service: WorkContextService;
 
@@ -746,11 +709,6 @@ describe('WorkContextService - activeWorkContext$ distinctUntilChanged', () => {
     const dateServiceMock = jasmine.createSpyObj('DateService', ['todayStr']);
     dateServiceMock.todayStr.and.returnValue('2026-04-06');
 
-    timeTrackingServiceMock = jasmine.createSpyObj('TimeTrackingService', [
-      'getWorkStartEndForWorkContext$',
-    ]);
-    timeTrackingServiceMock.getWorkStartEndForWorkContext$.and.returnValue(of({}));
-
     const taskArchiveServiceMock = jasmine.createSpyObj('TaskArchiveService', [
       'loadYoung',
     ]);
@@ -779,7 +737,6 @@ describe('WorkContextService - activeWorkContext$ distinctUntilChanged', () => {
           useValue: globalTrackingIntervalServiceMock,
         },
         { provide: DateService, useValue: dateServiceMock },
-        { provide: TimeTrackingService, useValue: timeTrackingServiceMock },
         { provide: TaskArchiveService, useValue: taskArchiveServiceMock },
         WorkContextService,
       ],
@@ -795,11 +752,8 @@ describe('WorkContextService - activeWorkContext$ distinctUntilChanged', () => {
   it('collapses per-tick no-op re-emissions but still emits real changes', () => {
     const collected: WorkContext[] = [];
     const sub = service.activeWorkContext$.subscribe((v) => collected.push(v));
-    // Subscribe to TTData$ so we can prove it does NOT re-subscribe on no-ops.
-    const ttSub = service.activeWorkContextTTData$.subscribe();
 
     expect(collected.length).toBe(1);
-    expect(timeTrackingServiceMock.getWorkStartEndForWorkContext$.calls.count()).toBe(1);
 
     // No-op: content-identical but new object reference (fresh taskIds array),
     // exactly what the selector produces every tracking tick.
@@ -810,9 +764,8 @@ describe('WorkContextService - activeWorkContext$ distinctUntilChanged', () => {
     store.refreshState();
 
     expect(collected.length).toBe(1);
-    expect(timeTrackingServiceMock.getWorkStartEndForWorkContext$.calls.count()).toBe(1);
 
-    // Genuine change: different taskIds content -> must emit + re-subscribe TT.
+    // Genuine change: different taskIds content -> must emit.
     store.overrideSelector(selectActiveWorkContext, {
       ...CTX1,
       taskIds: ['NEW'],
@@ -820,9 +773,7 @@ describe('WorkContextService - activeWorkContext$ distinctUntilChanged', () => {
     store.refreshState();
 
     expect(collected.length).toBe(2);
-    expect(timeTrackingServiceMock.getWorkStartEndForWorkContext$.calls.count()).toBe(2);
 
-    ttSub.unsubscribe();
     sub.unsubscribe();
   });
 
@@ -884,11 +835,6 @@ describe('WorkContextService - isTodayListSignal reactivity', () => {
     const dateServiceMock = jasmine.createSpyObj('DateService', ['todayStr']);
     dateServiceMock.todayStr.and.returnValue('2026-04-06');
 
-    const timeTrackingServiceMock = jasmine.createSpyObj('TimeTrackingService', [
-      'getWorkStartEndForWorkContext$',
-    ]);
-    timeTrackingServiceMock.getWorkStartEndForWorkContext$.and.returnValue(of({}));
-
     const taskArchiveServiceMock = jasmine.createSpyObj('TaskArchiveService', [
       'loadYoung',
     ]);
@@ -916,7 +862,6 @@ describe('WorkContextService - isTodayListSignal reactivity', () => {
           useValue: globalTrackingIntervalServiceMock,
         },
         { provide: DateService, useValue: dateServiceMock },
-        { provide: TimeTrackingService, useValue: timeTrackingServiceMock },
         { provide: TaskArchiveService, useValue: taskArchiveServiceMock },
         WorkContextService,
       ],
@@ -982,11 +927,6 @@ describe('WorkContextService - currentTheme$ wiring (#9139)', () => {
     const dateServiceMock = jasmine.createSpyObj('DateService', ['todayStr']);
     dateServiceMock.todayStr.and.returnValue('2026-04-06');
 
-    const timeTrackingServiceMock = jasmine.createSpyObj('TimeTrackingService', [
-      'getWorkStartEndForWorkContext$',
-    ]);
-    timeTrackingServiceMock.getWorkStartEndForWorkContext$.and.returnValue(of({}));
-
     const taskArchiveServiceMock = jasmine.createSpyObj('TaskArchiveService', [
       'loadYoung',
     ]);
@@ -1015,7 +955,6 @@ describe('WorkContextService - currentTheme$ wiring (#9139)', () => {
           useValue: globalTrackingIntervalServiceMock,
         },
         { provide: DateService, useValue: dateServiceMock },
-        { provide: TimeTrackingService, useValue: timeTrackingServiceMock },
         { provide: TaskArchiveService, useValue: taskArchiveServiceMock },
         WorkContextService,
       ],

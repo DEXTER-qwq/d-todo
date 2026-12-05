@@ -10,12 +10,10 @@ import { T } from '../../../t.const';
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
-import { SuperSyncEncryptionToggleService } from '../supersync-encryption-toggle.service';
 import { SnackService } from '../../../core/snack/snack.service';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { SyncProviderManager } from '../../../op-log/sync-providers/provider-manager.service';
 import { SyncWrapperService } from '../sync-wrapper.service';
-import { SyncProviderId } from '../../../op-log/sync-providers/provider.const';
 import { isFileBasedProvider } from '../../../op-log/sync/operation-sync.util';
 import { FileBasedEncryptionService } from '../file-based-encryption.service';
 import { FormsModule } from '@angular/forms';
@@ -69,7 +67,6 @@ export interface EnableEncryptionResult {
   ],
 })
 export class DialogEnableEncryptionComponent {
-  private _encryptionToggleService = inject(SuperSyncEncryptionToggleService);
   private _fileBasedEncryptionService = inject(FileBasedEncryptionService);
   private _snackService = inject(SnackService);
   private _providerManager = inject(SyncProviderManager);
@@ -90,11 +87,8 @@ export class DialogEnableEncryptionComponent {
   showPassword = signal(false);
   initialSetup: boolean = this._data?.initialSetup || false;
   collectPasswordOnly: boolean = this._data?.collectPasswordOnly || false;
-  providerType: 'supersync' | 'file-based' = this._data?.providerType || 'supersync';
-  textKeys: Record<string, string> =
-    this.providerType === 'file-based'
-      ? T.F.SYNC.FORM.FILE_BASED
-      : T.F.SYNC.FORM.SUPER_SYNC;
+  readonly providerType = 'file-based' as const;
+  textKeys: Record<string, string> = T.F.SYNC.FORM.FILE_BASED;
 
   // Password fields for the dialog
   password = '';
@@ -135,13 +129,7 @@ export class DialogEnableEncryptionComponent {
       return;
     }
 
-    if (this.providerType === 'supersync') {
-      if (provider.id !== SyncProviderId.SuperSync) {
-        this.canProceed.set(false);
-        this.errorReason.set(this.textKeys.ENABLE_ENCRYPTION_SUPERSYNC_ONLY);
-        return;
-      }
-    } else if (!isFileBasedProvider(provider)) {
+    if (!isFileBasedProvider(provider)) {
       this.canProceed.set(false);
       this.errorReason.set(this.textKeys.ENABLE_ENCRYPTION_FILE_BASED_ONLY);
       return;
@@ -168,15 +156,9 @@ export class DialogEnableEncryptionComponent {
     this.isLoading.set(true);
 
     try {
-      if (this.providerType === 'file-based') {
-        await this._syncWrapperService.runWithSyncBlocked(() =>
-          this._fileBasedEncryptionService.enableEncryption(this.password),
-        );
-      } else {
-        await this._syncWrapperService.runWithSyncBlocked(() =>
-          this._encryptionToggleService.enableEncryption(this.password),
-        );
-      }
+      await this._syncWrapperService.runWithSyncBlocked(() =>
+        this._fileBasedEncryptionService.enableEncryption(this.password),
+      );
       this.password = '';
       this.confirmPassword = '';
       this._snackService.open({

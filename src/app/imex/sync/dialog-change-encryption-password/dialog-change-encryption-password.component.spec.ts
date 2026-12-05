@@ -6,12 +6,10 @@ import {
   DialogChangeEncryptionPasswordComponent,
   ChangeEncryptionPasswordResult,
 } from './dialog-change-encryption-password.component';
-import { EncryptionPasswordChangeService } from '../encryption-password-change.service';
 import { SnackService } from '../../../core/snack/snack.service';
 import { FileBasedEncryptionService } from '../file-based-encryption.service';
 import { SyncWrapperService } from '../sync-wrapper.service';
 import { SyncLocalStateService } from '../../../op-log/sync/sync-local-state.service';
-import { T } from '../../../t.const';
 
 describe('DialogChangeEncryptionPasswordComponent', () => {
   let component: DialogChangeEncryptionPasswordComponent;
@@ -19,7 +17,6 @@ describe('DialogChangeEncryptionPasswordComponent', () => {
   let mockDialogRef: jasmine.SpyObj<
     MatDialogRef<DialogChangeEncryptionPasswordComponent, ChangeEncryptionPasswordResult>
   >;
-  let mockEncryptionPasswordChangeService: jasmine.SpyObj<EncryptionPasswordChangeService>;
   let mockFileBasedEncryptionService: jasmine.SpyObj<FileBasedEncryptionService>;
   let mockSnackService: jasmine.SpyObj<SnackService>;
   let mockSyncWrapperService: jasmine.SpyObj<SyncWrapperService>;
@@ -32,14 +29,6 @@ describe('DialogChangeEncryptionPasswordComponent', () => {
       'warnNothingWorthUploading',
       'confirmOverwriteOfUndecryptableRemoteOps',
     ]);
-    mockSyncLocalStateService.hasNothingWorthUploading.and.resolveTo(false);
-    mockSyncLocalStateService.confirmOverwriteOfUndecryptableRemoteOps.and.returnValue(
-      true,
-    );
-    mockEncryptionPasswordChangeService = jasmine.createSpyObj(
-      'EncryptionPasswordChangeService',
-      ['changePassword'],
-    );
     mockFileBasedEncryptionService = jasmine.createSpyObj('FileBasedEncryptionService', [
       'changePassword',
       'disableEncryption',
@@ -61,10 +50,6 @@ describe('DialogChangeEncryptionPasswordComponent', () => {
       providers: [
         { provide: MatDialogRef, useValue: mockDialogRef },
         { provide: SyncLocalStateService, useValue: mockSyncLocalStateService },
-        {
-          provide: EncryptionPasswordChangeService,
-          useValue: mockEncryptionPasswordChangeService,
-        },
         {
           provide: FileBasedEncryptionService,
           useValue: mockFileBasedEncryptionService,
@@ -108,19 +93,6 @@ describe('DialogChangeEncryptionPasswordComponent', () => {
       expect(component.passwordsMatch).toBe(true);
       expect(component.isValid).toBe(true);
     });
-
-    it('should be valid with exactly 8 characters', () => {
-      component.newPassword = '12345678';
-      component.confirmPassword = '12345678';
-      expect(component.isValid).toBe(true);
-    });
-
-    it('should be valid with very long password', () => {
-      const longPassword = 'a'.repeat(100);
-      component.newPassword = longPassword;
-      component.confirmPassword = longPassword;
-      expect(component.isValid).toBe(true);
-    });
   });
 
   describe('confirm', () => {
@@ -130,7 +102,7 @@ describe('DialogChangeEncryptionPasswordComponent', () => {
 
       await component.confirm();
 
-      expect(mockEncryptionPasswordChangeService.changePassword).not.toHaveBeenCalled();
+      expect(mockFileBasedEncryptionService.changePassword).not.toHaveBeenCalled();
       expect(mockDialogRef.close).not.toHaveBeenCalled();
     });
 
@@ -141,35 +113,19 @@ describe('DialogChangeEncryptionPasswordComponent', () => {
 
       await component.confirm();
 
-      expect(mockEncryptionPasswordChangeService.changePassword).not.toHaveBeenCalled();
+      expect(mockFileBasedEncryptionService.changePassword).not.toHaveBeenCalled();
     });
 
-    it('should set loading state during operation', async () => {
+    it('should change password via file-based encryption service and close dialog on success', async () => {
       component.newPassword = 'password123';
       component.confirmPassword = 'password123';
-      mockEncryptionPasswordChangeService.changePassword.and.returnValue(
-        new Promise((resolve) => setTimeout(resolve, 100)),
-      );
-
-      const confirmPromise = component.confirm();
-      expect(component.isLoading()).toBe(true);
-
-      await confirmPromise;
-      // After success, dialog closes, loading state may or may not be reset
-    });
-
-    it('should call changePassword with allowUnsyncedOps and close dialog on success', async () => {
-      component.newPassword = 'password123';
-      component.confirmPassword = 'password123';
-      mockEncryptionPasswordChangeService.changePassword.and.returnValue(
-        Promise.resolve(),
-      );
+      mockFileBasedEncryptionService.changePassword.and.resolveTo();
 
       await component.confirm();
 
-      expect(mockEncryptionPasswordChangeService.changePassword).toHaveBeenCalledWith(
+      expect(mockSyncWrapperService.runWithSyncBlocked).toHaveBeenCalled();
+      expect(mockFileBasedEncryptionService.changePassword).toHaveBeenCalledWith(
         'password123',
-        { allowUnsyncedOps: true },
       );
       expect(mockSnackService.open).toHaveBeenCalledWith(
         jasmine.objectContaining({ type: 'SUCCESS' }),
@@ -180,8 +136,8 @@ describe('DialogChangeEncryptionPasswordComponent', () => {
     it('should show error snack and reset loading on failure', async () => {
       component.newPassword = 'password123';
       component.confirmPassword = 'password123';
-      mockEncryptionPasswordChangeService.changePassword.and.returnValue(
-        Promise.reject(new Error('Network error')),
+      mockFileBasedEncryptionService.changePassword.and.rejectWith(
+        new Error('Network error'),
       );
 
       await component.confirm();
@@ -194,23 +150,6 @@ describe('DialogChangeEncryptionPasswordComponent', () => {
       );
       expect(component.isLoading()).toBe(false);
       expect(mockDialogRef.close).not.toHaveBeenCalled();
-    });
-
-    it('should handle non-Error exceptions', async () => {
-      component.newPassword = 'password123';
-      component.confirmPassword = 'password123';
-      mockEncryptionPasswordChangeService.changePassword.and.returnValue(
-        Promise.reject('String error'),
-      );
-
-      await component.confirm();
-
-      expect(mockSnackService.open).toHaveBeenCalledWith(
-        jasmine.objectContaining({
-          type: 'ERROR',
-          translateParams: { message: 'Unknown error' },
-        }),
-      );
     });
   });
 
@@ -237,9 +176,8 @@ describe('DialogChangeEncryptionPasswordComponent', () => {
     });
 
     it('keeps the dialog open and reports the error when disabling fails', async () => {
-      // e.g. the service refusing a non-file-based provider (SuperSync)
       mockFileBasedEncryptionService.disableEncryption.and.rejectWith(
-        new Error('only supported for file-based providers'),
+        new Error('disable failed'),
       );
 
       await component.removeEncryption();
@@ -249,55 +187,9 @@ describe('DialogChangeEncryptionPasswordComponent', () => {
       expect(mockSnackService.open).toHaveBeenCalledWith(
         jasmine.objectContaining({
           type: 'ERROR',
-          translateParams: { message: 'only supported for file-based providers' },
+          translateParams: { message: 'disable failed' },
         }),
       );
-    });
-  });
-
-  describe('empty-device guard (#9256)', () => {
-    it('refuses the op-log clean slate when this device has nothing to upload', async () => {
-      mockSyncLocalStateService.hasNothingWorthUploading.and.resolveTo(true);
-      component.newPassword = 'password123';
-      component.confirmPassword = 'password123';
-
-      await component.confirm();
-
-      // Changing the password here would clean-slate the server from a device
-      // holding nothing. It must refuse, with copy written for THIS dialog.
-      expect(mockSyncLocalStateService.warnNothingWorthUploading).toHaveBeenCalledWith(
-        T.F.SYNC.D_NOTHING_TO_UPLOAD.MESSAGE_CHANGE_PW,
-      );
-      expect(mockEncryptionPasswordChangeService.changePassword).not.toHaveBeenCalled();
-      expect(mockDialogRef.close).not.toHaveBeenCalled();
-      expect(component.isLoading()).toBe(false);
-    });
-
-    it('stops when the user declines deleting undecryptable remote ops', async () => {
-      mockSyncLocalStateService.confirmOverwriteOfUndecryptableRemoteOps.and.returnValue(
-        false,
-      );
-      component.newPassword = 'password123';
-      component.confirmPassword = 'password123';
-
-      await component.confirm();
-
-      expect(mockEncryptionPasswordChangeService.changePassword).not.toHaveBeenCalled();
-      expect(mockDialogRef.close).not.toHaveBeenCalled();
-      expect(component.isLoading()).toBe(false);
-    });
-
-    it('does not consult the guard for file-based providers', async () => {
-      // Those re-encrypt in place; no clean slate, so nothing to protect.
-      component.providerType = 'file-based';
-      component.newPassword = 'password123';
-      component.confirmPassword = 'password123';
-      // The shared beforeEach already makes runWithSyncBlocked pass through.
-      mockFileBasedEncryptionService.changePassword.and.resolveTo();
-
-      await component.confirm();
-
-      expect(mockSyncLocalStateService.hasNothingWorthUploading).not.toHaveBeenCalled();
     });
   });
 });

@@ -35,13 +35,6 @@ const installMocks = () => {
     if (request === './window-full-screen-state') {
       return { getWasFullScreen: () => mockWasFullScreen };
     }
-    if (request === './task-widget/task-widget') {
-      return {
-        getIsTaskWidgetAlwaysShow: () => true,
-        getIsTaskWidgetUserForcedVisible: () => false,
-        hideTaskWidget: () => {},
-      };
-    }
     if (request === './shared-state') {
       return { setIsQuiting: () => {} };
     }

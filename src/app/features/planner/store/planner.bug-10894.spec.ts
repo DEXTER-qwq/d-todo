@@ -82,7 +82,6 @@ describe('Planner Selectors - #10894 parent and sub task double-count', () => {
       [today, tomorrow],
       [],
       todayListTaskIds,
-      [],
       allPlannedTasks,
       today,
     );

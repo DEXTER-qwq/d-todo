@@ -17,7 +17,7 @@ import {
   DEFAULT_TASK_REPEAT_CFG,
   TaskRepeatCfg,
 } from '../../features/task-repeat-cfg/task-repeat-cfg.model';
-import { IssueProvider } from '../../features/issue/issue.model';
+import { IssueProvider } from '../model/legacy-compat-models';
 import { SimpleCounter } from '../../features/simple-counter/simple-counter.model';
 import { EMPTY_SIMPLE_COUNTER } from '../../features/simple-counter/simple-counter.const';
 import { AppDataComplete } from '../model/model-config';

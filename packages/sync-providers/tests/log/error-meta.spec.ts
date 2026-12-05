@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { errorMeta, urlHostOnly, urlPathOnly } from '../../src/log';
+import { errorMeta, urlHostOnly, urlPathOnly } from '../../src/log/error-meta';
 
 describe('urlPathOnly', () => {
   it('strips query string', () => {

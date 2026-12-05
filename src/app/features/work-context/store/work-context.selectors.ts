@@ -16,7 +16,6 @@ import {
 import { Task, TaskWithDueTime, TaskWithSubTasks } from '../../tasks/task.model';
 import { devError } from '../../../util/dev-error';
 import { selectProjectFeatureState } from '../../project/store/project.selectors';
-import { selectNoteTodayOrder } from '../../note/store/note.reducer';
 import { TODAY_TAG } from '../../tag/tag.const';
 import { Log } from '../../../core/log';
 import { isTodayWithOffset } from '../../../util/is-today.util';
@@ -147,7 +146,6 @@ export const selectActiveWorkContext = createSelector(
   selectProjectFeatureState,
   selectTagFeatureState,
   selectTaskEntitiesInActiveProjects,
-  selectNoteTodayOrder,
   selectTodayStr,
   selectStartOfNextDayDiffMs,
   (
@@ -155,7 +153,6 @@ export const selectActiveWorkContext = createSelector(
     projectState,
     tagState,
     activeTaskEntities,
-    todayOrder,
     todayStr,
     startOfNextDayDiffMs,
   ): WorkContext => {
@@ -179,7 +176,7 @@ export const selectActiveWorkContext = createSelector(
         taskIds: orderedTaskIds,
         type: WorkContextType.TAG,
         routerLink: `tag/${tag.id}`,
-        noteIds: todayOrder,
+        noteIds: [],
       };
     }
     if (activeType === WorkContextType.PROJECT) {
@@ -204,7 +201,7 @@ export const selectActiveWorkContext = createSelector(
           taskIds: orderedTaskIds,
           type: WorkContextType.TAG,
           routerLink: `tag/${tag.id}`,
-          noteIds: todayOrder,
+          noteIds: [],
         };
       }
       return {

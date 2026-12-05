@@ -1,6 +1,6 @@
 import { nanoid } from 'nanoid';
 import typia from 'typia';
-import { distinctUntilChanged, first, map, take, withLatestFrom } from 'rxjs/operators';
+import { distinctUntilChanged, first, map, take } from 'rxjs/operators';
 import { computed, effect, inject, Injectable, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { merge, Observable } from 'rxjs';
@@ -35,7 +35,7 @@ import {
   updateTaskUi,
 } from './store/task.actions';
 import { getNextHideSubTasksMode } from './util/get-next-hide-sub-tasks-mode';
-import { IssueProviderKey } from '../issue/issue.model';
+import { IssueProviderKey } from '../../op-log/model/legacy-compat-models';
 import { GlobalTrackingIntervalService } from '../../core/global-tracking-interval/global-tracking-interval.service';
 import {
   selectAllTasks,
@@ -85,12 +85,6 @@ import {
 } from '../project/store/project.actions';
 import { RootState } from '../../root-store/root-state';
 import { DateService } from '../../core/date/date.service';
-import {
-  TimeTrackingActions,
-  syncTimeSpent,
-  syncTimeTracking,
-} from '../time-tracking/store/time-tracking.actions';
-import { selectTimeTrackingState } from '../time-tracking/store/time-tracking.selectors';
 import { TaskArchiveService } from '../archive/task-archive.service';
 import { TODAY_TAG } from '../tag/tag.const';
 import { TaskSharedActions } from '../../root-store/meta/task-shared.actions';
@@ -101,8 +95,6 @@ import { TaskLog } from '../../core/log';
 import { devError } from '../../util/dev-error';
 import { DEFAULT_GLOBAL_CONFIG } from '../config/default-global-config.const';
 import { TaskFocusService } from './task-focus.service';
-import { DeletedTaskIssueSidecarService } from '../issue/two-way-sync/deleted-task-issue-sidecar.service';
-import { TimeBlockDeleteSidecarService } from '../calendar-integration/time-block/time-block-delete-sidecar.service';
 import { getDeadlineAutoPlanFields } from './util/get-deadline-auto-plan-fields';
 import { TaskTimeSyncService } from './task-time-sync.service';
 
@@ -119,8 +111,6 @@ export class TaskService {
   private readonly _taskArchiveService = inject(TaskArchiveService);
   private readonly _globalConfigService = inject(GlobalConfigService);
   private readonly _taskFocusService = inject(TaskFocusService);
-  private readonly _deletedTaskIssueSidecar = inject(DeletedTaskIssueSidecarService);
-  private readonly _timeBlockDeleteSidecar = inject(TimeBlockDeleteSidecarService);
   private readonly _taskTimeSync = inject(TaskTimeSyncService);
 
   currentTaskId$: Observable<string | null> = this._store.pipe(
@@ -198,11 +188,6 @@ export class TaskService {
   private _allTasks$: Observable<Task[]> = this._store.pipe(select(selectAllTasks));
   private _taskEntities = this._store.selectSignal(selectTaskEntities);
 
-  private _unsyncedContexts: Map<
-    string,
-    { contextType: 'TAG' | 'PROJECT'; contextId: string; date: string }
-  > = new Map();
-
   constructor() {
     document.addEventListener(
       'focus',
@@ -218,29 +203,6 @@ export class TaskService {
       true,
     );
 
-    // time tracking with batch sync
-    this._timeTrackingService.tick$
-      .pipe(
-        withLatestFrom(this.currentTask$, this._imexMetaService.isDataImportInProgress$),
-      )
-      .subscribe(([tick, currentTask, isImportInProgress]) => {
-        if (currentTask?.id && !isImportInProgress && this.isTimeTrackingEnabled()) {
-          // Update local state immediately (existing behavior)
-          this.addTimeSpent(currentTask, tick.duration, tick.date);
-
-          // Accumulate for batch sync
-          this._taskTimeSync.accumulate(currentTask.id, tick.duration, tick.date);
-
-          // Track contexts for TIME_TRACKING sync
-          this._trackContextsForSync(currentTask, tick.date);
-
-          // Check if it's time to sync (every 5 minutes)
-          if (this._taskTimeSync.shouldFlush()) {
-            this._flushAccumulatedTimeSpent();
-          }
-        }
-      });
-
     // Flush when the task stops or changes, and when the page is hidden (tab/app switch)
     merge(this.currentTaskId$, pageHidden$()).subscribe(() => {
       this._flushAccumulatedTimeSpent();
@@ -254,54 +216,10 @@ export class TaskService {
   }
 
   /**
-   * Tracks contexts (tags and project) that need TIME_TRACKING sync.
-   */
-  private _trackContextsForSync(task: Task, date: string): void {
-    // Track project context
-    if (task.projectId) {
-      const key = `PROJECT:${task.projectId}:${date}`;
-      this._unsyncedContexts.set(key, {
-        contextType: 'PROJECT',
-        contextId: task.projectId,
-        date,
-      });
-    }
-
-    // Track tag contexts (including TODAY_TAG)
-    for (const tagId of [TODAY_TAG.id, ...task.tagIds]) {
-      const key = `TAG:${tagId}:${date}`;
-      this._unsyncedContexts.set(key, {
-        contextType: 'TAG',
-        contextId: tagId,
-        date,
-      });
-    }
-  }
-
-  /**
    * Dispatches syncTimeSpent for all accumulated time and resets accumulators.
    */
   private _flushAccumulatedTimeSpent(): void {
-    // Sync task.timeSpent totals
     this._taskTimeSync.flush();
-
-    // Sync TIME_TRACKING session data (start/end times)
-    if (this._unsyncedContexts.size > 0) {
-      this._store
-        .pipe(select(selectTimeTrackingState), take(1))
-        .subscribe((timeTrackingState) => {
-          this._unsyncedContexts.forEach(({ contextType, contextId, date }) => {
-            const prop = contextType === 'TAG' ? 'tag' : 'project';
-            const data = timeTrackingState?.[prop]?.[contextId]?.[date];
-            if (data) {
-              this._store.dispatch(
-                syncTimeTracking({ contextType, contextId, date, data }),
-              );
-            }
-          });
-          this._unsyncedContexts.clear();
-        });
-    }
   }
 
   /**
@@ -481,8 +399,6 @@ export class TaskService {
   }
 
   removeMultipleTasks(taskIds: string[]): void {
-    // Store issue metadata in the sidecar *before* dispatching, so the
-    // deleteIssueOnBulkTaskDelete$ effect can pick it up.
     const entities = this._taskEntities();
     const affectedTaskIds = Array.from(
       new Set(taskIds.flatMap((id) => [id, ...(entities[id]?.subTaskIds ?? [])])),
@@ -491,18 +407,6 @@ export class TaskService {
       .map((id) => entities[id])
       .filter((task): task is Task => !!task);
     affectedTaskIds.forEach((id) => this._taskTimeSync.clearOne(id));
-    this._deletedTaskIssueSidecar.set(
-      tasks
-        .filter((t) => !!t.issueId && !!t.issueType && !!t.issueProviderId)
-        .map((t) => ({
-          issueId: t.issueId!,
-          issueType: t.issueType!,
-          issueProviderId: t.issueProviderId!,
-        })),
-    );
-    this._timeBlockDeleteSidecar.set(
-      tasks.filter((t) => !!t.dueWithTime).map((t) => t.id),
-    );
     this._store.dispatch(TaskSharedActions.deleteTasks({ taskIds, tasks }));
   }
 
@@ -875,31 +779,17 @@ export class TaskService {
   }
 
   addTimeSpent(
-    task: Task,
-    duration: number,
-    date: string = this._dateService.todayStr(),
-    isFromTrackingReminder = false,
-    isBackfill = false,
+    _task: Task,
+    _duration: number,
+    _date: string = this._dateService.todayStr(),
+    _isFromTrackingReminder = false,
+    _isBackfill = false,
   ): void {
-    const props = { task, date, duration, isFromTrackingReminder, isBackfill };
-    this._store.dispatch(TimeTrackingActions.addTimeSpent(props));
+    // Built-in time tracking has been removed.
   }
 
-  /**
-   * Adds time spent to a task AND dispatches the persistent syncTimeSpent action.
-   * Use this instead of addTimeSpent when the caller is NOT using BatchedTimeSyncAccumulator
-   * (e.g. idle dialog, tracking reminder). The tick path uses the accumulator instead.
-   * A `date` other than today is back-filled (see `isBackfill` on `addTimeSpent`).
-   */
-  addTimeSpentAndSync(task: Task, duration: number, date?: string): void {
-    if (duration <= 0) {
-      return;
-    }
-    this._taskTimeSync.flushOne(task.id);
-    const today = this._dateService.todayStr();
-    const day = date ?? today;
-    this.addTimeSpent(task, duration, day, false, day !== today);
-    this._store.dispatch(syncTimeSpent({ taskId: task.id, date: day, duration }));
+  addTimeSpentAndSync(_task: Task, _duration: number, _date?: string): void {
+    // Built-in time tracking has been removed.
   }
 
   removeTimeSpent(

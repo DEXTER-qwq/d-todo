@@ -15,7 +15,6 @@ import {
   TASK_FEATURE_NAME,
   taskReducer,
 } from '../../../features/tasks/store/task.reducer';
-import { TimeTrackingService } from '../../../features/time-tracking/time-tracking.service';
 import { createCombinedTaskSharedMetaReducer } from '../../../root-store/meta/task-shared-meta-reducers/test-helpers';
 import { createBaseState } from '../../../root-store/meta/task-shared-meta-reducers/test-utils';
 import { lwwUpdateMetaReducer } from '../../../root-store/meta/task-shared-meta-reducers/lww-update.meta-reducer';
@@ -275,7 +274,6 @@ describe('restoreTask delete-conflict integration (#9263)', () => {
         { provide: ENTITY_REGISTRY, useValue: entityRegistry },
         { provide: StateSnapshotService, useValue: {} },
         { provide: ArchiveService, useValue: {} },
-        { provide: TimeTrackingService, useValue: {} },
       ],
     });
 

@@ -13,7 +13,6 @@ import { FormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
-import { EncryptionPasswordChangeService } from '../encryption-password-change.service';
 import { SnackService } from '../../../core/snack/snack.service';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { MatDivider } from '@angular/material/divider';
@@ -57,7 +56,6 @@ export interface ChangeEncryptionPasswordDialogData {
   ],
 })
 export class DialogChangeEncryptionPasswordComponent {
-  private _encryptionPasswordChangeService = inject(EncryptionPasswordChangeService);
   private _fileBasedEncryptionService = inject(FileBasedEncryptionService);
   private _syncWrapperService = inject(SyncWrapperService);
   private _syncLocalStateService = inject(SyncLocalStateService);
@@ -79,11 +77,8 @@ export class DialogChangeEncryptionPasswordComponent {
   isLoading = signal(false);
   isRemovingEncryption = signal(false);
   mode: 'full' | 'disable-only' = this._data?.mode || 'full';
-  providerType: 'supersync' | 'file-based' = this._data?.providerType || 'supersync';
-  textKeys: Record<string, string> =
-    this.providerType === 'file-based'
-      ? T.F.SYNC.FORM.FILE_BASED
-      : T.F.SYNC.FORM.SUPER_SYNC;
+  readonly providerType = 'file-based' as const;
+  textKeys: Record<string, string> = T.F.SYNC.FORM.FILE_BASED;
 
   get passwordsMatch(): boolean {
     return this.newPassword === this.confirmPassword;
@@ -101,38 +96,9 @@ export class DialogChangeEncryptionPasswordComponent {
     this.isLoading.set(true);
 
     try {
-      // #9256: the op-log path below runs a clean slate, which makes the server
-      // DELETE its operations. A device that has never synced and holds nothing
-      // would replace the user's only copy with an empty one. File-based
-      // providers re-encrypt in place and are not affected.
-      if (
-        this.providerType !== 'file-based' &&
-        (await this._syncLocalStateService.hasNothingWorthUploading())
-      ) {
-        this._syncLocalStateService.warnNothingWorthUploading(
-          T.F.SYNC.D_NOTHING_TO_UPLOAD.MESSAGE_CHANGE_PW,
-        );
-        this.isLoading.set(false);
-        return;
-      }
-      // #9256: the same clean slate deletes remote ops this device could not
-      // decrypt; a synced device passes the check above, so warn explicitly.
-      // Never set for file-based providers.
-      if (!this._syncLocalStateService.confirmOverwriteOfUndecryptableRemoteOps()) {
-        this.isLoading.set(false);
-        return;
-      }
-
-      if (this.providerType === 'file-based') {
-        await this._syncWrapperService.runWithSyncBlocked(() =>
-          this._fileBasedEncryptionService.changePassword(this.newPassword),
-        );
-      } else {
-        // Always allow unsynced ops since password change does a clean slate + overwrite anyway
-        await this._encryptionPasswordChangeService.changePassword(this.newPassword, {
-          allowUnsyncedOps: true,
-        });
-      }
+      await this._syncWrapperService.runWithSyncBlocked(() =>
+        this._fileBasedEncryptionService.changePassword(this.newPassword),
+      );
       this.newPassword = '';
       this.confirmPassword = '';
       this._snackService.open({

@@ -24,11 +24,6 @@ export const GLOBAL_GENERAL_FORM_CONFIG: ConfigFormConfig = [
   KEYBOARD_SETTINGS_FORM_CFG,
 ].filter(filterGlobalConfigForm);
 
-// Tab: Plugins
-export const GLOBAL_PLUGINS_FORM_CONFIG: ConfigFormConfig = [].filter(
-  filterGlobalConfigForm,
-);
-
 export const GLOBAL_IMEX_FORM_CONFIG: ConfigFormConfig = [
   // NOTE: the backup form is added dynamically due to async prop required
   IMEX_FORM,

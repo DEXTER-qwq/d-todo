@@ -1,5 +1,4 @@
 import { T } from '../../../t.const';
-import { PLAINSPACE_TYPE } from '../../issue/issue.const';
 import {
   getTaskDeleteConfirmData,
   isTaskDeleteConfirmRequired,
@@ -7,16 +6,10 @@ import {
 
 describe('get-task-delete-confirm', () => {
   const localTask = { title: 'Local', issueType: undefined };
-  const plainspaceTask = { title: 'Shared', issueType: PLAINSPACE_TYPE };
 
   it('follows the setting for a local task', () => {
     expect(isTaskDeleteConfirmRequired(localTask, true)).toBe(true);
     expect(isTaskDeleteConfirmRequired(localTask, false)).toBe(false);
-  });
-
-  it('always confirms a Plainspace task, since it is deleted for the whole Space', () => {
-    expect(isTaskDeleteConfirmRequired(plainspaceTask, true)).toBe(true);
-    expect(isTaskDeleteConfirmRequired(plainspaceTask, false)).toBe(true);
   });
 
   it('uses the plain message for a local task', () => {
@@ -28,23 +21,9 @@ describe('get-task-delete-confirm', () => {
     });
   });
 
-  it('warns that a Plainspace task is deleted for everyone', () => {
-    expect(getTaskDeleteConfirmData(plainspaceTask).message).toBe(
-      T.F.TASK.D_CONFIRM_DELETE.MSG_PLAINSPACE,
-    );
-  });
-
   it('accepts a display title override (e.g. truncated)', () => {
-    expect(getTaskDeleteConfirmData(plainspaceTask, 'Sh…').translateParams).toEqual({
-      title: 'Sh…',
+    expect(getTaskDeleteConfirmData(localTask, 'Lo…').translateParams).toEqual({
+      title: 'Lo…',
     });
-  });
-
-  it('treats a task Plainspace no longer lists for me like a local one', () => {
-    expect(isTaskDeleteConfirmRequired(plainspaceTask, false, true)).toBe(false);
-    expect(isTaskDeleteConfirmRequired(plainspaceTask, true, true)).toBe(true);
-    expect(getTaskDeleteConfirmData(plainspaceTask, 'Shared', true).message).toBe(
-      T.F.TASK.D_CONFIRM_DELETE.MSG,
-    );
   });
 });

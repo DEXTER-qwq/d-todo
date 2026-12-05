@@ -14,10 +14,7 @@ import { debounceTime, filter, map, startWith, switchMap } from 'rxjs/operators'
 import { TaskService } from '../../features/tasks/task.service';
 import { TaskArchiveOrchestratorService } from '../../features/tasks/task-archive-orchestrator.service';
 import { DEFAULT_TAG, TODAY_TAG } from '../../features/tag/tag.const';
-import { NoteService } from '../../features/note/note.service';
-import { Note } from '../../features/note/note.model';
 import { Router } from '@angular/router';
-import { LayoutService } from '../../core-ui/layout/layout.service';
 import { Project } from '../../features/project/project.model';
 import { Tag } from '../../features/tag/tag.model';
 import { ProjectService } from '../../features/project/project.service';
@@ -30,7 +27,6 @@ import { AsyncPipe } from '@angular/common';
 import { MatIcon } from '@angular/material/icon';
 import { MatIconButton } from '@angular/material/button';
 import { MatInput } from '@angular/material/input';
-import { IssueIconPipe } from '../../features/issue/issue-icon/issue-icon.pipe';
 import { TranslatePipe } from '@ngx-translate/core';
 import { TagComponent } from '../../features/tag/tag/tag.component';
 import { MatList, MatListItem } from '@angular/material/list';
@@ -63,7 +59,6 @@ const MIN_DELETED_RESULTS = 5;
     ReactiveFormsModule,
     MatIconButton,
     MatInput,
-    IssueIconPipe,
     TranslatePipe,
     TagComponent,
     MatList,
@@ -80,9 +75,7 @@ export class SearchPageComponent implements OnInit {
   private _tagService = inject(TagService);
   private _navigateToTaskService = inject(NavigateToTaskService);
   private _matDialog = inject(MatDialog);
-  private _noteService = inject(NoteService);
   private _router = inject(Router);
-  private _layoutService = inject(LayoutService);
   private _menuTreeService = inject(MenuTreeService);
   private _recentlyDeletedService = inject(RecentlyDeletedService);
 
@@ -114,65 +107,53 @@ export class SearchPageComponent implements OnInit {
   private _liveItems$: Observable<SearchItem[]> = combineLatest([
     this._taskService.allTasks$,
     this._taskArchiveOrchestrator.getArchivedTasks(),
-    this._noteService.notes$,
     this._projectService.list$,
     this._tagService.tags$,
     this._projectFolderMap$,
     this._tagFolderMap$,
   ]).pipe(
-    map(
-      ([
-        allTasks,
-        archiveTasks,
-        notes,
-        projects,
-        tags,
-        projectFolderMap,
-        tagFolderMap,
-      ]) => {
-        if (
-          !this._cachedArchiveItems ||
-          this._archiveCacheInputs?.archiveTasks !== archiveTasks ||
-          this._archiveCacheInputs?.projects !== projects ||
-          this._archiveCacheInputs?.tags !== tags ||
-          this._archiveCacheInputs?.projectFolderMap !== projectFolderMap ||
-          this._archiveCacheInputs?.tagFolderMap !== tagFolderMap
-        ) {
-          this._archiveCacheInputs = {
-            archiveTasks,
-            projects,
-            tags,
-            projectFolderMap,
-            tagFolderMap,
-          };
-          this._cachedArchiveItems = this._mapTasksToSearchItems(
-            true,
-            archiveTasks,
-            projects,
-            tags,
-            projectFolderMap,
-            tagFolderMap,
-          );
-        }
-        return [
-          // Projects and tags themselves are results too, so a user with many
-          // of them can jump straight to one (#10223). Listed first so a name
-          // match is not buried under task matches for the same term.
-          ...this._mapProjectsToSearchItems(projects),
-          ...this._mapTagsToSearchItems(tags),
-          ...this._mapTasksToSearchItems(
-            false,
-            allTasks,
-            projects,
-            tags,
-            projectFolderMap,
-            tagFolderMap,
-          ),
-          ...this._mapNotesToSearchItems(notes, projects, projectFolderMap),
-          ...this._cachedArchiveItems,
-        ];
-      },
-    ),
+    map(([allTasks, archiveTasks, projects, tags, projectFolderMap, tagFolderMap]) => {
+      if (
+        !this._cachedArchiveItems ||
+        this._archiveCacheInputs?.archiveTasks !== archiveTasks ||
+        this._archiveCacheInputs?.projects !== projects ||
+        this._archiveCacheInputs?.tags !== tags ||
+        this._archiveCacheInputs?.projectFolderMap !== projectFolderMap ||
+        this._archiveCacheInputs?.tagFolderMap !== tagFolderMap
+      ) {
+        this._archiveCacheInputs = {
+          archiveTasks,
+          projects,
+          tags,
+          projectFolderMap,
+          tagFolderMap,
+        };
+        this._cachedArchiveItems = this._mapTasksToSearchItems(
+          true,
+          archiveTasks,
+          projects,
+          tags,
+          projectFolderMap,
+          tagFolderMap,
+        );
+      }
+      return [
+        // Projects and tags themselves are results too, so a user with many
+        // of them can jump straight to one (#10223). Listed first so a name
+        // match is not buried under task matches for the same term.
+        ...this._mapProjectsToSearchItems(projects),
+        ...this._mapTagsToSearchItems(tags),
+        ...this._mapTasksToSearchItems(
+          false,
+          allTasks,
+          projects,
+          tags,
+          projectFolderMap,
+          tagFolderMap,
+        ),
+        ...this._cachedArchiveItems,
+      ];
+    }),
   );
 
   // Own stream, so the trash's IndexedDB read neither delays the live results
@@ -269,7 +250,6 @@ export class SearchPageComponent implements OnInit {
         tagId,
         timeSpentOnDay: task.timeSpentOnDay,
         created: task.created,
-        issueType: task.issueType || null,
         ctx: this._getContextIcon(
           task,
           projectMap,
@@ -280,55 +260,6 @@ export class SearchPageComponent implements OnInit {
         ),
         isArchiveTask,
         isDone: !!task.isDone,
-      };
-    });
-  }
-
-  private _mapNotesToSearchItems(
-    notes: Note[],
-    projects: Project[],
-    projectFolderMap: Map<string, string>,
-  ): SearchItem[] {
-    const projectMap = new Map(projects.map((p) => [p.id, p]));
-
-    return notes.map((note) => {
-      const title = note.content ? note.content.split('\n')[0] : 'Note';
-      const ctx = note.projectId
-        ? projectMap.get(note.projectId) || {
-            ...DEFAULT_TAG,
-            icon: 'comment',
-            color: 'black',
-          }
-        : TODAY_TAG;
-
-      let ctxTitle = ctx.title;
-      if (note.projectId) {
-        const folderPath = projectFolderMap.get(note.projectId);
-        if (folderPath) {
-          ctxTitle = `${folderPath.replace(/ › /g, ' > ')} > ${ctx.title}`;
-        }
-      }
-
-      return {
-        id: note.id,
-        title,
-        taskNotes: note.content || '',
-        searchText: (note.content || '').toLowerCase(),
-        projectId: note.projectId || null,
-        parentId: null,
-        parentTitle: null,
-        tagId: note.projectId ? '' : TODAY_TAG.id,
-        timeSpentOnDay: {},
-        created: note.created,
-        issueType: null,
-        ctx: {
-          ...ctx,
-          title: ctxTitle,
-          icon: (ctx as Tag).icon || (note.projectId && 'list') || 'comment',
-        } as Tag | Project,
-        isArchiveTask: false,
-        isDone: false,
-        isNote: true,
       };
     });
   }
@@ -345,7 +276,6 @@ export class SearchPageComponent implements OnInit {
       tagId: '',
       timeSpentOnDay: {},
       created: 0,
-      issueType: null,
       ctx: project,
       isArchiveTask: false,
       isDone: false,
@@ -365,7 +295,6 @@ export class SearchPageComponent implements OnInit {
       tagId: tag.id,
       timeSpentOnDay: {},
       created: 0,
-      issueType: null,
       ctx: tag,
       isArchiveTask: false,
       isDone: false,
@@ -470,20 +399,9 @@ export class SearchPageComponent implements OnInit {
       void this.restoreDeletedItem(item);
       return;
     }
-    if (item.isNote) {
-      const path = item.projectId
-        ? `/project/${item.projectId}/tasks`
-        : `/tag/TODAY/tasks`;
-      this._router.navigate([path], { queryParams: { focusItem: item.id } }).then(() => {
-        if (!this._layoutService.isShowNotes()) {
-          this._layoutService.toggleNotes();
-        }
-      });
-    } else {
-      this._navigateToTaskService
-        .navigate(item.id, item.isArchiveTask, { isFromSearch: true })
-        .then(() => {});
-    }
+    this._navigateToTaskService
+      .navigate(item.id, item.isArchiveTask, { isFromSearch: true })
+      .then(() => {});
   }
 
   async restoreDeletedItem(item: SearchItem, event?: MouseEvent): Promise<void> {

@@ -41,7 +41,6 @@ import { Store } from '@ngrx/store';
 import { TranslatePipe } from '@ngx-translate/core';
 import { isSingleEmoji } from '../../../util/extract-first-emoji';
 import { MenuTreeKind } from '../../../features/menu-tree/store/menu-tree.model';
-import { PluginIconComponent } from '../../../plugins/ui/plugin-icon/plugin-icon.component';
 import { MenuTreeService } from '../../../features/menu-tree/menu-tree.service';
 import { ProjectService } from '../../../features/project/project.service';
 import { WorkContextMenuComponent } from '../../work-context-menu/work-context-menu.component';
@@ -59,7 +58,6 @@ import { ContextMenuComponent } from '../../../ui/context-menu/context-menu.comp
     MatMenuItem,
     MatMenuModule,
     TranslatePipe,
-    PluginIconComponent,
     WorkContextMenuComponent,
     FolderContextMenuComponent,
     ContextMenuComponent,
@@ -318,12 +316,6 @@ export class NavItemComponent {
   });
 
   private _generateIconName(svgUrl: string): string {
-    const match = svgUrl.match(/bundled-plugins\/([^\/]+)\/([^\/]+\.svg)$/);
-    if (match) {
-      const pluginId = match[1];
-      const fileName = match[2].replace('.svg', '');
-      return `plugin-${pluginId}-${fileName}`;
-    }
     return svgUrl.replace(/\//g, '_').replace(/\.svg$/, '');
   }
 
@@ -336,16 +328,6 @@ export class NavItemComponent {
       return this._generateIconName(svgUrl);
     }
 
-    // Otherwise, assume it's already a registered icon name (e.g., for custom plugins)
     return svgUrl;
-  });
-
-  // Extract plugin ID from custom plugin icon name (pattern: plugin-${pluginId}-icon)
-  customPluginId = computed<string | null>(() => {
-    const svgUrl = this.svgIcon();
-    if (!svgUrl) return null;
-
-    const match = svgUrl.match(/^plugin-(.+)-icon$/);
-    return match ? match[1] : null;
   });
 }

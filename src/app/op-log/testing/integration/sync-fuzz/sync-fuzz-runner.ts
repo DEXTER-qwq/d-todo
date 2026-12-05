@@ -1,7 +1,7 @@
 import { FileTransportOptions } from './sync-fuzz-file-transport';
 import { TestBed } from '@angular/core/testing';
 import { ArchiveDbAdapter } from '../../../../core/persistence/archive-db-adapter.service';
-import { Note } from '../../../../features/note/note.model';
+import { Note } from '../../../model/legacy-compat-models';
 import { Project } from '../../../../features/project/project.model';
 import { SimpleCounter } from '../../../../features/simple-counter/simple-counter.model';
 import { Task } from '../../../../features/tasks/task.model';

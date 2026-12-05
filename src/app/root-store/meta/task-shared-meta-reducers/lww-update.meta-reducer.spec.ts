@@ -9,15 +9,15 @@ import { Task } from '../../../features/tasks/task.model';
 import { Project } from '../../../features/project/project.model';
 import { Tag } from '../../../features/tag/tag.model';
 import { Section } from '../../../features/section/section.model';
-import { NOTE_FEATURE_NAME } from '../../../features/note/store/note.reducer';
-import { Note } from '../../../features/note/note.model';
+import { NOTE_FEATURE_NAME } from '../../../op-log/model/legacy-compat-models';
+import { Note } from '../../../op-log/model/legacy-compat-models';
 import { WorkContextType } from '../../../features/work-context/work-context.model';
 import { TODAY_TAG } from '../../../features/tag/tag.const';
 import { INBOX_PROJECT } from '../../../features/project/project.const';
 import { OpLog } from '../../../core/log';
 import { appDataValidators } from '../../../op-log/validation/validation-fn';
 import { CONFIG_FEATURE_NAME } from '../../../features/config/store/global-config.reducer';
-import { TIME_TRACKING_FEATURE_KEY } from '../../../features/time-tracking/store/time-tracking.reducer';
+import { TIME_TRACKING_FEATURE_KEY } from '../../../op-log/model/legacy-compat-models';
 import { appStateFeatureKey } from '../../app-state/app-state.reducer';
 import { getDbDateStr } from '../../../util/get-db-date-str';
 import { SIMPLE_COUNTER_FEATURE_NAME } from '../../../features/simple-counter/store/simple-counter.reducer';
@@ -39,8 +39,8 @@ import {
 import { convertOpToAction } from '../../../op-log/apply/operation-converter.util';
 import { asPatchSnapshotIfTypeShadowed } from '../../../op-log/sync/lww-snapshot-patch-mode.util';
 import { ActionType, Operation, OpType } from '../../../op-log/core/operation.types';
-import { PLUGIN_USER_DATA_FEATURE_NAME } from '../../../plugins/store/plugin-user-data.reducer';
-import { BOARDS_FEATURE_NAME } from '../../../features/boards/store/boards.reducer';
+import { PLUGIN_USER_DATA_FEATURE_NAME } from '../../../op-log/model/legacy-compat-models';
+import { BOARDS_FEATURE_NAME } from '../../../op-log/model/legacy-compat-models';
 import { REMINDER_FEATURE_NAME } from '../../../features/reminder/store/reminder.reducer';
 
 describe('lwwUpdateMetaReducer', () => {

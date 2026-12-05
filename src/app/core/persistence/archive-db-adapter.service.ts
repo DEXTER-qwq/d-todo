@@ -1,6 +1,5 @@
 import { inject, Injectable } from '@angular/core';
-// eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
-import { ArchiveModel } from '../../features/time-tracking/time-tracking.model';
+import { ArchiveModel } from '../../op-log/model/legacy-compat-models';
 import { ArchiveStoreService } from '../../op-log/persistence/archive-store.service';
 
 // Issue #7487: a malformed archive blob (missing/null `task` or `timeTracking`) on disk

@@ -30,7 +30,7 @@ import { T } from '../../../t.const';
 import { EncryptAndCompressCfg } from '../../core/types/sync.types';
 import { getSyncFilePrefix } from '../../util/sync-file-prefix';
 import { ArchiveDbAdapter } from '../../../core/persistence/archive-db-adapter.service';
-import { ArchiveModel } from '../../../features/time-tracking/time-tracking.model';
+import { ArchiveModel } from '../../model/legacy-compat-models';
 import { StateSnapshotService } from '../../backup/state-snapshot.service';
 import { DEFAULT_GLOBAL_CONFIG } from '../../../features/config/default-global-config.const';
 import { SnackService } from '../../../core/snack/snack.service';

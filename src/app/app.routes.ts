@@ -3,7 +3,6 @@ import { Routes } from '@angular/router';
 import {
   ActiveWorkContextGuard,
   DefaultStartPageGuard,
-  FocusOverlayOpenGuard,
   ValidProjectIdGuard,
   ValidTagIdGuard,
   FeatureEnabledGuard,
@@ -17,22 +16,20 @@ export const APP_ROUTES: Routes = [
     path: 'tag/:id/tasks',
     component: TagTaskPageComponent,
     data: { page: 'tag-tasks' },
-    canActivate: [ValidTagIdGuard, FocusOverlayOpenGuard],
+    canActivate: [ValidTagIdGuard],
   },
-  // Tag sub-routes (worklog, history, summary, metrics)
+  // Tag sub-routes (worklog, history)
   // Must appear after tag/:id/tasks so the more specific path matches first
   {
     path: 'tag/:id',
     canActivate: [ValidTagIdGuard],
-    canActivateChild: [FocusOverlayOpenGuard],
     loadChildren: () => import('./routes/context.routes').then((m) => m.TAG_CHILD_ROUTES),
   },
-  // Project routes (tasks, worklog, history, summary, metrics)
+  // Project routes (tasks, worklog, history)
   // Shares one chunk with tag routes via context.routes.ts
   {
     path: 'project/:id',
     canActivate: [ValidProjectIdGuard],
-    canActivateChild: [FocusOverlayOpenGuard],
     loadChildren: () =>
       import('./routes/context.routes').then((m) => m.PROJECT_CHILD_ROUTES),
   },
@@ -42,7 +39,6 @@ export const APP_ROUTES: Routes = [
     loadComponent: () =>
       import('./routes/pages.routes').then((m) => m.ConfigPageComponent),
     data: { page: 'config' },
-    canActivate: [FocusOverlayOpenGuard],
   },
   {
     path: 'search',
@@ -52,14 +48,13 @@ export const APP_ROUTES: Routes = [
       page: 'search',
       featureConfigKey: 'isSearchEnabled',
     },
-    canActivate: [FeatureEnabledGuard, FocusOverlayOpenGuard],
+    canActivate: [FeatureEnabledGuard],
   },
   {
     path: 'scheduled-list',
     loadComponent: () =>
       import('./routes/pages.routes').then((m) => m.ScheduledListPageComponent),
     data: { page: 'scheduled-list' },
-    canActivate: [FocusOverlayOpenGuard],
   },
   {
     path: 'planner',
@@ -68,7 +63,7 @@ export const APP_ROUTES: Routes = [
       page: 'planner',
       featureConfigKey: 'isPlannerEnabled',
     },
-    canActivate: [FeatureEnabledGuard, FocusOverlayOpenGuard],
+    canActivate: [FeatureEnabledGuard],
   },
   {
     path: 'habits',
@@ -78,14 +73,13 @@ export const APP_ROUTES: Routes = [
       page: 'habits',
       featureConfigKey: 'isHabitsEnabled',
     },
-    canActivate: [FeatureEnabledGuard, FocusOverlayOpenGuard],
+    canActivate: [FeatureEnabledGuard],
   },
   {
     path: 'archived-projects',
     loadComponent: () =>
       import('./routes/pages.routes').then((m) => m.ArchivedProjectsPageComponent),
     data: { page: 'archived-projects' },
-    canActivate: [FocusOverlayOpenGuard],
   },
   {
     path: 'contrast-test',
@@ -95,19 +89,19 @@ export const APP_ROUTES: Routes = [
   },
   {
     path: 'active/:subPageType',
-    canActivate: [ActiveWorkContextGuard, FocusOverlayOpenGuard],
+    canActivate: [ActiveWorkContextGuard],
     loadComponent: () =>
       import('./routes/pages.routes').then((m) => m.ConfigPageComponent),
   },
   {
     path: 'active/:subPageType/:param',
-    canActivate: [ActiveWorkContextGuard, FocusOverlayOpenGuard],
+    canActivate: [ActiveWorkContextGuard],
     loadComponent: () =>
       import('./routes/pages.routes').then((m) => m.ConfigPageComponent),
   },
   {
     path: 'active',
-    canActivate: [ActiveWorkContextGuard, FocusOverlayOpenGuard],
+    canActivate: [ActiveWorkContextGuard],
     loadComponent: () =>
       import('./routes/pages.routes').then((m) => m.ConfigPageComponent),
   },

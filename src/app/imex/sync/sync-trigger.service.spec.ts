@@ -2,7 +2,6 @@ import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { SYNC_TRIGGER_ANDROID_EVENTS, SyncTriggerService } from './sync-trigger.service';
 import { GlobalConfigService } from '../../features/config/global-config.service';
 import { DataInitStateService } from '../../core/data-init/data-init-state.service';
-import { IdleService } from '../../features/idle/idle.service';
 import { SyncWrapperService } from './sync-wrapper.service';
 import { HydrationStateService } from '../../op-log/apply/hydration-state.service';
 import { Store } from '@ngrx/store';
@@ -15,7 +14,6 @@ describe('SyncTriggerService', () => {
   let service: SyncTriggerService;
   let globalConfigService: jasmine.SpyObj<GlobalConfigService>;
   let dataInitStateService: jasmine.SpyObj<DataInitStateService>;
-  let idleService: jasmine.SpyObj<IdleService>;
   let syncWrapperService: jasmine.SpyObj<SyncWrapperService>;
   let store: jasmine.SpyObj<Store>;
 
@@ -32,10 +30,6 @@ describe('SyncTriggerService', () => {
       isAllDataLoadedInitially$: isAllDataLoadedSubject.asObservable(),
     });
 
-    idleService = jasmine.createSpyObj('IdleService', [], {
-      isIdle$: of(false),
-    });
-
     syncWrapperService = jasmine.createSpyObj('SyncWrapperService', [], {
       syncProviderId$: of(null),
       isWaitingForUserInput$: of(false),
@@ -49,7 +43,6 @@ describe('SyncTriggerService', () => {
         SyncTriggerService,
         { provide: GlobalConfigService, useValue: globalConfigService },
         { provide: DataInitStateService, useValue: dataInitStateService },
-        { provide: IdleService, useValue: idleService },
         { provide: SyncWrapperService, useValue: syncWrapperService },
         { provide: Store, useValue: store },
       ],
@@ -134,12 +127,6 @@ describe('SyncTriggerService', () => {
             }),
           },
           {
-            provide: IdleService,
-            useValue: jasmine.createSpyObj('IdleService', [], {
-              isIdle$: of(false),
-            }),
-          },
-          {
             provide: SyncWrapperService,
             useValue: jasmine.createSpyObj('SyncWrapperService', [], {
               syncProviderId$: of(null),
@@ -186,12 +173,6 @@ describe('SyncTriggerService', () => {
             provide: DataInitStateService,
             useValue: jasmine.createSpyObj('DataInitStateService', [], {
               isAllDataLoadedInitially$: isAllDataLoaded$.asObservable(),
-            }),
-          },
-          {
-            provide: IdleService,
-            useValue: jasmine.createSpyObj('IdleService', [], {
-              isIdle$: of(false),
             }),
           },
           {
@@ -353,7 +334,6 @@ describe('SyncTriggerService', () => {
           SyncTriggerService,
           { provide: GlobalConfigService, useValue: globalConfigService },
           { provide: DataInitStateService, useValue: dataInitStateService },
-          { provide: IdleService, useValue: idleService },
           { provide: SyncWrapperService, useValue: syncWrapperService },
           { provide: Store, useValue: store },
           { provide: IS_ANDROID_WEB_VIEW_TOKEN, useValue: true },
@@ -465,12 +445,6 @@ describe('SyncTriggerService', () => {
           provide: DataInitStateService,
           useValue: jasmine.createSpyObj('DataInitStateService', [], {
             isAllDataLoadedInitially$: isAllDataLoaded$.asObservable(),
-          }),
-        },
-        {
-          provide: IdleService,
-          useValue: jasmine.createSpyObj('IdleService', [], {
-            isIdle$: of(false),
           }),
         },
         {

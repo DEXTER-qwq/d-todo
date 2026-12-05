@@ -1,4 +1,3 @@
-import { PersistentActionMeta } from '../../../op-log/core/persistent-action.interface';
 import {
   __updateMultipleTaskSimple,
   addSubTask,
@@ -47,10 +46,6 @@ import { allDataWasLoaded } from '../../../root-store/meta/all-data-was-loaded.a
 import { createReducer, on } from '@ngrx/store';
 import { PlannerActions } from '../../planner/store/planner.actions';
 import { TaskSharedActions } from '../../../root-store/meta/task-shared.actions';
-import {
-  TimeTrackingActions,
-  syncTimeSpent,
-} from '../../time-tracking/store/time-tracking.actions';
 import { TaskLog } from '../../../core/log';
 import { devError } from '../../../util/dev-error';
 import { moveValidIdsToFront } from '../util/move-valid-ids-to-front';
@@ -217,66 +212,6 @@ export const taskReducer = createReducer<TaskState>(
           ? null
           : state.currentTaskId,
     });
-  }),
-
-  on(TimeTrackingActions.addTimeSpent, (state, { task, date, duration }) => {
-    // NaN/Infinity → JSON.stringify → null → auto-fix zeroes the day. Catch source.
-    if (!Number.isFinite(duration)) {
-      devError(
-        `addTimeSpent: non-finite duration for task ${task.id} on ${date}: ${duration}`,
-      );
-      return state;
-    }
-    const currentTask = state.entities[task.id];
-    if (!currentTask) {
-      return state;
-    }
-    const currentTimeSpentForTickDay =
-      (currentTask.timeSpentOnDay && +currentTask.timeSpentOnDay[date]) || 0;
-    return updateTimeSpentForTask(
-      task.id,
-      {
-        ...currentTask.timeSpentOnDay,
-        [date]: currentTimeSpentForTickDay + duration,
-      },
-      state,
-    );
-  }),
-
-  // Sync time spent from operation replay.
-  // Local: no-op (state already updated by addTimeSpent ticks).
-  // Replay is additive for every client so concurrent tracking contributions are
-  // preserved. Op-log/file snapshots project pending local batches out before they
-  // are persisted, preventing a snapshot from overlapping a later delta operation.
-  on(syncTimeSpent, (state, action) => {
-    // Only apply for remote actions - local state is already up-to-date
-    if (!(action.meta as PersistentActionMeta).isRemote) {
-      return state;
-    }
-
-    const { taskId, date, duration } = action;
-    const task = state.entities[taskId];
-    if (!task) {
-      TaskLog.warn(`[syncTimeSpent] Task ${taskId} not found, skipping`);
-      return state;
-    }
-    if (!Number.isFinite(duration)) {
-      devError(
-        `syncTimeSpent (remote): non-finite duration for task ${taskId} on ${date}: ${duration}`,
-      );
-      return state;
-    }
-
-    const currentTimeSpentForDay =
-      (task.timeSpentOnDay && +task.timeSpentOnDay[date]) || 0;
-    return updateTimeSpentForTask(
-      taskId,
-      {
-        ...task.timeSpentOnDay,
-        [date]: currentTimeSpentForDay + duration,
-      },
-      state,
-    );
   }),
 
   //--------------------------------

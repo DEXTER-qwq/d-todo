@@ -12,7 +12,7 @@ import { taskAdapter } from './task.adapter';
 import { devError } from '../../../util/dev-error';
 import { fastArrayCompare } from '../../../util/fast-array-compare';
 import { isDBDateStr } from '../../../util/get-db-date-str';
-import { IssueProvider, isPluginIssueProvider } from '../../issue/issue.model';
+import { IssueProvider } from '../../../op-log/model/legacy-compat-models';
 import { selectArchivedProjectIds } from '../../project/store/project.selectors';
 import { selectTodayTagTaskIds } from '../../tag/store/tag.reducer';
 import {
@@ -32,7 +32,8 @@ import {
 export const isCalendarIssueTask = (task: Task | undefined): task is Task =>
   !!task &&
   !!task.issueType &&
-  (task.issueType === 'ICAL' || isPluginIssueProvider(task.issueType));
+  (task.issueType === 'ICAL' ||
+    (typeof task.issueType === 'string' && task.issueType.startsWith('plugin:')));
 
 export const mapSubTasksToTask = (
   task: Task | null,

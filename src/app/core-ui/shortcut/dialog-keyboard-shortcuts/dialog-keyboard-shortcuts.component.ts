@@ -10,8 +10,6 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { T } from '../../../t.const';
 import { GlobalConfigService } from '../../../features/config/global-config.service';
 import { KEYBOARD_SETTINGS_FORM_CFG } from '../../../features/config/form-cfgs/keyboard-form.const';
-import { createPluginShortcutFormItems } from '../../../features/config/form-cfgs/plugin-keyboard-shortcuts';
-import { PluginBridgeService } from '../../../plugins/plugin-bridge.service';
 
 interface ShortcutRow {
   heading?: string;
@@ -35,7 +33,6 @@ interface ShortcutRow {
 })
 export class DialogKeyboardShortcutsComponent {
   private _configService = inject(GlobalConfigService);
-  private _pluginBridgeService = inject(PluginBridgeService);
 
   T: typeof T = T;
 
@@ -49,11 +46,7 @@ export class DialogKeyboardShortcutsComponent {
       return [];
     }
 
-    const items = [
-      ...(KEYBOARD_SETTINGS_FORM_CFG.items ?? []),
-      // plugin shortcuts only exist on the config page's runtime copy of the form
-      ...createPluginShortcutFormItems(this._pluginBridgeService.shortcuts()),
-    ];
+    const items = KEYBOARD_SETTINGS_FORM_CFG.items ?? [];
 
     const rows: ShortcutRow[] = [];
     for (const item of items) {

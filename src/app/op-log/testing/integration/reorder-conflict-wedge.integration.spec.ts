@@ -2,28 +2,6 @@ import { TestBed } from '@angular/core/testing';
 import { Action, ActionReducer, provideStore, Store } from '@ngrx/store';
 import { firstValueFrom } from 'rxjs';
 import { SnackService } from '../../../core/snack/snack.service';
-import {
-  IssueProvider,
-  IssueProviderGithub,
-  IssueProviderState,
-} from '../../../features/issue/issue.model';
-import { IssueProviderActions } from '../../../features/issue/store/issue-provider.actions';
-import {
-  issueProviderReducer,
-  issueProviderInitialState,
-} from '../../../features/issue/store/issue-provider.reducer';
-import { BoardsActions } from '../../../features/boards/store/boards.actions';
-import {
-  boardsReducer,
-  initialBoardsState,
-} from '../../../features/boards/store/boards.reducer';
-import {
-  addNote,
-  deleteNote,
-  updateNote,
-  updateNoteOrder,
-} from '../../../features/note/store/note.actions';
-import { noteReducer, initialNoteState } from '../../../features/note/store/note.reducer';
 import { projectReducer } from '../../../features/project/store/project.reducer';
 import {
   addSection,
@@ -57,7 +35,6 @@ import { WorkContextType } from '../../../features/work-context/work-context.mod
 import { createBaseState } from '../../../root-store/meta/task-shared-meta-reducers/test-utils';
 import { lwwUpdateMetaReducer } from '../../../root-store/meta/task-shared-meta-reducers/lww-update.meta-reducer';
 import { RootState } from '../../../root-store/root-state';
-import { TaskSharedActions } from '../../../root-store/meta/task-shared.actions';
 import { loadAllData } from '../../../root-store/meta/load-all-data.action';
 import { AppDataComplete } from '../../model/model-config';
 import { OperationApplierService } from '../../apply/operation-applier.service';
@@ -74,7 +51,6 @@ import {
   OpType,
 } from '../../core/operation.types';
 import { UnsupportedMultiEntityConflictError } from '../../core/errors/sync-errors';
-import { toLwwUpdateActionType } from '../../core/lww-update-action-types';
 import { PersistentAction } from '../../core/persistent-action.interface';
 import { OperationLogStoreService } from '../../persistence/operation-log-store.service';
 import { ConflictResolutionService } from '../../sync/conflict-resolution.service';
@@ -91,78 +67,17 @@ const actionPayloadOf = (op: Operation): unknown => extractActionPayload(op.payl
 type TestState = RootState & {
   section: SectionState;
   simpleCounter: SimpleCounterState;
-  issueProvider: IssueProviderState;
 };
 const IDS = ['a', 'b', 'untouched'];
 const PROJECT = 'project1';
 const EDIT_DATE = '2026-09-23';
 const OTHER_DATE = '2026-09-24';
-const families = [
-  'project notes',
-  'Today notes',
-  'tag notes',
-  'habits',
-  'habit date counts',
-  'boards',
-  'sections',
-  'issue providers',
-] as const;
+const families = ['habits', 'habit date counts', 'sections'] as const;
 type Family = (typeof families)[number];
-// The Enabled switch submits this full 18-field GitLab model, not a flag delta.
-// Legacy built-in GitLab shape: released clients still create and sync it.
-const provider = (id: string): IssueProvider =>
-  ({
-    id,
-    issueProviderKey: 'GITLAB',
-    isEnabled: id !== 'untouched',
-    isAutoPoll: false,
-    isAutoAddToBacklog: false,
-    isIntegratedAddTaskBar: false,
-    defaultProjectId: PROJECT,
-    pinnedSearch: null,
-    pollingMode: 'whenProjectOpen',
-    defaultTagIds: [],
-    defaultNote: 'Synthetic note',
-    project: 'synthetic/provider',
-    gitlabBaseUrl: 'https://issues.example.invalid/',
-    token: 'synthetic-only-not-a-credential',
-    filterUsername: 'synthetic-user',
-    scope: 'all',
-    filter: 'state=opened',
-    isEnableTimeTracking: false,
-  }) as unknown as IssueProvider;
-const pluginProvider: IssueProviderGithub = {
-  id: IDS[0],
-  issueProviderKey: 'GITHUB',
-  isEnabled: true,
-  pluginId: 'github-issue-provider',
-  pluginConfig: {
-    repo: 'synthetic/provider',
-    token: 'synthetic-only-not-a-credential',
-    twoWaySync: { title: 'off', isDone: 'off' },
-  },
-};
 
 const actionsFor = (
   family: Family,
 ): { order: PersistentAction; edit: PersistentAction } => {
-  if (family.endsWith('notes'))
-    return {
-      order: updateNoteOrder({
-        ids: IDS,
-        activeContextType:
-          family === 'project notes' ? WorkContextType.PROJECT : WorkContextType.TAG,
-        activeContextId:
-          family === 'project notes'
-            ? PROJECT
-            : family === 'tag notes'
-              ? 'tag1'
-              : 'TODAY',
-      }),
-      edit: updateNote({
-        note: { id: IDS[0], changes: { content: 'preserved content' } },
-      }),
-    };
   if (family === 'habits' || family === 'habit date counts')
     return {
       order: updateSimpleCounterOrder({ ids: IDS }),
@@ -170,26 +85,6 @@ const actionsFor = (
         family === 'habits'
           ? setSimpleCounterCounterToday({ id: IDS[0], newVal: 3, today: '2026-09-25' })
           : setSimpleCounterCounterForDate({ id: IDS[0], newVal: 3, date: EDIT_DATE }),
-    };
-  if (family === 'boards')
-    return {
-      order: BoardsActions.sortBoards({ ids: IDS }),
-      edit: BoardsActions.updateBoard({
-        id: IDS[0],
-        updates: { id: IDS[0], title: 'preserved content', cols: 3, panels: [] },
-      }),
-    };
-  if (family === 'issue providers')
-    return {
-      order: IssueProviderActions.sortIssueProvidersFirst({
-        ids: [IDS[1], IDS[0], IDS[2]],
-      }),
-      edit: IssueProviderActions.updateIssueProvider({
-        issueProvider: {
-          id: IDS[0],
-          changes: { ...provider(IDS[0]), isEnabled: false },
-        },
-      }),
     };
   return {
     order: updateSectionOrder({ contextId: PROJECT, ids: IDS }),
@@ -239,34 +134,18 @@ describe('reorder conflicts: real store, applier, reducers and durable replay (#
     resetTestUuidCounter();
     initial = {
       ...createBaseState(),
-      note: initialNoteState,
-      boards: initialBoardsState,
       section: initialSectionState,
       simpleCounter: initialSimpleCounterState,
-      issueProvider: issueProviderInitialState,
     };
     const featureReducer: ActionReducer<TestState> = (s = initial, a: Action) => ({
       ...s,
       projects: projectReducer(s.projects, a),
-      note: noteReducer(s.note, a),
-      boards: boardsReducer(s.boards, a),
       section: sectionReducer(s.section, a),
       simpleCounter: simpleCounterReducer(s.simpleCounter, a),
-      issueProvider: issueProviderReducer(s.issueProvider, a),
     });
     reducer = bulkOperationsMetaReducer(lwwUpdateMetaReducer(featureReducer));
     for (const id of [...IDS].reverse()) {
       for (const a of [
-        addNote({
-          note: {
-            id,
-            content: id,
-            projectId: PROJECT,
-            created: 100,
-            modified: 100,
-            isPinnedToToday: true,
-          },
-        }),
         addSimpleCounter({
           simpleCounter: {
             ...EMPTY_SIMPLE_COUNTER,
@@ -280,7 +159,6 @@ describe('reorder conflicts: real store, applier, reducers and durable replay (#
             countOnDay: { [EDIT_DATE]: 1, [OTHER_DATE]: 7 },
           },
         }),
-        BoardsActions.addBoard({ board: { id, title: id, cols: 2, panels: [] } }),
         addSection({
           section: {
             id,
@@ -290,34 +168,17 @@ describe('reorder conflicts: real store, applier, reducers and durable replay (#
             taskIds: [],
           },
         }),
-        IssueProviderActions.addIssueProvider({ issueProvider: provider(id) }),
       ])
         initial = reducer(initial, a);
     }
     // Make every initial order differ from IDS, regardless of each add reducer.
     initial = {
       ...initial,
-      note: { ...initial.note, todayOrder: [...IDS].reverse() },
-      projects: {
-        ...initial.projects,
-        entities: {
-          ...initial.projects.entities,
-          [PROJECT]: {
-            ...initial.projects.entities[PROJECT]!,
-            noteIds: [...IDS].reverse(),
-          },
-        },
-      },
       simpleCounter: {
         ...initial.simpleCounter,
         ids: [...initialSimpleCounterState.ids, ...[...IDS].reverse()],
       },
       section: { ...initial.section, ids: [...IDS].reverse() },
-      boards: {
-        boardCfgs: [...initial.boards.boardCfgs].sort(
-          (a, b) => IDS.indexOf(b.id) - IDS.indexOf(a.id),
-        ),
-      },
     };
     initial = reducer(
       initial,
@@ -341,11 +202,8 @@ describe('reorder conflicts: real store, applier, reducers and durable replay (#
         provideStore(
           {
             projects: projectReducer,
-            note: noteReducer,
-            boards: boardsReducer,
             section: sectionReducer,
             simpleCounter: simpleCounterReducer,
-            issueProvider: issueProviderReducer,
           },
           {
             initialState: initial,
@@ -407,24 +265,6 @@ describe('reorder conflicts: real store, applier, reducers and durable replay (#
     edit: PersistentAction;
     mutate?: (op: Operation) => Operation;
   }[] = [
-    ...(['Today notes', 'tag notes'] as const).map((family) => ({
-      name: family + ' order vs unpin',
-      family,
-      edit: updateNote({
-        note: {
-          id: IDS[0],
-          changes: { content: 'content plus membership', isPinnedToToday: false },
-        },
-      }),
-    })),
-    ...[
-      { name: 'note project move', changes: { projectId: 'other-project' } },
-      { name: 'note identity change', changes: { id: 'renamed' } },
-    ].map(({ name, changes }) => ({
-      name,
-      family: 'project notes' as const,
-      edit: updateNote({ note: { id: IDS[0], changes } }),
-    })),
     {
       name: 'section context change',
       family: 'sections' as const,
@@ -456,54 +296,16 @@ describe('reorder conflicts: real store, applier, reducers and durable replay (#
       edit: syncSimpleCounterTime({ id: IDS[0], date: EDIT_DATE, duration: 1000 }),
     },
     ...[
-      { name: 'provider identity change', changes: { id: 'renamed' } },
-      { name: 'provider undefined identity', changes: { id: undefined } },
-    ].map(({ name, changes }) => ({
-      name,
-      family: 'issue providers' as const,
-      edit: IssueProviderActions.updateIssueProvider({
-        issueProvider: { id: IDS[0], changes: { ...provider(IDS[0]), ...changes } },
-      }),
-    })),
-    {
-      name: 'competing provider order',
-      family: 'issue providers',
-      edit: IssueProviderActions.sortIssueProvidersFirst({ ids: [...IDS].reverse() }),
-    },
-    {
-      name: 'provider deletion',
-      family: 'issue providers',
-      edit: TaskSharedActions.deleteIssueProvider({
-        issueProviderId: IDS[0],
-        taskIdsToUnlink: [],
-      }),
-    },
-    ...[
-      ...[undefined, null, ['invalid'], 'invalid', {}].map((changes) => ({
-        name: 'provider malformed changes ' + JSON.stringify(changes),
-        mutate: (op: Operation): Operation => ({
-          ...op,
-          payload: {
-            actionPayload: {
-              issueProvider: {
-                id: IDS[0],
-                changes,
-              },
-            },
-            entityChanges: [],
-          },
-        }),
-      })),
       {
-        name: 'provider plural update footprint',
+        name: 'section plural update footprint',
         mutate: (op: Operation): Operation => ({ ...op, entityIds: [...IDS] }),
       },
       {
-        name: 'provider update with move metadata',
+        name: 'section update with move metadata',
         mutate: (op: Operation): Operation => ({ ...op, opType: OpType.Move }),
       },
       {
-        name: 'provider wrapper identity mismatch',
+        name: 'section wrapper identity mismatch',
         mutate: (op: Operation): Operation => ({
           ...op,
           entityId: IDS[1],
@@ -512,8 +314,8 @@ describe('reorder conflicts: real store, applier, reducers and durable replay (#
       },
     ].map(({ name, mutate }) => ({
       name,
-      family: 'issue providers' as const,
-      edit: actionsFor('issue providers').edit,
+      family: 'sections' as const,
+      edit: actionsFor('sections').edit,
       mutate,
     })),
   ];
@@ -544,68 +346,22 @@ describe('reorder conflicts: real store, applier, reducers and durable replay (#
     });
   }
 
-  // #10377: a competing order of the same list, or the delete of a listed
-  // entity, applies; the pending reorder is then reissued from current state.
-  const listOf = (value: TestState, family: 'notes' | 'Today' | 'habits'): string[] =>
-    family === 'notes'
-      ? value.projects.entities[PROJECT]!.noteIds
-      : family === 'Today'
-        ? value.note.todayOrder
-        : value.simpleCounter.ids;
-  const noteOrder = (
-    ids: string[],
-    context: 'project' | 'TODAY' | 'tag1',
-  ): PersistentAction =>
-    updateNoteOrder({
-      ids,
-      activeContextType:
-        context === 'project' ? WorkContextType.PROJECT : WorkContextType.TAG,
-      activeContextId: context === 'project' ? PROJECT : context,
-    });
+  // #10377: a competing order of the same list applies; the pending reorder is
+  // then reissued from current state.
+  const listOf = (value: TestState, _family: 'habits'): string[] =>
+    value.simpleCounter.ids;
   const reissuedCrossings: {
     name: string;
-    family: 'notes' | 'Today' | 'habits';
+    family: 'habits';
     order: PersistentAction;
     other: PersistentAction;
     deleted?: string;
   }[] = [
     {
-      name: 'competing project note orders',
-      family: 'notes',
-      order: noteOrder(IDS, 'project'),
-      other: noteOrder([IDS[1], IDS[2], IDS[0]], 'project'),
-    },
-    {
-      name: 'a Today note order and a tag note order',
-      family: 'Today',
-      order: noteOrder(IDS, 'TODAY'),
-      other: noteOrder([IDS[2], IDS[0], IDS[1]], 'tag1'),
-    },
-    {
-      name: 'a project note order and a Today note order',
-      family: 'notes',
-      order: noteOrder(IDS, 'project'),
-      other: noteOrder([IDS[2], IDS[0], IDS[1]], 'TODAY'),
-    },
-    {
       name: 'competing habit orders',
       family: 'habits',
       order: updateSimpleCounterOrder({ ids: IDS }),
       other: updateSimpleCounterOrder({ ids: [IDS[1], IDS[2], IDS[0]] }),
-    },
-    {
-      name: 'a project note order and a note deletion',
-      family: 'notes',
-      order: noteOrder(IDS, 'project'),
-      other: deleteNote({ id: IDS[1], projectId: PROJECT, isPinnedToToday: true }),
-      deleted: IDS[1],
-    },
-    {
-      name: 'a Today note order and a note deletion',
-      family: 'Today',
-      order: noteOrder(IDS, 'TODAY'),
-      other: deleteNote({ id: IDS[1], projectId: PROJECT, isPinnedToToday: true }),
-      deleted: IDS[1],
     },
   ];
   for (const crossing of reissuedCrossings) {
@@ -686,69 +442,11 @@ describe('reorder conflicts: real store, applier, reducers and durable replay (#
     }
   }
 
-  for (const ordersAdded of [true, false]) {
-    it(`keeps a note added ${ordersAdded ? 'and ordered' : 'after the order'} beside a crossed project order in every list`, async () => {
-      const add = addNote({
-        note: {
-          id: 'added',
-          content: 'added',
-          projectId: PROJECT,
-          created: 100,
-          modified: 100,
-          isPinnedToToday: false,
-        },
-      });
-      const addOp = capture(add, 'local', 1500);
-      const orderAction = noteOrder(
-        ordersAdded ? ['added', ...IDS] : [...IDS],
-        'project',
-      );
-      const local = {
-        ...capture(orderAction, 'local', 2000),
-        vectorClock: { ...addOp.vectorClock, local: 2 },
-      };
-      const remote = capture(
-        noteOrder([IDS[1], IDS[2], IDS[0]], 'project'),
-        'remote',
-        1000,
-      );
-      for (const [action, op] of [
-        [add, addOp],
-        [orderAction, local],
-      ] as const) {
-        store.dispatch(action);
-        await db.append(op, 'local');
-      }
-      await TestBed.inject(ConflictResolutionService).autoResolveConflictsLWW(
-        [],
-        [remote],
-      );
-      expect(
-        await TestBed.inject(
-          SupersededOperationResolverService,
-        ).reissueCrossedPendingReorders(),
-      ).toEqual({ created: 1, deferredOpIds: [] });
-      const list = (await state()).projects.entities[PROJECT]!.noteIds;
-      expect(list).toContain('added');
-
-      // The device that sent `remote` receives the add and the reissue.
-      const reissue = (await db.getUnsynced())
-        .map((row) => row.op)
-        .find((op) => op.actionType === local.actionType)!;
-      resetProjection(initial);
-      await TestBed.inject(OperationApplierService).applyOperations(
-        [remote, addOp, reissue],
-        { isLocalHydration: true },
-      );
-      expect((await state()).projects.entities[PROJECT]!.noteIds).toEqual(list);
-    });
-  }
-
   it('leaves a crossed order pending when compaction removed the proof', async () => {
-    const localAction = noteOrder(IDS, 'project');
+    const localAction = updateSimpleCounterOrder({ ids: IDS });
     const local = capture(localAction, 'local', 2000);
     const remote = capture(
-      noteOrder([IDS[1], IDS[2], IDS[0]], 'project'),
+      updateSimpleCounterOrder({ ids: [IDS[1], IDS[2], IDS[0]] }),
       'remote',
       1000,
     );
@@ -768,10 +466,10 @@ describe('reorder conflicts: real store, applier, reducers and durable replay (#
   });
 
   it('defers a crossed order while a local change awaits persistence', async () => {
-    const localAction = noteOrder(IDS, 'project');
+    const localAction = updateSimpleCounterOrder({ ids: IDS });
     const local = capture(localAction, 'local', 2000);
     const remote = capture(
-      noteOrder([IDS[1], IDS[2], IDS[0]], 'project'),
+      updateSimpleCounterOrder({ ids: [IDS[1], IDS[2], IDS[0]] }),
       'remote',
       1000,
     );
@@ -799,101 +497,6 @@ describe('reorder conflicts: real store, applier, reducers and durable replay (#
     });
     expect((await db.getOpById(local.id))?.rejectedAt).toBeDefined();
   });
-
-  it('keeps the safety stop when one note has two pending membership writes', async () => {
-    // Both would be reissued as pins, which released receivers prepend twice.
-    const edits = [false, true].map((isPinnedToToday) =>
-      updateNote({ note: { id: IDS[0], changes: { isPinnedToToday } } }),
-    );
-    const locals = edits.map((edit, index) => ({
-      ...capture(edit, 'local', 1000 + index),
-      vectorClock: { local: index + 1 },
-    }));
-    for (const [index, edit] of edits.entries()) {
-      store.dispatch(edit);
-      await db.append(locals[index], 'local');
-    }
-    const before = await state();
-    const remote = capture(actionsFor('project notes').order, 'remote', 2000);
-    const resolver = TestBed.inject(ConflictResolutionService);
-    const detected = await resolver.checkOpForConflicts(remote, {
-      localPendingOpsByEntity: await db.getUnsyncedByEntity(),
-      appliedFrontierByEntity: new Map(),
-      retainedOpsByEntity: new Map(),
-      snapshotVectorClock: undefined,
-      snapshotEntityKeys: undefined,
-      hasNoSnapshotClock: true,
-    });
-    expect(detected.conflicts.length).toBeGreaterThan(0);
-    await expectAsync(
-      resolver.autoResolveConflictsLWW(detected.conflicts),
-    ).toBeRejectedWithError(UnsupportedMultiEntityConflictError);
-    expect(await state()).toEqual(before);
-    expect((await db.getUnsynced()).map((row) => row.op.id)).toEqual(
-      locals.map((op) => op.id),
-    );
-  });
-
-  // Without causal proof a pin keeps the whole-note snapshot fallback: stopping
-  // sync would leave the whole-dataset replacement as the only way out. The
-  // snapshot carries isPinnedToToday but not receivers' Today list write (a
-  // documented gap). Proof is missing after compaction, and on clock-gap
-  // rejections against a retained row that is no commuting reorder.
-  for (const evidence of ['compacted order row', 'unrelated retained edit'] as const) {
-    it(`falls back to the note snapshot for an unpin without causal proof (${evidence})`, async () => {
-      const unpin = updateNote({
-        note: { id: IDS[0], changes: { isPinnedToToday: false } },
-      });
-      const local = capture(unpin, 'local', 1000);
-      const remote = capture(
-        evidence === 'compacted order row'
-          ? actionsFor('project notes').order
-          : updateNote({ note: { id: IDS[0], changes: { content: 'remote content' } } }),
-        'remote',
-        2000,
-      );
-      store.dispatch(unpin);
-      await db.append(local, 'local');
-      await TestBed.inject(ConflictResolutionService).autoResolveConflictsLWW(
-        [],
-        [remote],
-      );
-      const before = await state();
-      expect(before.note.todayOrder).not.toContain(IDS[0]);
-      const snapshotClock = { ...local.vectorClock, ...remote.vectorClock };
-      if (evidence === 'compacted order row') {
-        await db.saveStateCache({
-          state: { ...before, project: before.projects } as unknown as AppDataComplete,
-          lastAppliedOpSeq: await db.getLastSeq(),
-          vectorClock: snapshotClock,
-          compactedAt: Date.now(),
-          schemaVersion: local.schemaVersion,
-        });
-        await db.deleteOpsWhere((row) => row.op.id === remote.id);
-      }
-      const created = await TestBed.inject(
-        SupersededOperationResolverService,
-      ).resolveSupersededLocalOps(
-        [{ opId: local.id, op: local, existingClock: remote.vectorClock }],
-        [remote.vectorClock],
-        snapshotClock,
-      );
-      expect(created).toBe(1);
-      expect((await db.getOpById(local.id))?.rejectedAt).toBeDefined();
-      const unsynced = (await db.getUnsynced()).map((row) => row.op);
-      expect(unsynced.length).toBe(1);
-      const [replacement] = unsynced;
-      expect(replacement.actionType).toBe(toLwwUpdateActionType('NOTE'));
-      expect(replacement.entityId).toBe(IDS[0]);
-      expect(actionPayloadOf(replacement)).toEqual(
-        jasmine.objectContaining({ id: IDS[0], isPinnedToToday: false }),
-      );
-      expect(compareVectorClocks(replacement.vectorClock, remote.vectorClock)).toBe(
-        VectorClockComparison.GREATER_THAN,
-      );
-      expect(await state()).toEqual(before);
-    });
-  }
 
   it('keeps a disabled habit edit independent of the reissued enabled-only order', async () => {
     const pair = actionsFor('habits');
@@ -994,99 +597,6 @@ describe('reorder conflicts: real store, applier, reducers and durable replay (#
       expect((await state()).simpleCounter).toEqual(converged.simpleCounter);
     }
   });
-
-  for (const pending of ['order', 'settings', 'deleted settings'] as const) {
-    it(
-      'issue providers: projects ' + pending + ' against later durable changes',
-      async () => {
-        const pair = actionsFor('issue providers');
-        const pendingContent = pending !== 'order';
-        const localAction = pendingContent ? pair.edit : pair.order;
-        const local = capture(localAction, 'local', 1000);
-        const remote = capture(pendingContent ? pair.order : pair.edit, 'remote', 2000);
-        store.dispatch(localAction);
-        await db.append(local, 'local');
-        await TestBed.inject(ConflictResolutionService).autoResolveConflictsLWW(
-          [],
-          [remote],
-        );
-
-        const deletedId = pending === 'settings' ? IDS[2] : IDS[0];
-        const currentIds = ['new-provider', ...IDS.filter((id) => id !== deletedId)];
-        const laterActions = [
-          TaskSharedActions.deleteIssueProvider({
-            issueProviderId: deletedId,
-            taskIdsToUnlink: [],
-          }),
-          IssueProviderActions.addIssueProvider({
-            issueProvider: provider('new-provider'),
-          }),
-          IssueProviderActions.sortIssueProvidersFirst({ ids: currentIds }),
-          ...(pending === 'settings'
-            ? [
-                IssueProviderActions.updateIssueProvider({
-                  issueProvider: {
-                    id: IDS[0],
-                    // legacy built-in GitLab field, as released clients still send it
-                    changes: {
-                      isEnabled: true,
-                      filter: 'state=closed',
-                      migratedFromProjectId: 'later-project',
-                    } as Partial<IssueProvider>,
-                  },
-                }),
-              ]
-            : []),
-        ];
-        const successors: Operation[] = [];
-        for (const [index, action] of laterActions.entries()) {
-          const op = {
-            ...capture(action, 'local', 3000 + index),
-            vectorClock: { ...remote.vectorClock, local: index + 2 },
-          };
-          store.dispatch(action);
-          await db.append(op, 'local');
-          successors.push(op);
-        }
-        const before = await state();
-        const created = await TestBed.inject(
-          SupersededOperationResolverService,
-        ).resolveSupersededLocalOps([
-          { opId: local.id, op: local, existingClock: remote.vectorClock },
-        ]);
-        const replacements = (await db.getUnsynced())
-          .map((row) => row.op)
-          .filter((op) => !successors.some((successor) => successor.id === op.id));
-        expect(created).toBe(pending === 'deleted settings' ? 0 : 1);
-        expect(replacements.length).toBe(created);
-        expect((await db.getOpById(local.id))?.rejectedAt).toBeDefined();
-        expect(await state()).toEqual(before);
-        if (pending === 'order') {
-          expect(actionPayloadOf(replacements[0])).toEqual({ ids: currentIds });
-          expect(replacements[0].entityIds).toEqual(currentIds);
-        } else if (pending === 'settings') {
-          expect(actionPayloadOf(replacements[0])).toEqual({
-            issueProvider: {
-              id: IDS[0],
-              changes: {
-                ...provider(IDS[0]),
-                isEnabled: true,
-                filter: 'state=closed',
-              } as unknown as Partial<IssueProvider>,
-            },
-          });
-        }
-        const applier = TestBed.inject(OperationApplierService);
-        const durable = (await db.getOpsAfterSeq(0)).map((row) => row.op);
-        for (const history of [durable, [remote, ...successors, ...replacements]]) {
-          resetProjection(initial);
-          await applier.applyOperations(history, { isLocalHydration: true });
-          expect((await state()).issueProvider).toEqual(before.issueProvider);
-          expect((await state()).issueProvider.entities[deletedId]).toBeUndefined();
-        }
-      },
-    );
-  }
 
   for (const family of families) {
     for (const pendingContent of family.startsWith('habit') ? [false, true] : [false]) {
@@ -1219,34 +729,11 @@ describe('reorder conflicts: real store, applier, reducers and durable replay (#
   const convergenceCases: {
     family: Family;
     name: string;
-    seed?: IssueProvider;
-    changes?: Partial<IssueProvider>;
     /** Applied to the shared baseline first. */
     prepare?: PersistentAction;
     edit?: PersistentAction;
   }[] = [
     ...families.map((family) => ({ family, name: family })),
-    {
-      family: 'project notes',
-      name: 'project notes: unpin with content',
-      edit: updateNote({
-        note: {
-          id: IDS[0],
-          changes: { content: 'content plus membership', isPinnedToToday: false },
-        },
-      }),
-    },
-    {
-      family: 'project notes',
-      name: 'project notes: pin',
-      prepare: updateNote({ note: { id: IDS[0], changes: { isPinnedToToday: false } } }),
-      edit: updateNote({ note: { id: IDS[0], changes: { isPinnedToToday: true } } }),
-    },
-    ...(['project notes', 'Today notes', 'tag notes'] as const).map((family) => ({
-      family,
-      name: family + ': lock',
-      edit: updateNote({ note: { id: IDS[0], changes: { isLock: true } } }),
-    })),
     {
       family: 'sections',
       name: 'sections: collapse',
@@ -1275,28 +762,6 @@ describe('reorder conflicts: real store, applier, reducers and durable replay (#
         },
       }),
     },
-    {
-      family: 'issue providers',
-      name: 'issue providers: partial pinned search',
-      changes: { pinnedSearch: 'assigned to me' },
-    },
-    {
-      family: 'issue providers',
-      name: 'issue providers: optional settings field',
-      changes: { ...provider(IDS[0]), migratedFromProjectId: PROJECT },
-    },
-    {
-      family: 'issue providers',
-      name: 'issue providers: nested plugin settings',
-      seed: pluginProvider,
-      changes: {
-        ...pluginProvider,
-        pluginConfig: {
-          ...pluginProvider.pluginConfig,
-          twoWaySync: { title: 'pullOnly', isDone: 'off' },
-        },
-      },
-    },
   ];
   for (const scenario of convergenceCases) {
     for (const remoteReorder of [false, true]) {
@@ -1309,30 +774,12 @@ describe('reorder conflicts: real store, applier, reducers and durable replay (#
             (remoteNewer ? 'remote' : 'local') +
             ' timestamp wins',
           async () => {
-            if (scenario.seed) {
-              initial = {
-                ...initial,
-                issueProvider: {
-                  ...initial.issueProvider,
-                  entities: {
-                    ...initial.issueProvider.entities,
-                    [scenario.seed.id]: scenario.seed,
-                  },
-                },
-              };
-              resetProjection(initial);
-            }
             if (scenario.prepare) {
               initial = reducer(initial, scenario.prepare);
               resetProjection(initial);
             }
             const pair = actionsFor(scenario.family);
             if (scenario.edit) pair.edit = scenario.edit;
-            if (scenario.changes) {
-              pair.edit = IssueProviderActions.updateIssueProvider({
-                issueProvider: { id: IDS[0], changes: scenario.changes },
-              });
-            }
             const localAction = (
               remoteReorder ? pair.edit : pair.order
             ) as PersistentAction;
@@ -1391,22 +838,12 @@ describe('reorder conflicts: real store, applier, reducers and durable replay (#
             const converged = await state();
             const expected = reducer(reducer(initial, pair.order), pair.edit);
             const projection = (s: TestState): object => ({
-              note: s.note,
               projects: s.projects,
-              boards: s.boards,
               section: s.section,
               simpleCounter: s.simpleCounter,
-              issueProvider: s.issueProvider,
             });
             expect(projection(converged)).toEqual(projection(expected));
-            for (const list of [
-              converged.note.todayOrder,
-              converged.projects.entities[PROJECT]!.noteIds,
-              converged.simpleCounter.ids,
-              converged.section.ids,
-              converged.boards.boardCfgs.map((board) => board.id),
-              converged.issueProvider.ids,
-            ])
+            for (const list of [converged.simpleCounter.ids, converged.section.ids])
               expect(new Set(list).size).toBe(list.length);
             if (scenario.family === 'habits') {
               expect(converged.simpleCounter.entities[IDS[0]]!.type).toBe(

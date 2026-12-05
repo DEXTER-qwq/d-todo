@@ -17,7 +17,6 @@ import { sortTimeTrackingAndTasksFromArchiveYoungToOld } from '../../features/ar
 import { OpLog } from '../../core/log';
 import { lazyInject } from '../../util/lazy-inject';
 import { deleteTag, deleteTags } from '../../features/tag/store/tag.actions';
-import { TimeTrackingService } from '../../features/time-tracking/time-tracking.service';
 import { ArchiveCompressionService } from '../../features/archive/archive-compression.service';
 import { loadAllData } from '../../root-store/meta/load-all-data.action';
 import { ArchiveModel } from '../../features/archive/archive.model';
@@ -141,7 +140,6 @@ export class ArchiveOperationHandler implements ArchiveSideEffectPort<Persistent
   private _getStore = lazyInject<Store>(this._injector, Store);
   private _getArchiveService = lazyInject(this._injector, ArchiveService);
   private _getTaskArchiveService = lazyInject(this._injector, TaskArchiveService);
-  private _getTimeTrackingService = lazyInject(this._injector, TimeTrackingService);
   private _getArchiveCompressionService = lazyInject(
     this._injector,
     ArchiveCompressionService,
@@ -429,7 +427,6 @@ export class ArchiveOperationHandler implements ArchiveSideEffectPort<Persistent
       projectId,
       isRemote ? { isIgnoreDBLock: true } : undefined,
     );
-    await this._getTimeTrackingService().cleanupDataEverywhereForProject(projectId);
   }
 
   /**
@@ -449,10 +446,6 @@ export class ArchiveOperationHandler implements ArchiveSideEffectPort<Persistent
       tagIdsToRemove,
       isRemote ? { isIgnoreDBLock: true } : undefined,
     );
-
-    for (const tagId of tagIdsToRemove) {
-      await this._getTimeTrackingService().cleanupArchiveDataForTag(tagId);
-    }
   }
 
   /**

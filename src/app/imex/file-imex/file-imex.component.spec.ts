@@ -12,8 +12,6 @@ import { T } from '../../t.const';
 import { BackupRepairFailedError } from '../../op-log/core/errors/sync-errors';
 import { TODAY_TAG } from '../../features/tag/tag.const';
 import { createAppDataCompleteMock } from '../../util/app-data-mock';
-import { ImportEncryptionHandlerService } from '../sync/import-encryption-handler.service';
-import { PluginService } from '../../plugins/plugin.service';
 
 describe('FileImexComponent', () => {
   let component: FileImexComponent;
@@ -42,23 +40,6 @@ describe('FileImexComponent', () => {
       'deleteAllDrafts',
     ]);
     const matDialogSpy = jasmine.createSpyObj('MatDialog', ['open']);
-    const importEncryptionHandlerSpy = jasmine.createSpyObj(
-      'ImportEncryptionHandlerService',
-      ['checkEncryptionStateChange', 'handleImportEncryptionIfNeeded'],
-    );
-    importEncryptionHandlerSpy.checkEncryptionStateChange.and.returnValue(
-      Promise.resolve({ willChange: false }),
-    );
-    const pluginServiceSpy = jasmine.createSpyObj('PluginService', [
-      'isInitialized',
-      'initializePlugins',
-      'activatePlugin',
-    ]);
-    pluginServiceSpy.isInitialized.and.returnValue(true);
-    pluginServiceSpy.activatePlugin.and.returnValue(Promise.resolve(null));
-    importEncryptionHandlerSpy.handleImportEncryptionIfNeeded.and.returnValue(
-      Promise.resolve(null),
-    );
 
     routerSpy.navigate.and.returnValue(Promise.resolve(true));
     backupServiceSpy.importCompleteBackup.and.returnValue(Promise.resolve());
@@ -74,8 +55,6 @@ describe('FileImexComponent', () => {
         { provide: BackupService, useValue: backupServiceSpy },
         { provide: LocalDraftService, useValue: localDraftServiceSpy },
         { provide: MatDialog, useValue: matDialogSpy },
-        { provide: ImportEncryptionHandlerService, useValue: importEncryptionHandlerSpy },
-        { provide: PluginService, useValue: pluginServiceSpy },
       ],
     }).compileComponents();
 

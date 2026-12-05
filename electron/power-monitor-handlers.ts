@@ -1,10 +1,9 @@
 import { BrowserWindow, PowerMonitor } from 'electron';
 import { log } from 'electron-log/main';
 import { IPC } from './shared-with-frontend/ipc-events.const';
-import { setIsLocked } from './shared-state';
 
 /**
- * Wires suspend/lock and resume/unlock to the idle and sync IPC events.
+ * Wires suspend/lock and resume/unlock to the sync IPC events.
  *
  * Never raise, focus or flash the window here: a routine wake must not request
  * attention. On Windows a raise from the background is denied and turns into a
@@ -19,22 +18,14 @@ import { setIsLocked } from './shared-state';
 export const initPowerMonitorHandlers = (
   powerMonitor: Pick<PowerMonitor, 'on'>,
   getMainWin: () => BrowserWindow | undefined,
-  sendIdleMsgIfOverMin: (idleTime: number) => unknown,
 ): void => {
-  let suspendStart: number;
-
   const onSleep = (reason: string): void => {
     log(`powerMonitor: ${reason} detected`);
-    setIsLocked(true);
-    suspendStart = Date.now();
     getMainWin()?.webContents.send(IPC.SUSPEND);
   };
 
   const onWake = (reason: string): void => {
-    const idleTime = Date.now() - suspendStart;
-    log(`powerMonitor: ${reason} detected. Idle time: ${idleTime}ms`);
-    setIsLocked(false);
-    sendIdleMsgIfOverMin(idleTime);
+    log(`powerMonitor: ${reason} detected`);
     getMainWin()?.webContents.send(IPC.RESUME);
   };
 

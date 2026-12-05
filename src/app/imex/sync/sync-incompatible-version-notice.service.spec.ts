@@ -1,6 +1,4 @@
 import { TestBed } from '@angular/core/testing';
-import { SUPER_SYNC_ERROR_CODES } from '@sp/shared-schema';
-import { SUPER_SYNC_CLIENT_UPDATE_REQUIRED_CODE } from '@sp/sync-providers/super-sync';
 import { SnackService } from '../../core/snack/snack.service';
 import {
   AuthFailSPError,
@@ -33,12 +31,6 @@ describe('SyncIncompatibleVersionNoticeService', () => {
       ],
     });
     service = TestBed.inject(SyncIncompatibleVersionNoticeService);
-  });
-
-  it('pins the provider-side code to the shared SuperSync error vocabulary', () => {
-    expect(SUPER_SYNC_CLIENT_UPDATE_REQUIRED_CODE).toBe(
-      SUPER_SYNC_ERROR_CODES.CLIENT_UPDATE_REQUIRED,
-    );
   });
 
   it('recognises only the incompatible-version errors', () => {

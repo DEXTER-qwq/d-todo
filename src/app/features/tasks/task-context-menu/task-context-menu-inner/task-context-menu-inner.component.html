@@ -215,71 +215,6 @@
 
   <mat-divider></mat-divider>
 
-  <!--TODO maybe handle dynamically -->
-  @if (task.issueId && task.issueType !== ICAL_TYPE) {
-    <a
-      [href]="issueUrl$ | async"
-      mat-menu-item
-      style="color: inherit"
-      target="_blank"
-    >
-      <span class="menuItemLeft">
-        <mat-icon [svgIcon]="task.issueType | issueIcon"></mat-icon>
-        {{ T.F.TASK.CMP.OPEN_ISSUE | translate }}
-      </span>
-    </a>
-  }
-  @if (task.issueId && task.issueType !== ICAL_TYPE) {
-    <button
-      (click)="updateIssueData()"
-      mat-menu-item
-    >
-      <span class="menuItemLeft">
-        <mat-icon [svgIcon]="task.issueType | issueIcon"></mat-icon>
-        {{ T.F.TASK.CMP.UPDATE_ISSUE_DATA | translate }}
-      </span>
-    </button>
-  }
-  @if (isPlainspaceHandoff) {
-    <button
-      #plainspaceAssignMenuTrigger="matMenuTrigger"
-      [matMenuTriggerFor]="plainspaceAssignMenu"
-      mat-menu-item
-      [menuTouchFix]="plainspaceAssignMenuTrigger"
-      (menuOpened)="loadPlainspaceMembers()"
-    >
-      <span class="menuItemLeft">
-        <mat-icon>person_add</mat-icon>
-        {{ T.PLAINSPACE.HANDOFF.ASSIGN_TO | translate }}
-      </span>
-    </button>
-    <button
-      (click)="handOffPlainspaceTask(null)"
-      mat-menu-item
-    >
-      <span class="menuItemLeft">
-        <mat-icon>group</mat-icon>
-        {{ T.PLAINSPACE.HANDOFF.RELEASE | translate }}
-      </span>
-    </button>
-  }
-  @if (pluginTaskContextMenuEntries().length) {
-    <button
-      #pluginTaskActionsMenuTrigger="matMenuTrigger"
-      [matMenuTriggerFor]="pluginTaskActionsMenu"
-      mat-menu-item
-      [menuTouchFix]="pluginTaskActionsMenuTrigger"
-      (menuOpened)="focusFirstSubmenuItem(pluginTaskActionsMenu)"
-    >
-      <span class="menuItemLeft">
-        <mat-icon>extension</mat-icon>
-        {{ T.PLUGINS.TASK_CONTEXT_MENU_ACTIONS | translate }}
-      </span>
-    </button>
-  }
-
-  <mat-divider></mat-divider>
-
   @if (!task.isDone) {
     <button
       (click)="setWontDo()"
@@ -306,52 +241,6 @@
     </span>
     <span class="key-i">{{ kb.taskDelete }}</span>
   </button>
-</mat-menu>
-
-<mat-menu #plainspaceAssignMenu="matMenu">
-  <ng-template matMenuContent>
-    @for (member of plainspaceMembers(); track member.id) {
-      <button
-        (click)="handOffPlainspaceTask(member)"
-        mat-menu-item
-        menuTouchFix
-      >
-        {{ member.displayName }}
-      </button>
-    } @empty {
-      <button
-        mat-menu-item
-        disabled
-      >
-        {{
-          (plainspaceMembers()
-            ? T.PLAINSPACE.HANDOFF.NO_MEMBERS
-            : T.PLAINSPACE.HANDOFF.LOADING
-          ) | translate
-        }}
-      </button>
-    }
-  </ng-template>
-</mat-menu>
-
-<mat-menu #pluginTaskActionsMenu="matMenu">
-  <ng-template matMenuContent>
-    @for (
-      entry of pluginTaskContextMenuEntries();
-      track entry.pluginId + ':' + entry.entryId
-    ) {
-      <button
-        mat-menu-item
-        menuTouchFix
-        (click)="runPluginTaskContextMenuEntry(entry)"
-      >
-        @if (entry.icon) {
-          <mat-icon>{{ entry.icon }}</mat-icon>
-        }
-        {{ entry.label }}
-      </button>
-    }
-  </ng-template>
 </mat-menu>
 
 <mat-menu #projectMenu="matMenu">

@@ -26,7 +26,7 @@ object ShareIntentQueue {
         val payload = parseLegacy(json)
         if (payload != null) {
             val id = UUID.nameUUIDFromBytes(json.toByteArray(Charsets.UTF_8)).toString()
-            inbox.addShare(payload, isUpload = false, id = id)
+            inbox.addShare(payload, id = id)
         }
         prefs.edit().remove(KEY_PENDING_SHARE).commit()
     }

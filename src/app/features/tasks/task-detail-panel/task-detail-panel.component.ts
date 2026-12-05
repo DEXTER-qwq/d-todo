@@ -15,18 +15,9 @@ import {
   viewChildren,
 } from '@angular/core';
 import { HideSubTasksMode, TaskDetailTargetPanel, TaskWithSubTasks } from '../task.model';
-import { IssueService } from '../../issue/issue.service';
 import { TaskAttachmentService } from '../task-attachment/task-attachment.service';
 import { of } from 'rxjs';
-import {
-  catchError,
-  delay,
-  distinctUntilChanged,
-  map,
-  shareReplay,
-  skip,
-  switchMap,
-} from 'rxjs/operators';
+import { delay, distinctUntilChanged, map, skip, switchMap } from 'rxjs/operators';
 import { T } from '../../../t.const';
 import { MatMenuModule } from '@angular/material/menu';
 import { TaskService } from '../task.service';
@@ -34,18 +25,12 @@ import { ProjectService } from '../../project/project.service';
 import { getProjectTitle } from '../../project/project-title.util';
 import { Project } from '../../project/project.model';
 import { TaskMoveToProjectService } from '../task-move-to-project.service';
-import {
-  expandAnimation,
-  expandFadeAnimation,
-  expandFadeInOnlyAnimation,
-} from '../../../ui/animations/expand.ani';
+import { expandAnimation, expandFadeAnimation } from '../../../ui/animations/expand.ani';
 import { fadeAnimation } from '../../../ui/animations/fade.ani';
 import { MatDialog } from '@angular/material/dialog';
 import { TaskRepeatCfgService } from '../../task-repeat-cfg/task-repeat-cfg.service';
 import { TaskDetailItemComponent } from './task-additional-info-item/task-detail-item.component';
-import { IssueData, IssueProviderJira } from '../../issue/issue.model';
-import { ICAL_TYPE, JIRA_TYPE } from '../../issue/issue.const';
-import { HISTORY_STATE, IS_ELECTRON } from '../../../app.constants';
+import { HISTORY_STATE } from '../../../app.constants';
 import { LayoutService } from '../../../core-ui/layout/layout.service';
 import { devError } from '../../../util/dev-error';
 import { GlobalConfigService } from '../../config/global-config.service';
@@ -61,27 +46,15 @@ import { MatIconButton } from '@angular/material/button';
 import { MatTooltip } from '@angular/material/tooltip';
 import { TaskSharedActions } from '../../../root-store/meta/task-shared.actions';
 import { Store } from '@ngrx/store';
-import { selectIssueProviderById } from '../../issue/store/issue-provider.selectors';
-import { IssueLog } from '../../../core/log';
 import { TaskTitleComponent } from '../../../ui/task-title/task-title.component';
 import { MatIcon } from '@angular/material/icon';
 import { TaskListComponent } from '../task-list/task-list.component';
 import { MatButton } from '@angular/material/button';
-// eslint-disable-next-line local-rules/no-sibling-feature-ui -- grandfathered feature-boundary debt (#8299)
-import { IssueHeaderComponent } from '../../issue/issue-header/issue-header.component';
-// eslint-disable-next-line local-rules/no-sibling-feature-ui -- grandfathered feature-boundary debt (#8299)
-import { IssueContentComponent } from '../../issue/issue-content/issue-content.component';
-// eslint-disable-next-line local-rules/no-sibling-feature-ui -- grandfathered feature-boundary debt (#8299)
-import { IssueSyncStateComponent } from '../../issue/issue-sync-state/issue-sync-state.component';
-import { IssueSyncStateService } from '../../issue/two-way-sync/issue-sync-state.service';
 import { InlineMarkdownComponent } from '../../../ui/inline-markdown/inline-markdown.component';
 import { TaskAttachmentListComponent } from '../task-attachment/task-attachment-list/task-attachment-list.component';
 import { DialogSelectDateTimeComponent } from '../dialog-select-date-time/dialog-select-date-time.component';
 import { LocaleDatePipe } from 'src/app/ui/pipes/locale-date.pipe';
 import { LocalDateStrPipe } from 'src/app/ui/pipes/local-date-str.pipe';
-import { MsToStringPipe } from '../../../ui/duration/ms-to-string.pipe';
-// eslint-disable-next-line local-rules/no-sibling-feature-ui -- grandfathered feature-boundary debt (#8299)
-import { IssueIconPipe } from '../../issue/issue-icon/issue-icon.pipe';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { getDbDateStr, isDBDateStr } from '../../../util/get-db-date-str';
 import { isDeadlineOverdue as isDeadlineOverdueFn } from '../util/is-deadline-overdue';
@@ -91,7 +64,6 @@ import { isInputElement } from '../../../util/dom-element';
 import { clipboardHasText } from '../../../util/clipboard-has-text';
 import { checkKeyCombo } from '../../../util/check-key-combo';
 import { ClipboardImageService } from '../../../core/clipboard-image/clipboard-image.service';
-import { JiraElectronBridgeService } from '../../issue/providers/jira/jira-electron-bridge.service';
 import { DropPasteIcons } from '../../../core/drop-paste-input/drop-paste.model';
 import {
   AddSubtaskInputComponent,
@@ -106,12 +78,7 @@ import { isWontDoTask } from '../util/is-wont-do-task';
   templateUrl: './task-detail-panel.component.html',
   styleUrls: ['./task-detail-panel.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  animations: [
-    expandAnimation,
-    expandFadeAnimation,
-    expandFadeInOnlyAnimation,
-    fadeAnimation,
-  ],
+  animations: [expandAnimation, expandFadeAnimation, fadeAnimation],
   imports: [
     TaskTitleComponent,
     TaskDetailItemComponent,
@@ -120,17 +87,12 @@ import { isWontDoTask } from '../util/is-wont-do-task';
     MatTooltip,
     TaskListComponent,
     MatButton,
-    IssueHeaderComponent,
-    IssueContentComponent,
-    IssueSyncStateComponent,
     InlineMarkdownComponent,
     TaskAttachmentListComponent,
     MatMenuModule,
     LocaleDatePipe,
     LocalDateStrPipe,
-    MsToStringPipe,
     TranslatePipe,
-    IssueIconPipe,
     AddSubtaskInputComponent,
     TaskContextMenuComponent,
   ],
@@ -146,12 +108,9 @@ export class TaskDetailPanelComponent implements OnInit, AfterViewInit, OnDestro
 
   private _clipboardImageService = inject(ClipboardImageService);
   private _globalConfigService = inject(GlobalConfigService);
-  private _issueService = inject(IssueService);
-  private _jiraElectronBridge = inject(JiraElectronBridgeService);
   private _taskRepeatCfgService = inject(TaskRepeatCfgService);
   private _matDialog = inject(MatDialog);
   private _store = inject(Store);
-  private readonly _issueSyncState = inject(IssueSyncStateService);
   private _translateService = inject(TranslateService);
   private _destroyRef = inject(DestroyRef);
   private _dateTimeFormatService = inject(DateTimeFormatService);
@@ -185,7 +144,6 @@ export class TaskDetailPanelComponent implements OnInit, AfterViewInit, OnDestro
   IS_TOUCH_PRIMARY = IS_TOUCH_PRIMARY;
   ShowSubTasksMode = HideSubTasksMode;
   T = T;
-  ICAL_TYPE = ICAL_TYPE;
 
   // Panel state signals grouped together
   panelState = {
@@ -278,55 +236,6 @@ export class TaskDetailPanelComponent implements OnInit, AfterViewInit, OnDestro
     { initialValue: null },
   );
 
-  // Issue data reactive loading (replacing async effect)
-  private _issueData$ = this._task$.pipe(
-    takeUntilDestroyed(this._destroyRef),
-    // Only react to changes in issue-related properties
-    map((task) => ({
-      issueId: task.issueId,
-      issueType: task.issueType,
-      issueProviderId: task.issueProviderId,
-    })),
-    distinctUntilChanged((prev, curr) => prev.issueId === curr.issueId),
-    switchMap(({ issueId, issueType, issueProviderId }) => {
-      if (!issueId || !issueType || !issueProviderId) {
-        return of(null);
-      }
-
-      if (issueType === ICAL_TYPE) {
-        return of(null);
-      }
-
-      return this._issueService.getById$(issueType, issueId, issueProviderId).pipe(
-        takeUntilDestroyed(this._destroyRef),
-        catchError((err) => {
-          Log.warn(`Failed to load issue data for ${issueType}#${issueId}`, err);
-          return of(null);
-        }),
-      );
-    }),
-    shareReplay(1),
-  );
-
-  issueData = toSignal(this._issueData$, {
-    initialValue: null as IssueData | null,
-  });
-
-  isIssueDataLoadedForCurrentType = computed(() => {
-    const data = this.issueData();
-    return data !== null;
-  });
-
-  // Issue attachments
-  issueAttachments = computed(() => {
-    const data = this.issueData();
-    const task = this.task();
-    if (data && task.issueType) {
-      return this._issueService.getMappedAttachments(task.issueType, data);
-    }
-    return [];
-  });
-
   // Default task notes computed signal
   defaultTaskNotes = computed(() => {
     const tasks = this._globalConfigService.tasks();
@@ -343,17 +252,6 @@ export class TaskDetailPanelComponent implements OnInit, AfterViewInit, OnDestro
   // Local attachments computed signal
   localAttachments = computed(() => {
     return this.task().attachments || [];
-  });
-
-  // Panel expansion computed signals
-  // Open on a sync notice too: a task Plainspace no longer lists has no issue
-  // data to load, and the notice is the reason to look.
-  isExpandedIssuePanel = computed(() => {
-    const taskId = this.task().id;
-    const hasSyncNotice =
-      this._issueSyncState.missingTaskIds().has(taskId) ||
-      this._issueSyncState.failures().has(taskId);
-    return !this.layoutService.isXs() && (!!this.issueData() || hasSyncNotice);
   });
 
   // MS To Do keeps the note field visible at the bottom of the panel, on every
@@ -390,11 +288,11 @@ export class TaskDetailPanelComponent implements OnInit, AfterViewInit, OnDestro
   });
 
   hasAttachments = computed(() => {
-    return this.issueAttachments().length > 0 || this.localAttachments().length > 0;
+    return this.localAttachments().length > 0;
   });
 
   totalAttachments = computed(() => {
-    return this.issueAttachments().length + this.localAttachments().length;
+    return this.localAttachments().length;
   });
 
   showScheduleIcon = computed(() => {
@@ -426,57 +324,6 @@ export class TaskDetailPanelComponent implements OnInit, AfterViewInit, OnDestro
 
   // EFFECTS
   // -------
-  private _jiraImageHeaders = IS_ELECTRON
-    ? this._task$
-        .pipe(
-          map((task) => ({
-            issueType: task.issueType,
-            issueProviderId: task.issueProviderId,
-          })),
-          distinctUntilChanged(
-            (prev, curr) =>
-              prev.issueType === curr.issueType &&
-              prev.issueProviderId === curr.issueProviderId,
-          ),
-          map(({ issueType, issueProviderId }) =>
-            issueType === JIRA_TYPE && issueProviderId ? issueProviderId : null,
-          ),
-          distinctUntilChanged(),
-          switchMap((issueProviderId) =>
-            issueProviderId
-              ? this._store
-                  .select(
-                    selectIssueProviderById<IssueProviderJira>(issueProviderId, 'JIRA'),
-                  )
-                  .pipe(
-                    // Orphan issueProviderId — see #7135.
-                    catchError(() => {
-                      IssueLog.warn('Jira header setup skipped');
-                      return of(null);
-                    }),
-                  )
-              : of(null),
-          ),
-          takeUntilDestroyed(this._destroyRef),
-        )
-        .subscribe((jiraCfg) => {
-          if (jiraCfg?.isEnabled) {
-            void this._jiraElectronBridge
-              .setupImgHeaders({
-                host: jiraCfg.host,
-                userName: jiraCfg.userName,
-                password: jiraCfg.password,
-                usePAT: jiraCfg.usePAT === true,
-              })
-              .catch(() => IssueLog.err('Jira image authentication setup failed'));
-          } else {
-            void this._jiraElectronBridge
-              .clearImgHeaders()
-              .catch(() => IssueLog.err('Jira image authentication cleanup failed'));
-          }
-        })
-    : null;
-
   private _focusOnTaskIdChange = this._task$
     .pipe(
       map((task) => task.id),
@@ -603,11 +450,6 @@ export class TaskDetailPanelComponent implements OnInit, AfterViewInit, OnDestro
   }
 
   ngOnDestroy(): void {
-    if (IS_ELECTRON) {
-      void this._jiraElectronBridge
-        .clearImgHeaders()
-        .catch(() => IssueLog.err('Jira image authentication cleanup failed'));
-    }
     if (window.history.state?.[HISTORY_STATE.TASK_DETAIL_PANEL]) {
       window.history.back();
     }

@@ -11,7 +11,7 @@ import { UNLINKED_ISSUE_FIELDS } from '../tasks/task-issue-fields';
 import { RoundTimeOption } from '../project/project.model';
 import { Update } from '@ngrx/entity';
 import { ArchiveModel } from './archive.model';
-import { initialTimeTrackingState } from '../time-tracking/store/time-tracking.reducer';
+import { initialTimeTrackingState } from '../../op-log/model/legacy-compat-models';
 import { RootState } from '../../root-store/root-state';
 import { PROJECT_FEATURE_NAME } from '../project/store/project.reducer';
 import { TAG_FEATURE_NAME, tagAdapter } from '../tag/store/tag.reducer';

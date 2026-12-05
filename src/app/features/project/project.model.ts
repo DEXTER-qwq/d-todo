@@ -1,11 +1,12 @@
-import { IssueIntegrationCfgs, IssueProviderKey } from '../issue/issue.model';
+import {
+  IssueIntegrationCfgs,
+  IssueProviderKey,
+} from '../../op-log/model/legacy-compat-models';
 import {
   WorkContextAdvancedCfgKey,
   WorkContextCommon,
 } from '../work-context/work-context.model';
 import { EntityState } from '@ngrx/entity';
-// Import the unified Project type from plugin-api
-import { Project as PluginProject } from '@super-productivity/plugin-api';
 
 // Lives in util/ so pure rounding helpers (round-time, round-duration) can
 // consume it without importing from features/ (layer boundary). Re-exported
@@ -28,13 +29,11 @@ export interface ProjectBasicCfg {
   noteIds: string[];
 }
 
-// Omit conflicting properties from PluginProject when extending
-export interface ProjectCopy
-  extends
-    Omit<PluginProject, 'advancedCfg' | 'theme'>,
-    ProjectBasicCfg,
-    WorkContextCommon {
-  // Additional app-specific fields
+export interface ProjectCopy extends ProjectBasicCfg, WorkContextCommon {
+  id: string;
+  created?: number;
+  updated?: number;
+  icon?: string | null;
   issueIntegrationCfgs?: IssueIntegrationCfgs;
 }
 

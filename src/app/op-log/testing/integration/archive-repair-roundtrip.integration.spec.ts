@@ -6,7 +6,6 @@ import { ArchiveDbAdapter } from '../../../core/persistence/archive-db-adapter.s
 import { ArchiveOperationHandler } from '../../apply/archive-operation-handler.service';
 import { ArchiveService } from '../../../features/archive/archive.service';
 import { TaskArchiveService } from '../../../features/archive/task-archive.service';
-import { TimeTrackingService } from '../../../features/time-tracking/time-tracking.service';
 import { loadAllData } from '../../../root-store/meta/load-all-data.action';
 import { OpType } from '../../core/operation.types';
 import { PersistentAction } from '../../core/persistent-action.interface';
@@ -75,7 +74,6 @@ describe('Archive REPAIR round-trip integration', () => {
         // path, stubbed so construction does not pull their real dependency trees.
         { provide: ArchiveService, useValue: {} },
         { provide: TaskArchiveService, useValue: {} },
-        { provide: TimeTrackingService, useValue: {} },
       ],
     });
 

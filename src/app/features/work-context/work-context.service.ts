@@ -69,8 +69,6 @@ import {
   selectTrackableTasksForActiveContext,
 } from './store/work-context.selectors';
 import { GlobalTrackingIntervalService } from '../../core/global-tracking-interval/global-tracking-interval.service';
-import { Note } from '../note/note.model';
-import { selectNotesById } from '../note/store/note.reducer';
 import { TranslateService } from '@ngx-translate/core';
 import { T } from '../../t.const';
 import { fastArrayCompare } from '../../util/fast-array-compare';
@@ -79,8 +77,6 @@ import { isShallowEqual } from '../../util/is-shallow-equal';
 import { distinctUntilChangedObject } from '../../util/distinct-until-changed-object';
 import { DateService } from 'src/app/core/date/date.service';
 import { getTimeSpentForDay } from './get-time-spent-for-day.util';
-import { TimeTrackingService } from '../time-tracking/time-tracking.service';
-import { updateWorkContextData } from '../time-tracking/store/time-tracking.actions';
 import { TaskArchiveService } from '../archive/task-archive.service';
 import { INBOX_PROJECT } from '../project/project.const';
 import { selectProjectById } from '../project/store/project.selectors';
@@ -141,7 +137,6 @@ export class WorkContextService {
   private _dateService = inject(DateService);
   private _router = inject(Router);
   private _translateService = inject(TranslateService);
-  private _timeTrackingService = inject(TimeTrackingService);
   private _taskArchiveService = inject(TaskArchiveService);
   private _pendingNavigationUrl: string | null = null;
   private readonly _navigationMeasureName = 'work-view-route';
@@ -212,11 +207,6 @@ export class WorkContextService {
   activeWorkContext$: Observable<WorkContext> = this._afterDataLoadedOnce$.pipe(
     switchMap(() => this._store$.select(selectActiveWorkContext)),
     distinctUntilChanged(isSameActiveWorkContext),
-    shareReplay(1),
-  );
-
-  activeWorkContextTTData$ = this.activeWorkContext$.pipe(
-    switchMap((ac) => this._timeTrackingService.getWorkStartEndForWorkContext$(ac)),
     shareReplay(1),
   );
 
@@ -312,15 +302,6 @@ export class WorkContextService {
     delayWhen((val) => (val ? of(undefined) : interval(25))),
   );
 
-  // NOTES LEVEL
-  // -----------
-  notes$: Observable<Note[]> = this.activeWorkContext$.pipe(
-    map((ac) => ac.noteIds),
-    distinctUntilChanged(fastArrayCompare),
-    switchMap((taskIds) => this._getNotesByIds$(taskIds)),
-    shareReplay(1),
-  );
-
   // TASK LEVEL
   // ----------
   mainListTaskIds$: Observable<string[]> = this.activeWorkContext$.pipe(
@@ -406,13 +387,6 @@ export class WorkContextService {
   workingToday$: Observable<any> = this._globalTrackingIntervalService.todayDateStr$.pipe(
     switchMap((worklogStrDate) => this.getTimeWorkedForDay$(worklogStrDate)),
   );
-
-  breakTimeToday$: Observable<number> =
-    this._globalTrackingIntervalService.todayDateStr$.pipe(
-      switchMap((day) => this.getBreakTime$(day)),
-      map((breakTime) => breakTime ?? 0),
-      distinctUntilChanged(),
-    );
 
   workingTodayArchived$: Observable<number> =
     this._globalTrackingIntervalService.todayDateStr$.pipe(
@@ -697,31 +671,6 @@ export class WorkContextService {
     );
   }
 
-  // TODO merge this stuff
-  getWorkStart$(
-    day: string = this._dateService.todayStr(),
-  ): Observable<number | undefined> {
-    return this.activeWorkContextTTData$.pipe(map((byDateMap) => byDateMap[day]?.s));
-  }
-
-  getWorkEnd$(
-    day: string = this._dateService.todayStr(),
-  ): Observable<number | undefined> {
-    return this.activeWorkContextTTData$.pipe(map((byDateMap) => byDateMap[day]?.e));
-  }
-
-  getBreakTime$(
-    day: string = this._dateService.todayStr(),
-  ): Observable<number | undefined> {
-    return this.activeWorkContextTTData$.pipe(map((byDateMap) => byDateMap[day]?.bt));
-  }
-
-  getBreakNr$(
-    day: string = this._dateService.todayStr(),
-  ): Observable<number | undefined> {
-    return this.activeWorkContextTTData$.pipe(map((byDateMap) => byDateMap[day]?.b));
-  }
-
   async load(): Promise<void> {
     // NOTE: currently route has prevalence over everything else and as there is not state apart from
     // activeContextId, and activeContextType, we don't need to load it
@@ -733,85 +682,6 @@ export class WorkContextService {
     this._updateAdvancedCfgForCurrentContext('worklogExportSettings', {
       ...data,
     });
-  }
-
-  updateWorkStartForActiveContext(date: string, newVal: number): void {
-    if (!this.activeWorkContextId || !this.activeWorkContextType) {
-      throw new Error('Invalid active work context');
-    }
-    this._store$.dispatch(
-      updateWorkContextData({
-        ctx: { id: this.activeWorkContextId, type: this.activeWorkContextType },
-        date,
-        updates: { s: newVal },
-      }),
-    );
-  }
-
-  updateWorkEndForActiveContext(date: string, newVal: number): void {
-    if (!this.activeWorkContextId || !this.activeWorkContextType) {
-      throw new Error('Invalid active work context');
-    }
-    this._store$.dispatch(
-      updateWorkContextData({
-        ctx: { id: this.activeWorkContextId, type: this.activeWorkContextType },
-        date,
-        updates: { e: newVal },
-      }),
-    );
-  }
-
-  async addToBreakTimeForActiveContext(
-    date: string = this._dateService.todayStr(),
-    valToAdd: number,
-  ): Promise<void> {
-    if (!this.activeWorkContextId || !this.activeWorkContextType) {
-      throw new Error('Invalid active work context');
-    }
-    const currentBreakTime = (await this.getBreakTime$().pipe(first()).toPromise()) || 0;
-    const currentBreakNr = (await this.getBreakNr$().pipe(first()).toPromise()) || 0;
-
-    this._store$.dispatch(
-      updateWorkContextData({
-        ctx: { id: this.activeWorkContextId, type: this.activeWorkContextType },
-        date,
-        updates: { b: currentBreakNr + 1, bt: currentBreakTime + valToAdd },
-      }),
-    );
-  }
-
-  async updateBreakNrForActiveContext(
-    date: string = this._dateService.todayStr(),
-    nrBreaks: number,
-  ): Promise<void> {
-    if (!this.activeWorkContextId || !this.activeWorkContextType) {
-      throw new Error('Invalid active work context');
-    }
-
-    this._store$.dispatch(
-      updateWorkContextData({
-        ctx: { id: this.activeWorkContextId, type: this.activeWorkContextType },
-        date,
-        updates: { b: nrBreaks },
-      }),
-    );
-  }
-
-  async updateBreakTimeForActiveContext(
-    date: string = this._dateService.todayStr(),
-    breakTime: number,
-  ): Promise<void> {
-    if (!this.activeWorkContextId || !this.activeWorkContextType) {
-      throw new Error('Invalid active work context');
-    }
-
-    this._store$.dispatch(
-      updateWorkContextData({
-        ctx: { id: this.activeWorkContextId, type: this.activeWorkContextType },
-        date,
-        updates: { bt: breakTime },
-      }),
-    );
   }
 
   private _updateAdvancedCfgForCurrentContext(
@@ -884,15 +754,6 @@ export class WorkContextService {
         !!task &&
         (isTracked(task) || !isInLaterTodayWindow(task.dueWithTime, now, endOfTodayTime)),
     );
-  }
-
-  // we don't want a circular dependency that's why we do it here...
-  private _getNotesByIds$(ids: string[]): Observable<Note[]> {
-    if (!Array.isArray(ids)) {
-      Log.log({ ids });
-      throw new Error('Invalid param provided for getByIds$ :(');
-    }
-    return this._store$.select(selectNotesById, { ids });
   }
 
   // NOTE: NEVER call this from some place other than the route change stuff

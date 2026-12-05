@@ -24,7 +24,6 @@ import {
   SYNC_DEFAULT_AUDIT_TIME,
   SYNC_MIN_INTERVAL,
 } from './sync.const';
-import { IdleService } from '../../features/idle/idle.service';
 import { IS_ELECTRON } from '../../app.constants';
 import { GlobalConfigState } from '../../features/config/global-config.model';
 import { IS_ANDROID_WEB_VIEW_TOKEN } from '../../util/is-android-web-view';
@@ -32,8 +31,6 @@ import {
   androidInterface,
   AndroidInterface,
 } from '../../features/android/android-interface';
-import { iosInterface } from '../../features/ios/ios-interface';
-import { IS_IOS_NATIVE } from '../../util/is-native-platform';
 import { ipcResume$, ipcSuspend$ } from '../../core/ipc-events';
 import { IS_TOUCH_PRIMARY } from '../../util/is-mouse-primary';
 import { DataInitStateService } from '../../core/data-init/data-init-state.service';
@@ -57,7 +54,6 @@ export const SYNC_TRIGGER_ANDROID_EVENTS = new InjectionToken<
 export class SyncTriggerService {
   private readonly _globalConfigService = inject(GlobalConfigService);
   private readonly _dataInitStateService = inject(DataInitStateService);
-  private readonly _idleService = inject(IdleService);
   private readonly _syncWrapperService = inject(SyncWrapperService);
   private readonly _hydrationState = inject(HydrationStateService);
   private readonly _isAndroidWebView = inject(IS_ANDROID_WEB_VIEW_TOKEN);
@@ -99,50 +95,18 @@ export class SyncTriggerService {
 
   // IMMEDIATE TRIGGERS
   // ----------------------
-  private _mouseMoveAfterIdleOrUserInteractionFallbackTrigger$: Observable<
-    string | never
-  > = this._globalConfigService.idle$.pipe(
-    switchMap((idleCfg) =>
-      idleCfg.isEnableIdleTimeTracking
-        ? // idle should be a good indicator for remote data changes
-          this._idleService.isIdle$.pipe(
-            distinctUntilChanged(),
-            switchMap((isIdle) =>
-              isIdle
-                ? fromEvent(window, 'mousemove').pipe(
-                    // we throttle this to prevent lots of updates, but
-                    // but also cover the case when the user doesn't interact with the idle dialog
-                    throttleTime(60 * 1000),
-                    mapTo('I_MOUSE_MOVE_AFTER_IDLE_THROTTLED'),
-                  )
-                : EMPTY,
-            ),
-          )
-        : // FALLBACK we check if there was any kind of user interaction
-          // (otherwise sync might never be checked if there are no local data changes)
-          // NOTE: visibilitychange is handled separately by _visibilityHiddenTrigger$ —
-          // not throttled, so backgrounding always attempts a sync.
-          IS_TOUCH_PRIMARY
-          ? fromEvent(window, 'touchstart').pipe(
-              mapTo('I_TOUCH_ACTIVITY'),
-              throttleTime(USER_ACTIVITY_SYNC_THROTTLE_TIME),
-            )
-          : fromEvent(window, 'focus').pipe(
-              mapTo('I_FOCUS_THROTTLED'),
-              throttleTime(USER_ACTIVITY_SYNC_THROTTLE_TIME),
-            ),
-    ),
-  );
-
-  private _onIdleTrigger$: Observable<string | never> = this._idleService.isIdle$.pipe(
-    distinctUntilChanged(),
-    switchMap((isIdle) =>
-      isIdle
-        ? // NOTE: wait for a second for all possible data changes and disabling timers to take place
-          timer(1000).pipe(mapTo('I_ON_IDLE'))
-        : EMPTY,
-    ),
-  );
+  // User interaction fallback so sync checks periodically even without local data changes.
+  // NOTE: visibilitychange is handled separately by _visibilityHiddenTrigger$ —
+  // not throttled, so backgrounding always attempts a sync.
+  private _userInteractionFallbackTrigger$: Observable<string> = IS_TOUCH_PRIMARY
+    ? fromEvent(window, 'touchstart').pipe(
+        mapTo('I_TOUCH_ACTIVITY'),
+        throttleTime(USER_ACTIVITY_SYNC_THROTTLE_TIME),
+      )
+    : fromEvent(window, 'focus').pipe(
+        mapTo('I_FOCUS_THROTTLED'),
+        throttleTime(USER_ACTIVITY_SYNC_THROTTLE_TIME),
+      );
 
   private _onElectronResumeTrigger$: Observable<string | never> = IS_ELECTRON
     ? ipcResume$.pipe(
@@ -168,21 +132,11 @@ export class SyncTriggerService {
   // Fires when the page becomes hidden (tab switch, app backgrounding, close).
   // Not throttled — a "last chance before close" trigger should always attempt a sync.
   // Electron uses execBeforeCloseService (IPC-level blocking close) instead.
-  // iOS pushes inside its BackgroundTask budget (BackgroundExitSyncService via
-  // main.ts) instead: a request here is deferred and never runs once suspended.
-  private _visibilityHiddenTrigger$: Observable<string | never> =
-    !IS_ELECTRON && !IS_IOS_NATIVE
-      ? fromEvent(document, 'visibilitychange').pipe(
-          filter(() => document.visibilityState === 'hidden'),
-          mapTo('I_VISIBILITY_HIDDEN'),
-        )
-      : EMPTY;
-
-  // iOS had no resume trigger: ops other devices pushed while the app was
-  // suspended only arrived after the 15 min user-activity throttle. Not
-  // onResume$ (didBecomeActive): that also fires after Control Center.
-  private _iosResumeTrigger$: Observable<string | never> = IS_IOS_NATIVE
-    ? iosInterface.onWillEnterForeground$.pipe(throttleTime(10000), mapTo('I_RESUME_APP'))
+  private _visibilityHiddenTrigger$: Observable<string | never> = !IS_ELECTRON
+    ? fromEvent(document, 'visibilitychange').pipe(
+        filter(() => document.visibilityState === 'hidden'),
+        mapTo('I_VISIBILITY_HIDDEN'),
+      )
     : EMPTY;
 
   // OTHER INITIAL SYNC STUFF
@@ -288,13 +242,11 @@ export class SyncTriggerService {
         )
       : // EVERYTHING ELSE
         merge(
-          this._mouseMoveAfterIdleOrUserInteractionFallbackTrigger$,
+          this._userInteractionFallbackTrigger$,
           this._beforeGoingToSleepTriggers$,
           this._isOnlineTrigger$,
-          this._onIdleTrigger$,
           this._onElectronResumeTrigger$,
           this._visibilityHiddenTrigger$,
-          this._iosResumeTrigger$,
           // Periodic interval timer: fires every syncInterval ms to detect external file
           // changes (e.g. Syncthing on Linux) even without user activity.
           // Only for file-based providers — SuperSync uses WebSocket push and doesn't need polling.

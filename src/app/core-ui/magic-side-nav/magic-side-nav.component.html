@@ -109,19 +109,6 @@
                 ></nav-list-tree>
               </li>
             }
-            @case ('viewGroup') {
-              <li
-                class="nav-item has-children"
-                role="listitem"
-              >
-                <nav-view-group
-                  [item]="item"
-                  [showLabels]="showText()"
-                  [isExpanded]="isGroupExpanded(item)"
-                  (itemClick)="onItemClick($event)"
-                ></nav-view-group>
-              </li>
-            }
             @case ('menu') {
               <nav-mat-menu
                 [item]="item"
@@ -182,17 +169,6 @@
                     ></nav-item>
                   }
                   @case ('action') {
-                    <nav-item
-                      [container]="'action'"
-                      [icon]="item.icon"
-                      [svgIcon]="item.svgIcon"
-                      [label]="item.label"
-                      [showLabels]="showText()"
-                      [tourClass]="item.tourClass"
-                      (clicked)="onItemClick(item)"
-                    ></nav-item>
-                  }
-                  @case ('plugin') {
                     <nav-item
                       [container]="'action'"
                       [icon]="item.icon"

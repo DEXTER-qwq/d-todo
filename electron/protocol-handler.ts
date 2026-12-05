@@ -75,13 +75,6 @@ export const processProtocolUrl = (url: string, mainWin: BrowserWindow | null): 
     log('Protocol path part count:', pathParts.length);
 
     switch (action) {
-      case 'oauth-callback':
-        log('Received OAuth callback URL via app protocol');
-        if (mainWin && mainWin.webContents) {
-          mainWin.webContents.send(IPC.OAUTH_CALLBACK, { url });
-          showOrFocus(mainWin);
-        }
-        break;
       case 'create-task': {
         // Title may come from the path segment (legacy/existing form,
         // `create-task/<title>`) or a `title` query param — either works.
@@ -131,29 +124,11 @@ export const processProtocolUrl = (url: string, mainWin: BrowserWindow | null): 
         }
         break;
       }
-      case 'task-toggle-start':
-        // Send IPC message to toggle task start
-        if (mainWin && mainWin.webContents) {
-          mainWin.webContents.send(IPC.TASK_TOGGLE_START);
-        }
-        break;
-      case 'plainspace-connect':
-        // Bounce-back from the plainspace.org connect flow ("Open Super
-        // Productivity"): just surface the window. The user pastes the token
-        // they copied there; no payload to forward.
-        if (mainWin && mainWin.webContents) {
-          showOrFocus(mainWin);
-        }
-        break;
-      // The following three mirror the `globalShowHide` / `globalAddNote` / `globalAddTask`
+      // The following two mirror the `globalShowHide` / `globalAddTask`
       // global shortcuts. On Wayland the compositor owns global hotkeys, so users bind keys
       // to `xdg-open superproductivity://<action>` instead (#7114).
       case 'toggle-visibility':
         toggleWindowVisibility(mainWin);
-        break;
-      case 'add-note':
-        showOrFocus(mainWin);
-        mainWin.webContents.send(IPC.ADD_NOTE);
         break;
       case 'add-task':
         showOrFocus(mainWin);

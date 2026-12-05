@@ -14,46 +14,6 @@
         "default": "./dist/dropbox.js"
       }
     },
-    "./webdav": {
-      "import": {
-        "types": "./dist/webdav.d.mts",
-        "default": "./dist/webdav.mjs"
-      },
-      "require": {
-        "types": "./dist/webdav.d.ts",
-        "default": "./dist/webdav.js"
-      }
-    },
-    "./local-file": {
-      "import": {
-        "types": "./dist/local-file.d.mts",
-        "default": "./dist/local-file.mjs"
-      },
-      "require": {
-        "types": "./dist/local-file.d.ts",
-        "default": "./dist/local-file.js"
-      }
-    },
-    "./super-sync": {
-      "import": {
-        "types": "./dist/super-sync.d.mts",
-        "default": "./dist/super-sync.mjs"
-      },
-      "require": {
-        "types": "./dist/super-sync.d.ts",
-        "default": "./dist/super-sync.js"
-      }
-    },
-    "./onedrive": {
-      "import": {
-        "types": "./dist/onedrive.d.mts",
-        "default": "./dist/onedrive.mjs"
-      },
-      "require": {
-        "types": "./dist/onedrive.d.ts",
-        "default": "./dist/onedrive.js"
-      }
-    },
     "./http": {
       "import": {
         "types": "./dist/http.d.mts",
@@ -123,16 +83,6 @@
         "types": "./dist/provider-types.d.ts",
         "default": "./dist/provider-types.js"
       }
-    },
-    "./log": {
-      "import": {
-        "types": "./dist/log.d.mts",
-        "default": "./dist/log.mjs"
-      },
-      "require": {
-        "types": "./dist/log.d.ts",
-        "default": "./dist/log.js"
-      }
     }
   },
   "dependencies": {
@@ -150,7 +100,6 @@
   },
   "devDependencies": {
     "@sp/sync-core": "*",
-    "@xmldom/xmldom": "^0.9.12",
     "tsup": "^8.0.0",
     "typescript": "^5.0.0 || ^6.0.0",
     "vitest": "^5.0.3"

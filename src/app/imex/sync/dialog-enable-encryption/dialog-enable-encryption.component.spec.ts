@@ -8,7 +8,6 @@ import {
   EnableEncryptionDialogData,
   EnableEncryptionResult,
 } from './dialog-enable-encryption.component';
-import { SuperSyncEncryptionToggleService } from '../supersync-encryption-toggle.service';
 import { FileBasedEncryptionService } from '../file-based-encryption.service';
 import { SnackService } from '../../../core/snack/snack.service';
 import { SyncProviderManager } from '../../../op-log/sync-providers/provider-manager.service';
@@ -22,7 +21,6 @@ describe('DialogEnableEncryptionComponent', () => {
   let mockDialogRef: jasmine.SpyObj<
     MatDialogRef<DialogEnableEncryptionComponent, EnableEncryptionResult>
   >;
-  let mockEncryptionToggleService: jasmine.SpyObj<SuperSyncEncryptionToggleService>;
   let mockFileBasedEncryptionService: jasmine.SpyObj<FileBasedEncryptionService>;
   let mockSnackService: jasmine.SpyObj<SnackService>;
   let mockProviderManager: jasmine.SpyObj<SyncProviderManager>;
@@ -41,10 +39,6 @@ describe('DialogEnableEncryptionComponent', () => {
 
   beforeEach(async () => {
     mockDialogRef = jasmine.createSpyObj('MatDialogRef', ['close']);
-    mockEncryptionToggleService = jasmine.createSpyObj(
-      'SuperSyncEncryptionToggleService',
-      ['enableEncryption'],
-    );
     mockFileBasedEncryptionService = jasmine.createSpyObj('FileBasedEncryptionService', [
       'enableEncryption',
     ]);
@@ -53,7 +47,7 @@ describe('DialogEnableEncryptionComponent', () => {
       'getActiveProvider',
     ]);
     mockProviderManager.getActiveProvider.and.returnValue({
-      id: SyncProviderId.SuperSync,
+      id: SyncProviderId.Dropbox,
     } as any);
     mockSyncWrapperService = jasmine.createSpyObj('SyncWrapperService', [
       'runWithSyncBlocked',
@@ -74,10 +68,6 @@ describe('DialogEnableEncryptionComponent', () => {
       providers: [
         { provide: MatDialogRef, useValue: mockDialogRef },
         {
-          provide: SuperSyncEncryptionToggleService,
-          useValue: mockEncryptionToggleService,
-        },
-        {
           provide: FileBasedEncryptionService,
           useValue: mockFileBasedEncryptionService,
         },
@@ -92,7 +82,7 @@ describe('DialogEnableEncryptionComponent', () => {
 
   describe('password validation', () => {
     beforeEach(() => {
-      createComponent({ initialSetup: true, providerType: 'supersync' });
+      createComponent({ initialSetup: true, providerType: 'file-based' });
     });
 
     it('should be invalid when password is empty', () => {
@@ -101,99 +91,25 @@ describe('DialogEnableEncryptionComponent', () => {
       expect(component.isPasswordValid).toBe(false);
     });
 
-    it('should be invalid when password is less than 8 characters', () => {
-      component.password = '1234567';
-      component.confirmPassword = '1234567';
-      expect(component.isPasswordValid).toBe(false);
-    });
-
-    it('should show passwordError for short password', () => {
-      component.password = 'short';
-      component.confirmPassword = '';
-      expect(component.passwordError).toBeTruthy();
-    });
-
-    it('should be invalid when passwords do not match', () => {
-      component.password = 'password123';
-      component.confirmPassword = 'password456';
-      expect(component.isPasswordValid).toBe(false);
-    });
-
-    it('should show passwordError for mismatching passwords', () => {
-      component.password = 'password123';
-      component.confirmPassword = 'password456';
-      expect(component.passwordError).toBeTruthy();
-    });
-
-    it('should be valid when password is 8+ characters and passwords match', () => {
+    it('should be valid when password is 8+ characters and matches confirmation', () => {
       component.password = 'password123';
       component.confirmPassword = 'password123';
       expect(component.isPasswordValid).toBe(true);
     });
-
-    it('should return no passwordError when valid', () => {
-      component.password = 'password123';
-      component.confirmPassword = 'password123';
-      expect(component.passwordError).toBeNull();
-    });
-
-    it('should be valid with exactly 8 characters', () => {
-      component.password = '12345678';
-      component.confirmPassword = '12345678';
-      expect(component.isPasswordValid).toBe(true);
-    });
   });
 
-  describe('preconditions (initialSetup=true)', () => {
-    it('should skip precondition check when initialSetup is true', () => {
-      createComponent({ initialSetup: true, providerType: 'supersync' });
-
-      expect(component.canProceed()).toBe(true);
-      expect(component.errorReason()).toBeNull();
-    });
-  });
-
-  describe('preconditions (initialSetup=false, supersync)', () => {
+  describe('preconditions (initialSetup=false)', () => {
     it('should set canProceed=false when no active provider', () => {
       mockProviderManager.getActiveProvider.and.returnValue(null);
-      createComponent({ initialSetup: false, providerType: 'supersync' });
+      createComponent({ initialSetup: false, providerType: 'file-based' });
 
       expect(component.canProceed()).toBe(false);
       expect(component.errorReason()).toBeTruthy();
     });
 
-    it('should set canProceed=false when provider is not SuperSync', () => {
+    it('should set canProceed=true when provider is Dropbox', () => {
       mockProviderManager.getActiveProvider.and.returnValue({
-        id: SyncProviderId.WebDAV,
-      } as any);
-      createComponent({ initialSetup: false, providerType: 'supersync' });
-
-      expect(component.canProceed()).toBe(false);
-    });
-
-    it('should set canProceed=true when provider is SuperSync', () => {
-      mockProviderManager.getActiveProvider.and.returnValue({
-        id: SyncProviderId.SuperSync,
-      } as any);
-      createComponent({ initialSetup: false, providerType: 'supersync' });
-
-      expect(component.canProceed()).toBe(true);
-    });
-  });
-
-  describe('preconditions (initialSetup=false, file-based)', () => {
-    it('should set canProceed=false when provider is not file-based', () => {
-      mockProviderManager.getActiveProvider.and.returnValue({
-        id: SyncProviderId.SuperSync,
-      } as any);
-      createComponent({ initialSetup: false, providerType: 'file-based' });
-
-      expect(component.canProceed()).toBe(false);
-    });
-
-    it('should set canProceed=true when provider is WebDAV', () => {
-      mockProviderManager.getActiveProvider.and.returnValue({
-        id: SyncProviderId.WebDAV,
+        id: SyncProviderId.Dropbox,
       } as any);
       createComponent({ initialSetup: false, providerType: 'file-based' });
 
@@ -201,70 +117,22 @@ describe('DialogEnableEncryptionComponent', () => {
     });
   });
 
-  describe('confirm()', () => {
+  describe('confirm() with file-based provider', () => {
     beforeEach(() => {
-      createComponent({ initialSetup: true, providerType: 'supersync' });
+      createComponent({ initialSetup: true, providerType: 'file-based' });
     });
 
-    it('should return early when loading', async () => {
+    it('should call file-based encryption wrapped in runWithSyncBlocked', async () => {
       component.password = 'password123';
       component.confirmPassword = 'password123';
-      component.isLoading.set(true);
-
-      await component.confirm();
-
-      expect(mockEncryptionToggleService.enableEncryption).not.toHaveBeenCalled();
-    });
-
-    it('should return early when canProceed is false', async () => {
-      component.password = 'password123';
-      component.confirmPassword = 'password123';
-      component.canProceed.set(false);
-
-      await component.confirm();
-
-      expect(mockEncryptionToggleService.enableEncryption).not.toHaveBeenCalled();
-    });
-
-    it('should return early when password is invalid', async () => {
-      component.password = 'short';
-      component.confirmPassword = 'short';
-
-      await component.confirm();
-
-      expect(mockEncryptionToggleService.enableEncryption).not.toHaveBeenCalled();
-    });
-
-    it('should call SuperSync encryption for supersync providerType', async () => {
-      component.password = 'password123';
-      component.confirmPassword = 'password123';
-      mockEncryptionToggleService.enableEncryption.and.resolveTo();
-
-      await component.confirm();
-
-      expect(mockEncryptionToggleService.enableEncryption).toHaveBeenCalledWith(
-        'password123',
-      );
-      expect(mockFileBasedEncryptionService.enableEncryption).not.toHaveBeenCalled();
-    });
-
-    it('should wrap operation in runWithSyncBlocked', async () => {
-      component.password = 'password123';
-      component.confirmPassword = 'password123';
-      mockEncryptionToggleService.enableEncryption.and.resolveTo();
+      mockFileBasedEncryptionService.enableEncryption.and.resolveTo();
 
       await component.confirm();
 
       expect(mockSyncWrapperService.runWithSyncBlocked).toHaveBeenCalled();
-    });
-
-    it('should show success snack and close with success on success', async () => {
-      component.password = 'password123';
-      component.confirmPassword = 'password123';
-      mockEncryptionToggleService.enableEncryption.and.resolveTo();
-
-      await component.confirm();
-
+      expect(mockFileBasedEncryptionService.enableEncryption).toHaveBeenCalledWith(
+        'password123',
+      );
       expect(mockSnackService.open).toHaveBeenCalledWith(
         jasmine.objectContaining({ type: 'SUCCESS' }),
       );
@@ -274,7 +142,7 @@ describe('DialogEnableEncryptionComponent', () => {
     it('should show error snack and stay open on failure', async () => {
       component.password = 'password123';
       component.confirmPassword = 'password123';
-      mockEncryptionToggleService.enableEncryption.and.rejectWith(
+      mockFileBasedEncryptionService.enableEncryption.and.rejectWith(
         new Error('Network error'),
       );
 
@@ -289,80 +157,10 @@ describe('DialogEnableEncryptionComponent', () => {
       expect(component.isLoading()).toBe(false);
       expect(mockDialogRef.close).not.toHaveBeenCalled();
     });
-
-    it('should handle non-Error exceptions', async () => {
-      component.password = 'password123';
-      component.confirmPassword = 'password123';
-      mockEncryptionToggleService.enableEncryption.and.rejectWith('String error');
-
-      await component.confirm();
-
-      expect(mockSnackService.open).toHaveBeenCalledWith(
-        jasmine.objectContaining({
-          type: 'ERROR',
-          translateParams: { message: 'Unknown error' },
-        }),
-      );
-    });
   });
 
-  describe('confirm() with file-based provider', () => {
-    beforeEach(() => {
-      mockProviderManager.getActiveProvider.and.returnValue({
-        id: SyncProviderId.WebDAV,
-      } as any);
-      createComponent({ initialSetup: true, providerType: 'file-based' });
-    });
-
-    it('should call file-based encryption for file-based providerType', async () => {
-      component.password = 'password123';
-      component.confirmPassword = 'password123';
-      mockFileBasedEncryptionService.enableEncryption.and.resolveTo();
-
-      await component.confirm();
-
-      expect(mockFileBasedEncryptionService.enableEncryption).toHaveBeenCalledWith(
-        'password123',
-      );
-      expect(mockEncryptionToggleService.enableEncryption).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('disableSuperSync()', () => {
-    beforeEach(() => {
-      createComponent({ initialSetup: true, providerType: 'supersync' });
-    });
-
-    it('should update config to disable sync and close with success: false', () => {
-      component.disableSuperSync();
-
-      expect(mockGlobalConfigService.updateSection).toHaveBeenCalledWith('sync', {
-        isEnabled: false,
-      });
-      expect(mockDialogRef.close).toHaveBeenCalledWith({ success: false });
-    });
-  });
-
-  describe('cancel()', () => {
-    beforeEach(() => {
-      createComponent({ initialSetup: true, providerType: 'supersync' });
-    });
-
-    it('should close dialog with success: false', () => {
-      component.cancel();
-
-      expect(mockDialogRef.close).toHaveBeenCalledWith({ success: false });
-    });
-  });
-
-  // Collect-only mode (first-time file-based setup): confirm() returns the
-  // password to the caller and performs NO side effect — no upload, no config
-  // write. The caller persists it as part of the sync config.
   describe('collectPasswordOnly mode', () => {
     beforeEach(() => {
-      mockProviderManager.getActiveProvider.and.returnValue({
-        id: SyncProviderId.WebDAV,
-      } as any);
       createComponent({
         initialSetup: true,
         providerType: 'file-based',
@@ -381,7 +179,6 @@ describe('DialogEnableEncryptionComponent', () => {
         password: 'password123',
       });
       expect(mockFileBasedEncryptionService.enableEncryption).not.toHaveBeenCalled();
-      expect(mockEncryptionToggleService.enableEncryption).not.toHaveBeenCalled();
     });
 
     it('does nothing when the password is invalid', async () => {
@@ -394,40 +191,23 @@ describe('DialogEnableEncryptionComponent', () => {
     });
   });
 
-  // The initialSetup modal is disableClose. For file-based providers E2EE is
-  // optional, so the secondary action must be a Skip (cancel) — NOT the
-  // SuperSync-only "disable sync" — otherwise the user would be trapped.
   describe('initialSetup secondary action', () => {
     const secondaryButton = (): HTMLButtonElement =>
       fixture.debugElement.queryAll(By.css('mat-dialog-actions button'))[0]
         .nativeElement as HTMLButtonElement;
 
-    it('file-based: secondary action skips via cancel(), never disableSuperSync()', () => {
-      mockProviderManager.getActiveProvider.and.returnValue({
-        id: SyncProviderId.WebDAV,
-      } as any);
+    it('file-based: secondary action skips via cancel()', () => {
       createComponent({
         initialSetup: true,
         providerType: 'file-based',
         collectPasswordOnly: true,
       });
       spyOn(component, 'cancel').and.callThrough();
-      spyOn(component, 'disableSuperSync');
 
       secondaryButton().click();
 
       expect(component.cancel).toHaveBeenCalledTimes(1);
-      expect(component.disableSuperSync).not.toHaveBeenCalled();
       expect(mockDialogRef.close).toHaveBeenCalledWith({ success: false });
-    });
-
-    it('supersync: secondary action is disableSuperSync()', () => {
-      createComponent({ initialSetup: true, providerType: 'supersync' });
-      spyOn(component, 'disableSuperSync').and.callThrough();
-
-      secondaryButton().click();
-
-      expect(component.disableSuperSync).toHaveBeenCalledTimes(1);
     });
   });
 });

@@ -6,13 +6,7 @@ import { select, Store } from '@ngrx/store';
 import { nanoid } from 'nanoid';
 import { ofType } from '@ngrx/effects';
 import { map, shareReplay, switchMap, take } from 'rxjs/operators';
-import {
-  BreakNr,
-  BreakNrCopy,
-  BreakTime,
-  BreakTimeCopy,
-  WorkContextType,
-} from '../work-context/work-context.model';
+import { WorkContextType } from '../work-context/work-context.model';
 import { MatDialog } from '@angular/material/dialog';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered feature-boundary debt (#8299)
 import { TaskService } from '../tasks/task.service';
@@ -44,14 +38,10 @@ import {
 import { selectTaskFeatureState } from '../tasks/store/task.selectors';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered feature-boundary debt (#8299)
 import { getTaskById } from '../tasks/store/task.reducer.util';
-import { TimeTrackingService } from '../time-tracking/time-tracking.service';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { TranslateService } from '@ngx-translate/core';
 import { T } from 'src/app/t.const';
 import { sortByTitle } from '../../util/sort-by-title';
-import { Note } from '../note/note.model';
-import { selectNoteFeatureState } from '../note/store/note.reducer';
-import { addNote } from '../note/store/note.actions';
 import { Section } from '../section/section.model';
 import { addSection } from '../section/store/section.actions';
 import { selectSectionsByContextIdMap } from '../section/store/section.selectors';
@@ -124,7 +114,6 @@ export class ProjectService {
   private readonly _workContextService = inject(WorkContextService);
   private readonly _store$ = inject<Store<any>>(Store);
   private readonly _actions$ = inject(LOCAL_ACTIONS);
-  private readonly _timeTrackingService = inject(TimeTrackingService);
   private readonly _taskService = inject(TaskService);
   private readonly _taskArchiveOrchestrator = inject(TaskArchiveOrchestratorService);
   private readonly _taskTimeSync = inject(TaskTimeSyncService);
@@ -180,42 +169,6 @@ export class ProjectService {
       this._store$.pipe(select(selectMenuTreeProjectTree)),
     ]).pipe(
       map(([projects]) => this._menuTreeService.buildProjectListInTreeOrder(projects)),
-    );
-  }
-
-  getBreakNrForProject$(projectId: string): Observable<BreakNr> {
-    return this._timeTrackingService.state$.pipe(
-      map((current) => {
-        const dataForProject = current.project[projectId];
-        const breakNr: BreakNrCopy = {};
-        if (dataForProject) {
-          Object.keys(dataForProject).forEach((dateStr) => {
-            const dateData = dataForProject[dateStr];
-            if (typeof dateData?.b === 'number') {
-              breakNr[dateStr] = dateData.b;
-            }
-          });
-        }
-        return breakNr;
-      }),
-    );
-  }
-
-  getBreakTimeForProject$(projectId: string): Observable<BreakTime> {
-    return this._timeTrackingService.state$.pipe(
-      map((current) => {
-        const dataForProject = current.project[projectId];
-        const breakTime: BreakTimeCopy = {};
-        if (dataForProject) {
-          Object.keys(dataForProject).forEach((dateStr) => {
-            const dateData = dataForProject[dateStr];
-            if (typeof dateData?.bt === 'number') {
-              breakTime[dateStr] = dateData.bt;
-            }
-          });
-        }
-        return breakTime;
-      }),
     );
   }
 
@@ -517,13 +470,6 @@ export class ProjectService {
       isArchived: false,
     });
 
-    const noteState = await firstValueFrom(this._store$.select(selectNoteFeatureState));
-    const notesToCopy = template.noteIds
-      .map((noteId) => noteState.entities[noteId])
-      .filter((note): note is Note => !!note);
-    const newNoteIds = this._duplicateNotesToProject(notesToCopy, newProjectId);
-    this.update(newProjectId, { noteIds: newNoteIds });
-
     const sectionsMap = await firstValueFrom(
       this._store$.select(selectSectionsByContextIdMap),
     );
@@ -664,27 +610,6 @@ export class ProjectService {
         }
       }
     }
-  }
-
-  private _duplicateNotesToProject(notes: Note[], newProjectId: string): string[] {
-    const newNoteIds: string[] = [];
-    for (const note of notes) {
-      const newNoteId = nanoid();
-      newNoteIds.push(newNoteId);
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { id, projectId, isPinnedToToday, created, modified, ...noteToCopy } = note;
-
-      const newNote: Note = {
-        ...noteToCopy,
-        id: newNoteId,
-        projectId: newProjectId,
-        isPinnedToToday: false,
-        created: Date.now(),
-        modified: Date.now(),
-      };
-      this._store$.dispatch(addNote({ note: newNote, isPreventFocus: true }));
-    }
-    return newNoteIds;
   }
 
   private _duplicateSectionsToProject(

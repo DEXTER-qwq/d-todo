@@ -5,13 +5,10 @@ import { TranslateService } from '@ngx-translate/core';
 import { LocalBackupService } from '../../imex/local-backup/local-backup.service';
 import { GlobalConfigService } from '../../features/config/global-config.service';
 import { SnackService } from '../snack/snack.service';
-import { PluginService } from '../../plugins/plugin.service';
 import { SyncWrapperService } from '../../imex/sync/sync-wrapper.service';
 import { BannerService } from '../banner/banner.service';
 import { UiHelperService } from '../../features/ui-helper/ui-helper.service';
-import { ChromeExtensionInterfaceService } from '../chrome-extension-interface/chrome-extension-interface.service';
 import { ProjectService } from '../../features/project/project.service';
-import { TrackingReminderService } from '../../features/tracking-reminder/tracking-reminder.service';
 import { LegacyPfDbService } from '../persistence/legacy-pf-db.service';
 import { OperationLogStoreService } from '../../op-log/persistence/operation-log-store.service';
 import { LegacySupDbService } from '../persistence/legacy-sup-db.service';
@@ -23,16 +20,12 @@ import { LS } from '../persistence/storage-keys.const';
 import { T } from '../../t.const';
 import { provideMockStore } from '@ngrx/store/testing';
 import { selectSyncConfig } from '../../features/config/store/global-config.reducer';
-import { selectEnabledIssueProviders } from '../../features/issue/store/issue-provider.selectors';
-import { JiraElectronBridgeService } from '../../features/issue/providers/jira/jira-electron-bridge.service';
 import { MatDialog } from '@angular/material/dialog';
 import { OnboardingHintService } from '../../features/onboarding/onboarding-hint.service';
 import { SnackParams } from '../snack/snack.model';
 
 describe('StartupService', () => {
   let service: StartupService;
-  let pluginService: jasmine.SpyObj<PluginService>;
-  let jiraElectronBridge: jasmine.SpyObj<JiraElectronBridgeService>;
 
   beforeEach(() => {
     // Mock localStorage
@@ -82,12 +75,6 @@ describe('StartupService', () => {
 
     const snackServiceSpy = jasmine.createSpyObj('SnackService', ['open']);
 
-    const pluginServiceSpy = jasmine.createSpyObj('PluginService', ['initializePlugins']);
-    pluginServiceSpy.initializePlugins.and.returnValue(Promise.resolve());
-    const jiraElectronBridgeSpy = jasmine.createSpyObj('JiraElectronBridgeService', [
-      'initialize',
-    ]);
-
     const syncWrapperServiceSpy = jasmine.createSpyObj('SyncWrapperService', [
       'isSyncInProgressSync',
     ]);
@@ -101,18 +88,9 @@ describe('StartupService', () => {
 
     const uiHelperServiceSpy = jasmine.createSpyObj('UiHelperService', ['initElectron']);
 
-    const chromeExtensionInterfaceServiceSpy = jasmine.createSpyObj(
-      'ChromeExtensionInterfaceService',
-      ['init'],
-    );
-
     const projectServiceSpy = jasmine.createSpyObj('ProjectService', [''], {
       list: signal([{ id: 'project-1' }, { id: 'project-2' }, { id: 'project-3' }]),
     });
-
-    const trackingReminderServiceSpy = jasmine.createSpyObj('TrackingReminderService', [
-      'init',
-    ]);
 
     const legacyPfDbServiceSpy = jasmine.createSpyObj('LegacyPfDbService', [
       'hasUsableEntityData',
@@ -144,45 +122,26 @@ describe('StartupService', () => {
         { provide: GlobalConfigService, useValue: globalConfigServiceSpy },
         { provide: SnackService, useValue: snackServiceSpy },
         { provide: MatDialog, useValue: jasmine.createSpyObj('MatDialog', ['open']) },
-        { provide: PluginService, useValue: pluginServiceSpy },
-        { provide: JiraElectronBridgeService, useValue: jiraElectronBridgeSpy },
         { provide: SyncWrapperService, useValue: syncWrapperServiceSpy },
         { provide: BannerService, useValue: bannerServiceSpy },
         { provide: UiHelperService, useValue: uiHelperServiceSpy },
-        {
-          provide: ChromeExtensionInterfaceService,
-          useValue: chromeExtensionInterfaceServiceSpy,
-        },
         { provide: ProjectService, useValue: projectServiceSpy },
-        { provide: TrackingReminderService, useValue: trackingReminderServiceSpy },
         { provide: LegacyPfDbService, useValue: legacyPfDbServiceSpy },
         { provide: LegacySupDbService, useValue: legacySupDbServiceSpy },
         { provide: DataInitStateService, useValue: dataInitStateServiceSpy },
         { provide: CustomThemeService, useValue: customThemeServiceSpy },
         provideMockStore({
-          selectors: [
-            { selector: selectSyncConfig, value: { syncProvider: null } },
-            { selector: selectEnabledIssueProviders, value: [] },
-          ],
+          selectors: [{ selector: selectSyncConfig, value: { syncProvider: null } }],
         }),
       ],
     });
 
     service = TestBed.inject(StartupService);
-    pluginService = TestBed.inject(PluginService) as jasmine.SpyObj<PluginService>;
-    jiraElectronBridge = TestBed.inject(
-      JiraElectronBridgeService,
-    ) as jasmine.SpyObj<JiraElectronBridgeService>;
   });
 
   describe('init', () => {
     // Note: Full init() testing requires complex BroadcastChannel mocking
     // These tests cover the testable parts
-
-    it('claims the Jira Electron capability before deferred plugin initialization', () => {
-      expect(jiraElectronBridge.initialize).toHaveBeenCalledOnceWith();
-      expect(pluginService.initializePlugins).not.toHaveBeenCalled();
-    });
 
     it('should check for stray backups during initialization', fakeAsync(() => {
       // Mock BroadcastChannel to prevent multi-instance blocking
@@ -513,23 +472,6 @@ describe('StartupService', () => {
       const result = (service as any)._isTourLikelyToBeShown();
 
       expect(result).toBe(false);
-    });
-  });
-
-  describe('_initPlugins (private)', () => {
-    it('should initialize plugins after sync completes', async () => {
-      await (service as any)._initPlugins();
-
-      expect(pluginService.initializePlugins).toHaveBeenCalled();
-    });
-
-    it('should handle plugin initialization errors gracefully', async () => {
-      pluginService.initializePlugins.and.returnValue(
-        Promise.reject(new Error('Plugin init failed')),
-      );
-
-      // Should not throw
-      await expectAsync((service as any)._initPlugins()).toBeResolved();
     });
   });
 

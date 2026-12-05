@@ -10,9 +10,9 @@ import {
   IssueProvider,
   IssueProviderKey,
   IssueProviderState,
-} from '../../features/issue/issue.model';
+} from '../model/legacy-compat-models';
 import { Task, TaskState } from '../../features/tasks/task.model';
-import { ArchiveModel } from '../../features/time-tracking/time-tracking.model';
+import { ArchiveModel } from '../model/legacy-compat-models';
 
 /**
  * Regression guard for the forward-compatibility break that surfaced as a false

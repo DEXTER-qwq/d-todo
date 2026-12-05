@@ -79,16 +79,6 @@ test('add-task shows the window and opens the add-task bar', () => {
   assert.deepEqual(win.sent, [{ channel: 'SHOW_ADD_TASK_BAR', payload: undefined }]);
 });
 
-test('add-note shows the window and triggers add-note', () => {
-  const { processProtocolUrl } = loadModule();
-  const win = makeWin();
-
-  processProtocolUrl('superproductivity://add-note', win);
-
-  assert.equal(showOrFocusCalls.length, 1);
-  assert.deepEqual(win.sent, [{ channel: 'ADD_NOTE', payload: undefined }]);
-});
-
 test('today and inbox show the window and forward the URL to the renderer', () => {
   const { processProtocolUrl } = loadModule();
   const win = makeWin();

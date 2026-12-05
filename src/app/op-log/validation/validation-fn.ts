@@ -5,8 +5,14 @@ import {
 } from './is-related-model-data-valid';
 import {
   ArchiveModel,
+  BoardsState,
+  IssueProviderState,
+  MetricState,
+  NoteState,
+  PluginMetaDataState,
+  PluginUserDataState,
   TimeTrackingState,
-} from '../../features/time-tracking/time-tracking.model';
+} from '../model/legacy-compat-models';
 import { ProjectState } from '../../features/project/project.model';
 import { SectionState } from '../../features/section/section.model';
 import { MenuTreeState } from '../../features/menu-tree/store/menu-tree.model';
@@ -16,20 +22,12 @@ import { TagState } from '../../features/tag/tag.model';
 import { SimpleCounterState } from '../../features/simple-counter/simple-counter.model';
 import { Reminder } from '../../features/reminder/reminder.model';
 import { PlannerState } from '../../features/planner/store/planner.reducer';
-import { NoteState } from '../../features/note/note.model';
 import { TaskRepeatCfgState } from '../../features/task-repeat-cfg/task-repeat-cfg.model';
-import { BoardsState } from '../../features/boards/store/boards.reducer';
-import { IssueProviderState } from '../../features/issue/issue.model';
-import { MetricState } from '../../features/metric/metric.model';
 import { GlobalConfigState } from '../../features/config/global-config.model';
 import { AppDataComplete } from '../model/model-config';
 import { ValidationResult } from '../core/types/sync.types';
 import { OP_LOG_SYNC_LOGGER } from '../core/sync-logger.adapter';
 import { getValidationFailureLogMeta } from './validation-log-meta';
-import {
-  PluginMetaDataState,
-  PluginUserDataState,
-} from '../../plugins/plugin-persistence.model'; // for more speed
 
 // TODO check if we can improve on this
 // for more speed

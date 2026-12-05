@@ -127,15 +127,7 @@
       (click)="clicked.emit()"
       (contextmenu)="onContextMenu($event, routeContextTrigger)"
     >
-      @if (customPluginId(); as pluginId) {
-        <plugin-icon
-          class="nav-icon"
-          matMenuItemIcon
-          [pluginId]="pluginId"
-          [size]="18"
-          [fallbackIcon]="icon() || 'extension'"
-        ></plugin-icon>
-      } @else if (svgIcon()) {
+      @if (svgIcon()) {
         <mat-icon
           class="nav-icon"
           [class.expand-icon]="container() === 'group' && svgIcon() === 'expand_more'"
@@ -177,15 +169,7 @@
       [class.expanded]="expanded()"
       (click)="clicked.emit()"
     >
-      @if (customPluginId(); as pluginId) {
-        <plugin-icon
-          class="nav-icon"
-          matMenuItemIcon
-          [pluginId]="pluginId"
-          [size]="18"
-          [fallbackIcon]="icon() || 'extension'"
-        ></plugin-icon>
-      } @else if (svgIcon()) {
+      @if (svgIcon()) {
         <mat-icon
           class="nav-icon"
           [class.expand-icon]="container() === 'group' && svgIcon() === 'expand_more'"
@@ -226,15 +210,7 @@
       (click)="clicked.emit()"
       (contextmenu)="onContextMenu($event, groupContextTrigger)"
     >
-      @if (customPluginId(); as pluginId) {
-        <plugin-icon
-          class="nav-icon"
-          matMenuItemIcon
-          [pluginId]="pluginId"
-          [size]="18"
-          [fallbackIcon]="icon() || 'extension'"
-        ></plugin-icon>
-      } @else if (svgIcon()) {
+      @if (svgIcon()) {
         <mat-icon
           class="nav-icon"
           [class.expand-icon]="container() === 'group' && svgIcon() === 'expand_more'"

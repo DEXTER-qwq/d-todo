@@ -31,10 +31,9 @@ import org.junit.runner.RunWith
  * Native half of deadline reminders (#10619): a deadline alarm lives in its own
  * `_deadline` slot next to the task's own reminder, and its fire, snooze and tap
  * paths keep the DEADLINE type so the frontend moves or clears only the deadline
- * reminder. The frontend half is covered by mobile-notification.effects.spec.ts
- * and reminder.module.spec.ts; the WebView round trip is not exercised here.
+ * reminder.
  *
- * Run: ./gradlew :app:connectedPlayDebugAndroidTest (emulator/device required).
+ * Run: ./gradlew :app:connectedDebugAndroidTest (emulator/device required).
  */
 @RunWith(AndroidJUnit4::class)
 class DeadlineReminderInstrumentedTest {
@@ -43,11 +42,9 @@ class DeadlineReminderInstrumentedTest {
         InstrumentationRegistry.getInstrumentation().targetContext
     }
     private val taskId = "instr-deadline-task"
-    private val taskNotificationId = SuperSyncBackgroundProvider.generateNotificationId(taskId)
-    private val deadlineNotificationId =
-        SuperSyncBackgroundProvider.generateNotificationId(taskId + "_deadline")
-    private val dueDayNotificationId =
-        SuperSyncBackgroundProvider.generateNotificationId(taskId + "_dueday")
+    private val taskNotificationId = 910_001
+    private val deadlineNotificationId = 910_002
+    private val dueDayNotificationId = 910_003
 
     @Before
     fun setUp() {
@@ -73,27 +70,15 @@ class DeadlineReminderInstrumentedTest {
     }
 
     @Test
-    fun syncCancelClearsEveryAlarmSlotOfTheTask() {
-        val at = System.currentTimeMillis() + HOUR_MS
-        scheduleReminderFromSync(context, ReminderToSchedule(taskId, "Task", at, false), useAlarmStyle = false)
-        scheduleReminderFromSync(context, ReminderToSchedule(taskId, "Task", at, true), useAlarmStyle = false)
-        ReminderNotificationHelper.scheduleReminder(
-            context, dueDayNotificationId, taskId + "_dueday", taskId, "Task", "DUE_DATE", at,
-        )
-
-        cancelRemindersForTask(context, taskId)
-
-        assertNull(storedAlarm(taskNotificationId))
-        assertNull(storedAlarm(dueDayNotificationId))
-        assertNull(storedAlarm(deadlineNotificationId))
-    }
-
-    @Test
-    fun syncedDeadlineAlarmUsesItsOwnSlotNextToTheTaskAlarm() {
+    fun deadlineAlarmUsesItsOwnSlotNextToTheTaskAlarm() {
         val taskAt = System.currentTimeMillis() + HOUR_MS
         val deadlineAt = taskAt + HOUR_MS
-        scheduleReminderFromSync(context, ReminderToSchedule(taskId, "Task", taskAt, false), useAlarmStyle = false)
-        scheduleReminderFromSync(context, ReminderToSchedule(taskId, "Task", deadlineAt, true), useAlarmStyle = false)
+        ReminderNotificationHelper.scheduleReminder(
+            context, taskNotificationId, taskId, taskId, "Task", "TASK", taskAt,
+        )
+        ReminderNotificationHelper.scheduleReminder(
+            context, deadlineNotificationId, taskId + "_deadline", taskId, "Task", "DEADLINE", deadlineAt,
+        )
 
         val task = storedAlarm(taskNotificationId)
         val deadline = storedAlarm(deadlineNotificationId)
@@ -125,9 +110,7 @@ class DeadlineReminderInstrumentedTest {
                 .putExtra(ReminderAlarmReceiver.EXTRA_TRIGGER_AT_MS, System.currentTimeMillis()),
         )
 
-        // The receiver runs a stale check first; without sync credentials it fails
-        // open, with them it is bounded by a 5s call timeout.
-        val shown = waitFor(15_000) { activeNotification(deadlineNotificationId) }
+        val shown = waitFor(5_000) { activeNotification(deadlineNotificationId) }
         assertNotNull("deadline notification should be shown", shown)
         assertEquals(
             "Deadline reminder",
@@ -146,10 +129,11 @@ class DeadlineReminderInstrumentedTest {
     @Test
     fun snoozingDeadlineQueuesTypedEventAndMovesOnlyTheDeadlineAlarm() {
         val taskAt = System.currentTimeMillis() + 3 * HOUR_MS
-        scheduleReminderFromSync(context, ReminderToSchedule(taskId, "Task", taskAt, false), useAlarmStyle = false)
+        ReminderNotificationHelper.scheduleReminder(
+            context, taskNotificationId, taskId, taskId, "Task", "TASK", taskAt,
+        )
 
         val before = System.currentTimeMillis()
-        // Called directly: this receiver does no async work, unlike the alarm receiver.
         ReminderActionReceiver().onReceive(
             context,
             Intent(context, ReminderActionReceiver::class.java)

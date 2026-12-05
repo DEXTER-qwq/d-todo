@@ -1,7 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { createEffect } from '@ngrx/effects';
 import {
-  concatMap,
   delay,
   exhaustMap,
   filter,
@@ -44,7 +43,6 @@ import { TaskService } from '../../features/tasks/task.service';
 import { SimpleCounterService } from '../../features/simple-counter/simple-counter.service';
 import { SyncWrapperService } from './sync-wrapper.service';
 import { getSyncErrorStr } from './get-sync-error-str';
-import { InitialPwaUpdateCheckService } from '../../core/initial-pwa-update-check.service';
 import { DataInitStateService } from '../../core/data-init/data-init-state.service';
 import { SyncLog } from '../../core/log';
 import { alertDialog } from '../../util/native-dialogs';
@@ -66,7 +64,6 @@ export class SyncEffects {
   private _uiHelperService = inject(UiHelperService);
   private _writeFlushService = inject(OperationWriteFlushService);
   private _isSyncBeforeQuitRunning = false;
-  private readonly _initialPwaUpdateCheckService = inject(InitialPwaUpdateCheckService);
 
   syncBeforeQuit$ = createEffect(
     () =>
@@ -293,13 +290,9 @@ export class SyncEffects {
         switchMap(() =>
           merge(
             // initial after starting app — wait for provider to actually be ready
-            this._initialPwaUpdateCheckService.afterInitialUpdateCheck$.pipe(
-              concatMap(() =>
-                this._syncWrapperService.isEnabledAndReady$.pipe(
-                  filter((v) => v),
-                  first(),
-                ),
-              ),
+            this._syncWrapperService.isEnabledAndReady$.pipe(
+              filter((v) => v),
+              first(),
               withLatestFrom(this._syncWrapperService.syncProviderId$),
               switchMap(([_, providerId]) => {
                 // SuperSync can be delayed - data is already local, just needs upload/download

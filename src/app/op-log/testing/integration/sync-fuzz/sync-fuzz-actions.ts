@@ -2,13 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Action } from '@ngrx/store';
 import { ArchiveDbAdapter } from '../../../../core/persistence/archive-db-adapter.service';
 import { ArchiveService } from '../../../../features/archive/archive.service';
-import {
-  addNote,
-  deleteNote,
-  updateNote,
-  updateNoteOrder,
-} from '../../../../features/note/store/note.actions';
-import { Note } from '../../../../features/note/note.model';
+import { Note, TimeTrackingState } from '../../../model/legacy-compat-models';
 import { Project } from '../../../../features/project/project.model';
 import { DEFAULT_PROJECT } from '../../../../features/project/project.const';
 import { addProject } from '../../../../features/project/store/project.actions';
@@ -25,17 +19,10 @@ import {
   updateSimpleCounterOrder,
 } from '../../../../features/simple-counter/store/simple-counter.actions';
 import { DEFAULT_TASK, Task } from '../../../../features/tasks/task.model';
-import {
-  syncTimeSpent,
-  syncTimeTracking,
-  TimeTrackingActions,
-} from '../../../../features/time-tracking/store/time-tracking.actions';
-import { TimeTrackingState } from '../../../../features/time-tracking/time-tracking.model';
 import { WorkContextType } from '../../../../features/work-context/work-context.model';
 import { TaskSharedActions } from '../../../../root-store/meta/task-shared.actions';
 import { BackupService } from '../../../backup/backup.service';
 import { OperationLogSyncService } from '../../../sync/operation-log-sync.service';
-import { OperationLogStoreService } from '../../../persistence/operation-log-store.service';
 import { getDbDateStr } from '../../../../util/get-db-date-str';
 import { moveItemInArray } from '../../../../util/move-item-in-array';
 import { SyncFuzzHarness } from './sync-fuzz-harness';
@@ -164,9 +151,6 @@ const newTask = (id: string): Task => ({
   created: Date.now(),
 });
 
-const noteList = (view: DeviceView, ctx: 'P' | 'T'): string[] =>
-  ctx === 'P' ? view.projectNoteIds : view.todayNoteIds;
-
 const enabledHabitIds = (view: DeviceView): string[] =>
   view.habits.filter((h) => h.isEnabled).map((h) => h.id);
 
@@ -202,17 +186,10 @@ export const executeIntent = async (
   const view = viewOf(await harness.state());
   if (!isUiPossible(intent, view)) return undefined;
   const task = (id: string): Task | undefined => view.tasks.find((t) => t.id === id);
-  const note = (id: string): Note | undefined => view.notes.find((n) => n.id === id);
   const habit = (id: string): SimpleCounter | undefined =>
     view.habits.find((h) => h.id === id);
   const run = async (...actions: Action[]): Promise<void> => {
     for (const action of actions) await harness.dispatch(action);
-  };
-  // Read immediately after the writing dispatch, before any later action.
-  const lastOpTime = async (): Promise<number> => {
-    const store = TestBed.inject(OperationLogStoreService);
-    const [last] = await store.getOpsAfterSeq((await store.getLastSeq()) - 1);
-    return last.op.timestamp;
   };
   const day = fuzzDay();
 
@@ -286,73 +263,8 @@ export const executeIntent = async (
       return [{ entity: `task:${id}`, field: 'isDone', value: isDone }];
     }
     case 'track': {
-      const [, id, duration] = intent;
-      const t = task(id);
-      if (!t) return undefined;
-      const writes: FuzzWrite[] = [];
-      // Starting and tracking a task, as the app does it:
-      // - setCurrentTask reopens a done task: TaskInternalEffects
-      //   .reopenStartedDoneTask$ emits this updateTask as its own op, before
-      //   any tick (#9904);
-      // - it also plans an unscheduled task for today
-      //   (planStartedTaskForToday$, on by default via
-      //   isAutoAddWorkedOnToToday). Its Today-membership and parent checks
-      //   never skip a task here: membership comes from dueDay/dueWithTime,
-      //   and there are no subtasks. The tick's autoAddTodayTagOnTracking
-      //   then finds the task planned;
-      // - TaskService's tick and _flushAccumulatedTimeSpent: the local add
-      //   (not an op, so its place in the batch changes no op), then the
-      //   persistent task delta and the touched contexts' session data.
-      // run() dispatches one action at a time, so each is its own op.
-      if (t.isDone) {
-        await run(
-          TaskSharedActions.updateTask({ task: { id, changes: { isDone: false } } }),
-        );
-        writes.push({
-          entity: `task:${id}`,
-          field: 'isDone',
-          value: false,
-          time: await lastOpTime(),
-        });
-      }
-      await run(
-        TimeTrackingActions.addTimeSpent({
-          task: t,
-          date: day,
-          duration,
-          isFromTrackingReminder: false,
-        }),
-      );
-      if (!t.dueDay && typeof t.dueWithTime !== 'number') {
-        await run(
-          TaskSharedActions.planTasksForToday({
-            taskIds: [id],
-            today: day,
-            startOfNextDayDiffMs: 0,
-          }),
-        );
-        writes.push({
-          entity: `task:${id}`,
-          field: 'dueDay',
-          value: day,
-          time: await lastOpTime(),
-        });
-      }
-      await run(syncTimeSpent({ taskId: id, date: day, duration }));
-      const tracked = viewOf(await harness.state()).timeTracking;
-      const contexts: ['PROJECT' | 'TAG', string][] = [
-        ['PROJECT', t.projectId],
-        ...['TODAY', ...t.tagIds].map((tagId): ['TAG', string] => ['TAG', tagId]),
-      ];
-      for (const [contextType, contextId] of contexts) {
-        const data = (contextType === 'TAG' ? tracked.tag : tracked.project)[contextId]?.[
-          day
-        ];
-        if (data) {
-          await run(syncTimeTracking({ contextType, contextId, date: day, data }));
-        }
-      }
-      return writes;
+      // Built-in time tracking is retired; keep intent variant for compatibility.
+      return undefined;
     }
     case 'deleteTask': {
       const [, id] = intent;
@@ -386,59 +298,12 @@ export const executeIntent = async (
       await run(TaskSharedActions.restoreTask({ task: archived, subTasks: [] }));
       return [{ entity: `task:${id}`, field: 'isDone', value: false }];
     }
-    case 'addNote': {
-      const [, id, ctx] = intent;
-      if (note(id)) return undefined;
-      await run(
-        addNote({
-          note: {
-            id,
-            projectId: ctx === 'P' ? INBOX : null,
-            isPinnedToToday: ctx === 'T',
-            content: id,
-            created: Date.now(),
-            modified: Date.now(),
-          },
-        }),
-      );
-      return [
-        { entity: `note:${id}`, field: 'content', value: id },
-        { entity: `note:${id}`, field: 'isPinnedToToday', value: ctx === 'T' },
-      ];
-    }
-    case 'editNote': {
-      const [, id, field, value] = intent;
-      if (!note(id)) return undefined;
-      await run(updateNote({ note: { id, changes: { [field]: value } } }));
-      return [{ entity: `note:${id}`, field, value }];
-    }
-    case 'reorderNotes': {
-      const [, ctx, from, to] = intent;
-      const ids = noteList(view, ctx);
-      if (ids.length < 2 || from % ids.length === to % ids.length) return undefined;
-      await run(
-        updateNoteOrder({
-          ids: moveItemInArray(ids, from % ids.length, to % ids.length),
-          activeContextType: ctx === 'P' ? WorkContextType.PROJECT : WorkContextType.TAG,
-          activeContextId: ctx === 'P' ? INBOX : 'TODAY',
-        }),
-      );
-      return [];
-    }
-    case 'deleteNote': {
-      const [, id] = intent;
-      const n = note(id);
-      if (!n) return undefined;
-      await run(
-        deleteNote({
-          id,
-          projectId: n.projectId,
-          isPinnedToToday: n.isPinnedToToday,
-          note: n,
-        }),
-      );
-      return [];
-    }
+    case 'addNote':
+    case 'editNote':
+    case 'reorderNotes':
+    case 'deleteNote':
+      // Notes feature is retired; keep intent variants for compatibility.
+      return undefined;
     case 'addHabit': {
       const [, id] = intent;
       if (habit(id)) return undefined;

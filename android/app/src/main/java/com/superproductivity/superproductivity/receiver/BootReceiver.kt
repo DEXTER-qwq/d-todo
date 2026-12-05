@@ -4,16 +4,12 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
-import com.superproductivity.superproductivity.service.BackgroundSyncCredentialStore
 import com.superproductivity.superproductivity.service.ReminderNotificationHelper
-import com.superproductivity.superproductivity.service.SyncReminderScheduler
 
 /**
  * Re-registers all saved alarms after device reboot or app update.
  * Android clears all AlarmManager alarms on both events, so this receiver
- * reads persisted alarm data and re-schedules them. Without the app-update
- * path, reminders would silently stop firing after a Play Store auto-update
- * until the user next opens the app.
+ * reads persisted alarm data and re-schedules them.
  */
 class BootReceiver : BroadcastReceiver() {
 
@@ -30,10 +26,5 @@ class BootReceiver : BroadcastReceiver() {
 
         val count = ReminderNotificationHelper.rescheduleAllFromStore(context)
         Log.d(TAG, "Re-registered $count alarms")
-
-        // Re-schedule the background sync worker if credentials are configured
-        if (BackgroundSyncCredentialStore.hasAnyCredentials(context)) {
-            SyncReminderScheduler.ensureScheduled(context)
-        }
     }
 }

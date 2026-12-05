@@ -55,10 +55,6 @@ import {
 } from '../../features/project/store/project.reducer';
 import { TAG_FEATURE_NAME, tagAdapter } from '../../features/tag/store/tag.reducer';
 import {
-  adapter as noteAdapter,
-  NOTE_FEATURE_NAME,
-} from '../../features/note/store/note.reducer';
-import {
   adapter as simpleCounterAdapter,
   SIMPLE_COUNTER_FEATURE_NAME,
 } from '../../features/simple-counter/store/simple-counter.reducer';
@@ -66,28 +62,35 @@ import {
   adapter as taskRepeatCfgAdapter,
   TASK_REPEAT_CFG_FEATURE_NAME,
 } from '../../features/task-repeat-cfg/store/task-repeat-cfg.selectors';
-import {
-  metricAdapter,
-  METRIC_FEATURE_NAME,
-} from '../../features/metric/store/metric.reducer';
-import {
-  adapter as issueProviderAdapter,
-  ISSUE_PROVIDER_FEATURE_KEY,
-} from '../../features/issue/store/issue-provider.reducer';
 import { CONFIG_FEATURE_NAME } from '../../features/config/store/global-config.reducer';
-import { TIME_TRACKING_FEATURE_KEY } from '../../features/time-tracking/store/time-tracking.reducer';
 import { plannerFeatureKey } from '../../features/planner/store/planner.reducer';
-import { BOARDS_FEATURE_NAME } from '../../features/boards/store/boards.reducer';
 import { menuTreeFeatureKey } from '../../features/menu-tree/store/menu-tree.reducer';
 import { REMINDER_FEATURE_NAME } from '../../features/reminder/store/reminder.reducer';
 import {
-  PLUGIN_USER_DATA_FEATURE_NAME,
-  selectPluginUserDataFeatureState,
-} from '../../plugins/store/plugin-user-data.reducer';
-import {
+  BOARDS_FEATURE_NAME,
+  ISSUE_PROVIDER_FEATURE_KEY,
+  issueProviderAdapter,
+  METRIC_FEATURE_NAME,
+  metricAdapter,
+  NOTE_FEATURE_NAME,
+  noteAdapter,
   PLUGIN_METADATA_FEATURE_NAME,
+  PLUGIN_USER_DATA_FEATURE_NAME,
+  selectBoardsState,
+  selectIssueProviderById,
+  selectIssueProviderEntitiesFromAdapter,
+  selectIssueProviderState,
+  selectMetricById,
+  selectMetricEntitiesFromAdapter,
+  selectMetricFeatureState,
+  selectNoteById,
+  selectNoteEntitiesFromAdapter,
+  selectNoteFeatureState,
   selectPluginMetadataFeatureState,
-} from '../../plugins/store/plugin-metadata.reducer';
+  selectPluginUserDataFeatureState,
+  selectTimeTrackingState,
+  TIME_TRACKING_FEATURE_KEY,
+} from '../model/legacy-compat-models';
 import {
   SECTION_FEATURE_NAME,
   adapter as sectionAdapter,
@@ -112,11 +115,6 @@ import {
   selectTagById,
 } from '../../features/tag/store/tag.reducer';
 import {
-  selectNoteFeatureState,
-  selectEntities as selectNoteEntitiesFromAdapter,
-  selectNoteById,
-} from '../../features/note/store/note.reducer';
-import {
   selectSimpleCounterFeatureState,
   selectEntities as selectSimpleCounterEntitiesFromAdapter,
   selectSimpleCounterById,
@@ -125,20 +123,8 @@ import {
   selectTaskRepeatCfgFeatureState,
   selectTaskRepeatCfgById,
 } from '../../features/task-repeat-cfg/store/task-repeat-cfg.selectors';
-import {
-  selectMetricFeatureState,
-  selectEntities as selectMetricEntitiesFromAdapter,
-  selectMetricById,
-} from '../../features/metric/store/metric.selectors';
-import {
-  selectIssueProviderState,
-  selectEntities as selectIssueProviderEntitiesFromAdapter,
-  selectIssueProviderById,
-} from '../../features/issue/store/issue-provider.selectors';
 import { selectConfigFeatureState } from '../../features/config/store/global-config.reducer';
-import { selectTimeTrackingState } from '../../features/time-tracking/store/time-tracking.selectors';
 import { selectPlannerState } from '../../features/planner/store/planner.selectors';
-import { selectBoardsState } from '../../features/boards/store/boards.selectors';
 import { selectMenuTreeState } from '../../features/menu-tree/store/menu-tree.selectors';
 import { selectReminderFeatureState } from '../../features/reminder/store/reminder.reducer';
 import {

@@ -6,15 +6,22 @@ source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
 JDK21="$(require_jdk21)" || exit 1
 info "JDK 21: $JDK21"
 
-APK_SRC="$REPO_ROOT/android/app/build/outputs/apk/fdroid/debug/app-fdroid-debug.apk"
+if [ -z "${ANDROID_HOME:-}" ] && [ ! -f "$REPO_ROOT/android/local.properties" ]; then
+  if SDK_DIR="$(find_android_sdk)"; then
+    export ANDROID_HOME="$SDK_DIR"
+    info "Android SDK: $ANDROID_HOME"
+  fi
+fi
+
+APK_SRC="$REPO_ROOT/android/app/build/outputs/apk/debug/app-debug.apk"
 DEST_DIR="$OUT_DIR/android"
-APK_DEST="$DEST_DIR/app-fdroid-debug.apk"
+APK_DEST="$DEST_DIR/app-debug.apk"
 
 mkdir -p "$DEST_DIR" "$GRADLE_HOME" "$ANDROID_USER_HOME_DIR"
 
 cd "$REPO_ROOT"
-info "Building web assets (stageWeb, unminified)"
-npm run buildFrontend:stageWeb:unminified
+info "Building web assets (android, AOT minified)"
+npm run buildFrontend:android
 
 info "Syncing Capacitor Android project"
 npm run sync:android

@@ -19,7 +19,12 @@ import {
   SyncOperation,
 } from '../../sync-providers/provider.interface';
 import { SyncProviderId } from '../../sync-providers/provider.const';
-import type { SuperSyncPrivateCfg } from '@sp/sync-providers/super-sync';
+interface SuperSyncPrivateCfg {
+  accessToken: string;
+  baseUrl?: string;
+  isEncryptionEnabled?: boolean;
+  encryptKey?: string;
+}
 import { provideMockStore } from '@ngrx/store/testing';
 import {
   ActionType,

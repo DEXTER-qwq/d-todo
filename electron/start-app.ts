@@ -1,6 +1,5 @@
 import { initIpcInterfaces } from './ipc-handler';
-import { initCertTrust } from './cert-trust';
-import electronLog, { info, log, warn } from 'electron-log/main';
+import electronLog, { log, warn } from 'electron-log/main';
 import {
   App,
   app,
@@ -10,45 +9,22 @@ import {
   powerMonitor,
   session,
 } from 'electron';
-import { join } from 'path';
 import { initDebug } from './debug';
-import electronDl from 'electron-dl';
 import { IPC } from './shared-with-frontend/ipc-events.const';
 import { initBackupAdapter } from './backup';
-import { initLocalFileSyncAdapter } from './local-file-sync';
-import { initFullScreenBlocker } from './full-screen-blocker';
 import { initLauncherShortcuts } from './launcher-shortcuts';
-import { CONFIG } from './CONFIG';
-import { lazySetInterval } from './shared-with-frontend/lazy-set-interval';
 import { quitApp, showOrFocus } from './various-shared';
 import { closeWinAndQuit, createWindow, getIsAppReady } from './main-window';
-import { IdleTimeHandler } from './idle-time-handler';
-import {
-  destroyTaskWidget,
-  initTaskWidgetSettingsListener,
-} from './task-widget/task-widget';
 import {
   initializeProtocolHandling,
   processPendingProtocolUrls,
 } from './protocol-handler';
 import { getIsQuiting } from './shared-state';
 import { initPowerMonitorHandlers } from './power-monitor-handlers';
-import { evaluateGpuStartupGuard } from './gpu-startup-guard';
 import { START_MINIMIZED_ARG } from './start-minimized';
-import * as fs from 'fs';
 
 const ICONS_FOLDER = __dirname + '/assets/icons/';
-const APP_DISPLAY_NAME = 'd todo';
-// Filename of the .desktop entry electron-builder installs, i.e.
-// `${linux.executableName}.desktop`. The `.desktop` suffix is required and is
-// what Electron's own default uses: `Browser::SetAsDefaultProtocolClient` hands
-// this value straight to `g_desktop_app_info_new()`, which wants a desktop-file
-// id, while the window identity strips the suffix itself. Coupled to the
-// desktop entry by `tools/verify-linux-wm-class.test.js`.
-const LINUX_DESKTOP_NAME = 'superproductivity.desktop';
 const IS_MAC = process.platform === 'darwin';
-// const DESKTOP_ENV = process.env.DESKTOP_SESSION;
-// const IS_GNOME = DESKTOP_ENV === 'gnome' || DESKTOP_ENV === 'gnome-xorg';
 const IS_DEV = process.env.NODE_ENV === 'DEV';
 
 let isShowDevTools: boolean = IS_DEV;
@@ -62,7 +38,6 @@ if (IS_DEV) {
 const appIN: App = app;
 
 let mainWin: BrowserWindow;
-let idleTimeHandler: IdleTimeHandler;
 
 export const startApp = (): void => {
   // Initialize protocol handling (registers second-instance listener for URL forwarding)
@@ -72,50 +47,6 @@ export const startApp = (): void => {
   initIpcInterfaces();
 
   electronLog.initialize();
-
-  app.commandLine.appendSwitch('enable-speech-dispatcher');
-
-  // work around for #4375
-  // #4375
-  // https://github.com/electron/electron/issues/46538#issuecomment-2808806722
-  app.commandLine.appendSwitch('gtk-version', '3');
-
-  // Force X11 in Snap on Wayland sessions or when the gnome-42-2204 runtime
-  // is missing. Chromium's Wayland EGL/GBM init can fail against the Mesa
-  // shipped by gnome-42-2204 when the snap runtime's Mesa version drifts
-  // out of sync with what Electron's Chromium expects, producing
-  // "Failed to get system egl display" / "MESA-LOADER failed to open
-  // dri_gbm.so" and a failed GPU process. The X11 ozone backend avoids the
-  // failing Wayland EGL init path while keeping hardware acceleration — at
-  // the cost of Wayland-native features (fractional scaling, per-monitor
-  // HiDPI, native IME, client-side decorations). Override with
-  // `--ozone-platform=wayland`.
-  // IMPORTANT: must run before app.whenReady() — ozone platform is read
-  // during Chromium init and cannot be changed after ready fires.
-  const hasOzoneOverride = process.argv.some(
-    (arg) => arg === '--ozone-platform' || arg.startsWith('--ozone-platform='),
-  );
-  if (process.platform === 'linux' && process.env.SNAP && !hasOzoneOverride) {
-    const isWaylandSession =
-      process.env.XDG_SESSION_TYPE === 'wayland' || !!process.env.WAYLAND_DISPLAY;
-
-    let isGnomePlatformMissing = false;
-    try {
-      const gnomePlatformPath = join(process.env.SNAP || '', 'gnome-platform');
-      isGnomePlatformMissing =
-        !fs.existsSync(gnomePlatformPath) ||
-        fs.readdirSync(gnomePlatformPath).length === 0;
-    } catch {
-      isGnomePlatformMissing = true;
-    }
-
-    if (isWaylandSession || isGnomePlatformMissing) {
-      app.commandLine.appendSwitch('ozone-platform', 'x11');
-      log(
-        `Snap: forcing X11 (wayland=${isWaylandSession}, gnomePlatformMissing=${isGnomePlatformMissing}, XDG_SESSION_TYPE=${process.env.XDG_SESSION_TYPE ?? 'unset'}, WAYLAND_DISPLAY=${process.env.WAYLAND_DISPLAY ? 'set' : 'unset'})`,
-      );
-    }
-  }
 
   // NOTE: needs to be executed before everything else
   process.argv.forEach((val) => {
@@ -143,80 +74,7 @@ export const startApp = (): void => {
     }
   });
 
-  // On snap, main.ts already moved userData to the common dir, before the
-  // single-instance lock (#11049).
-
-  if (process.platform === 'linux') {
-    // Pin the .desktop filename rather than letting Electron infer it. Since
-    // Electron 42 the XDG app id derived from this value sets BOTH the X11
-    // WM_CLASS and the Wayland app_id — `native_window_views.cc` uses
-    // `GetXdgAppId().value_or(Browser::GetName())`, so the app id wins and
-    // `setName` below no longer reaches the window identity. Electron's own
-    // inference (`lib/browser/init.ts`) slugifies the app name, which happens to
-    // produce the same value today but would become `super-productivity` the
-    // moment a `productName` is added to package.json, detaching every window
-    // from `superproductivity.desktop`. Must run before the first window is
-    // created. #9674, #9450.
-    app.setDesktopName(LINUX_DESKTOP_NAME);
-
-    // Preserve the historical userData path based on package.json `name`, while
-    // exposing a human-readable app name to Linux desktop environments (#8640).
-    // Safe for the window identity because of the pin above.
-    const userDataPath = app.getPath('userData');
-    app.setPath('userData', userDataPath);
-    app.setName(APP_DISPLAY_NAME);
-  }
-
-  // Defense-in-depth against GPU init failures on confined Linux packages
-  // (Snap Mesa ABI drift, missing DRI nodes under Flatpak, etc.) where the
-  // main process stays alive but the GPU process crashes at init and the
-  // window never renders. `--disable-gpu` avoids the hardware Mesa DRI
-  // driver load path — which is the ABI-drift source on confined Snap.
-  // Note: `--disable-gpu` does NOT guarantee "no GPU process" on Linux
-  // (Chromium may still run a GPU process in SwiftShader or
-  // DisplayCompositor mode), but those modes don't dlopen Mesa DRI
-  // drivers, which is what matters for this bug. `--disable-software-
-  // rasterizer` is added as belt-and-braces; the combined pair is what
-  // Chromium's own GPU integration tests treat as "no GPU process."
-  // `app.disableHardwareAcceleration()` only disables compositor accel
-  // and leaves the failing GPU-process-init path active.
-  //
-  // `--ozone-platform=x11` is also stacked: on Chromium 140+/Electron 38+
-  // the Wayland auto-detection can dlopen libgbm in browser-side init
-  // before the GPU-process gate, so the flag pair alone is a false
-  // negative on Flatpak+Wayland hosts. On Snap this is redundant with
-  // the X11 widening block above, but appending twice is harmless (last
-  // value wins in Chromium argv parsing).
-  //
-  // IMPORTANT: must stay after every `app.setPath('userData', ...)` call
-  // above — the marker lives in userData.
-  const gpuDecision = evaluateGpuStartupGuard(app.getPath('userData'));
-  if (gpuDecision.disableGpu) {
-    app.commandLine.appendSwitch('disable-gpu');
-    app.commandLine.appendSwitch('disable-software-rasterizer');
-    app.commandLine.appendSwitch('ozone-platform', 'x11');
-    log(
-      `Disabling GPU acceleration (reason: ${gpuDecision.reason}). ` +
-        `Set SP_ENABLE_GPU=1 to force-enable on the next launch` +
-        (gpuDecision.markerPath ? ` or delete ${gpuDecision.markerPath}.` : '.'),
-    );
-  }
-
   initDebug({ showDevTools: isShowDevTools }, IS_DEV);
-
-  // NOTE: opening the folder crashes the mas build
-  if (!IS_MAC) {
-    electronDl({
-      openFolderWhenDone: true,
-      onCompleted: (file) => {
-        if (mainWin) {
-          mainWin.webContents.send(IPC.ANY_FILE_DOWNLOADED, file);
-        }
-      },
-    });
-  }
-
-  initCertTrust(appIN);
 
   // APP EVENT LISTENERS
   // -------------------
@@ -242,38 +100,6 @@ export const startApp = (): void => {
       }
     });
   }
-
-  appIN.on('ready', () => {
-    // Clear GPU cache when Electron version changes to prevent blank/black screens.
-    // Stale GPU shader caches from old Electron versions cause rendering failures.
-    // Pattern used by Obsidian's Flatpak wrapper.
-    if (process.platform === 'linux') {
-      const userDataPath = app.getPath('userData');
-      const versionFile = join(userDataPath, '.electron-version');
-      const currentVersion = process.versions.electron;
-      try {
-        let lastVersion = '';
-        try {
-          lastVersion = fs.readFileSync(versionFile, 'utf8').trim();
-        } catch {
-          // File doesn't exist on first run
-        }
-        if (lastVersion !== currentVersion) {
-          const gpuCachePath = join(userDataPath, 'GPUCache');
-          if (fs.existsSync(gpuCachePath)) {
-            fs.rmSync(gpuCachePath, { recursive: true, force: true });
-            log(
-              `Cleared GPUCache after Electron upgrade (${lastVersion} -> ${currentVersion})`,
-            );
-          }
-          fs.mkdirSync(userDataPath, { recursive: true });
-          fs.writeFileSync(versionFile, currentVersion);
-        }
-      } catch (e) {
-        log('Failed to check/clear GPU cache:', e);
-      }
-    }
-  });
 
   // Chromium's spellchecker downloads dictionaries from Google
   // (redirector.gvt1.com), which is what #5314 observed in a firewall log and
@@ -301,13 +127,7 @@ export const startApp = (): void => {
   });
   appIN.on('ready', () => createMainWin());
   appIN.on('ready', () => initBackupAdapter());
-  appIN.on('ready', () => initLocalFileSyncAdapter());
-  appIN.on('ready', () => initFullScreenBlocker(IS_DEV));
   appIN.on('ready', () => initLauncherShortcuts(appIN, () => mainWin));
-
-  // The desktop task widget is the only remaining consumer of current-task
-  // IPC now that the menu-bar icon is gone.
-  appIN.on('ready', initTaskWidgetSettingsListener);
 
   appIN.on('activate', () => {
     // On OS X it's common to re-create a window in the app when the
@@ -320,83 +140,7 @@ export const startApp = (): void => {
   });
 
   appIN.on('ready', () => {
-    // Initialize idle time handler
-    idleTimeHandler = new IdleTimeHandler();
-
-    // Prevent overlapping async idle checks.
-    // lazySetInterval schedules the next tick regardless of whether the previous
-    // check finished. Our idle detection on Wayland may spawn external commands
-    // (gdbus/dbus-send/xprintidle/loginctl) which can take close to or longer than
-    // the poll interval. Without this guard, multiple checks can run concurrently,
-    // causing timeouts and subsequent 0ms readings, which looks like "only one
-    // idle event was ever sent". This ensures at most one check runs at a time.
-    let isCheckingIdle = false;
-    const sendIdleMsgIfOverMin = (
-      idleTime: number,
-    ): { sent: boolean; reason?: string } => {
-      // sometimes when starting a second instance we get here although we don't want to
-      if (!mainWin) {
-        info(
-          'special case occurred when trackTimeFn is called even though, this is a second instance of the app',
-        );
-        return { sent: false, reason: 'no-window' };
-      }
-
-      if (getIsQuiting()) {
-        return { sent: false, reason: 'quitting' };
-      }
-
-      if (idleTime <= CONFIG.MIN_IDLE_TIME) {
-        return { sent: false, reason: 'below-threshold' };
-      }
-
-      mainWin.webContents.send(IPC.IDLE_TIME, idleTime);
-      return { sent: true };
-    };
-
-    // --------IDLE HANDLING---------
-    let consecutiveFailures = 0;
-    // init time tracking interval
-    log(
-      `🚀 Starting idle time tracking (interval: ${CONFIG.IDLE_PING_INTERVAL}ms, threshold: ${CONFIG.MIN_IDLE_TIME}ms)`,
-    );
-    const stopIdleChecks: () => void = lazySetInterval(async (): Promise<void> => {
-      // Skip if a previous check is still in flight
-      if (isCheckingIdle) {
-        return;
-      }
-      isCheckingIdle = true;
-      const startTime = Date.now();
-      try {
-        const idleTime = await idleTimeHandler.getIdleTime();
-        const checkDuration = Date.now() - startTime;
-
-        consecutiveFailures = 0;
-        const sendResult = sendIdleMsgIfOverMin(idleTime);
-        const actionSummary = sendResult.sent
-          ? 'sent'
-          : `skipped:${sendResult.reason ?? 'unknown'}`;
-        const logParts = [
-          `idle=${idleTime}ms`,
-          `method=${idleTimeHandler.currentMethod}`,
-          `duration=${checkDuration}ms`,
-          `threshold=${CONFIG.MIN_IDLE_TIME}ms`,
-          `action=${actionSummary}`,
-        ];
-        electronLog.debug(`🕘 Idle check (${logParts.join(', ')})`);
-      } catch (error) {
-        consecutiveFailures += 1;
-        log('💥 Error getting idle time, falling back to powerMonitor:', error);
-        if (consecutiveFailures >= 3) {
-          stopIdleChecks();
-        }
-      } finally {
-        isCheckingIdle = false;
-      }
-    }, CONFIG.IDLE_PING_INTERVAL);
-    // --------END IDLE HANDLING---------
-
-    initPowerMonitorHandlers(powerMonitor, () => mainWin, sendIdleMsgIfOverMin);
+    initPowerMonitorHandlers(powerMonitor, () => mainWin);
   });
 
   appIN.on('will-quit', () => {
@@ -420,8 +164,6 @@ export const startApp = (): void => {
       return;
     }
     // isQuiting=true: all before-close IPC work is complete — safe to clean up.
-    idleTimeHandler?.dispose();
-    destroyTaskWidget();
     if (global.gc) {
       global.gc();
     }

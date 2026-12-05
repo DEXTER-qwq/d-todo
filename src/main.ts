@@ -13,7 +13,6 @@ import {
 import { registerLocaleData } from '@angular/common';
 
 import { environment } from './environments/environment';
-import { IS_ELECTRON } from './app/app.constants';
 import { DEFAULT_LANGUAGE, LocaleImportFns } from './app/core/locale.constants';
 import {
   registerDefaultLocale,
@@ -22,7 +21,7 @@ import {
 import { IS_ANDROID_WEB_VIEW } from './app/util/is-android-web-view';
 import { androidInterface } from './app/features/android/android-interface';
 import { AndroidBackButtonService } from './app/features/android/android-back-button.service';
-import { IS_IOS_NATIVE, IS_NATIVE_PLATFORM } from './app/util/is-native-platform';
+import { IS_NATIVE_PLATFORM } from './app/util/is-native-platform';
 // Type definitions for window.ea are in ./app/core/window-ea.d.ts
 import { App as CapacitorApp } from '@capacitor/app';
 import { GlobalErrorHandler } from './app/core/error-handler/global-error-handler.class';
@@ -55,7 +54,6 @@ import { MatDatepickerIntl } from '@angular/material/datepicker';
 import { FormlyConfigModule } from './app/ui/formly-config.module';
 import { provideFormlyConfig } from '@ngx-formly/core';
 import { PRIORITY_ICON_PRESET_SELECT_FORMLY_CONFIG } from './app/features/config/priority-icon-preset-select/priority-icon-preset-select.component';
-import { AGENT_CAPTURE_SETTINGS_FORMLY_CONFIG } from './app/features/tasks/agent-capture/agent-capture-settings/agent-capture-settings.component';
 import { markedOptionsFactory } from './app/ui/marked-options-factory';
 import { MaterialCssVarsModule } from 'angular-material-css-vars';
 import { DEFAULT_TODAY_TAG_COLOR } from './app/features/work-context/work-context.const';
@@ -75,7 +73,6 @@ import { DataInitService } from './app/core/data-init/data-init.service';
 import { EffectsModule } from '@ngrx/effects';
 // StoreDevtoolsModule lazy-loaded only in dev mode below
 import { ReactiveFormsModule } from '@angular/forms';
-import { ServiceWorkerModule } from '@angular/service-worker';
 import { TranslateLoader, TranslateModule } from '@ngx-translate/core';
 import { TRANSLATE_HTTP_LOADER_CONFIG } from '@ngx-translate/http-loader';
 import { TranslateHttpLoaderWithFallback } from './app/core/http/translate-http-loader-with-fallback.class';
@@ -88,16 +85,6 @@ import { initializeMatMenuTouchFix } from './app/features/tasks/task-context-men
 import { Log, SyncLog } from './app/core/log';
 import { setLegacyKdfWarningHandler } from '@sp/sync-core';
 import { OperationWriteFlushService } from './app/op-log/sync/operation-write-flush.service';
-import { BackgroundExitSyncService } from './app/imex/sync/background-exit-sync.service';
-import { handleIosBackground } from './app/features/ios/handle-ios-background';
-import { TaskService } from './app/features/tasks/task.service';
-import { LOCAL_REST_API_FEATURE_ROUTES } from './app/core/electron/local-rest-api-feature-routes';
-import { LocalRestApiTaskRoutesService } from './app/features/tasks/local-rest-api-task-routes.service';
-import { LocalRestApiFocusRoutesService } from './app/features/focus-mode/local-rest-api-focus-routes.service';
-import { LocalRestApiTaskRepeatCfgRoutesService } from './app/features/task-repeat-cfg/local-rest-api-task-repeat-cfg-routes.service';
-import { LocalRestApiNoteRoutesService } from './app/features/note/local-rest-api-note-routes.service';
-import { LocalRestApiSimpleCounterRoutesService } from './app/features/simple-counter/local-rest-api-simple-counter-routes.service';
-import { PluginOAuthRedirectHandler } from './app/plugins/oauth/plugin-oauth-redirect.handler';
 import { OAuthCallbackHandlerService } from './app/imex/sync/oauth-callback-handler.service';
 import { GlobalConfigService } from './app/features/config/global-config.service';
 import { LocaleDatePipe } from './app/ui/pipes/locale-date.pipe';
@@ -157,7 +144,6 @@ bootstrapApplication(AppComponent, {
     // Feature-owned formly types, registered here rather than in ui/'s
     // FormlyConfigModule so ui/ does not import from features/.
     provideFormlyConfig(PRIORITY_ICON_PRESET_SELECT_FORMLY_CONFIG),
-    provideFormlyConfig(AGENT_CAPTURE_SETTINGS_FORMLY_CONFIG),
     // Provide configuration for TranslateHttpLoader
     {
       provide: TRANSLATE_HTTP_LOADER_CONFIG,
@@ -211,19 +197,6 @@ bootstrapApplication(AppComponent, {
       EffectsModule.forRoot([]),
       // StoreDevtoolsModule lazy-loaded in dev mode after bootstrap
       ReactiveFormsModule,
-      ServiceWorkerModule.register('sw.js', {
-        enabled:
-          !IS_ELECTRON &&
-          !IS_NATIVE_PLATFORM &&
-          (environment.production || environment.stage),
-        // Register the ServiceWorker as soon as the application is stable
-        // or after 30 seconds (whichever comes first).
-        registrationStrategy: 'registerWhenStable:30000',
-        // sw.js loads ngsw-worker.js via importScripts; without this, update
-        // checks may take that import from the HTTP cache. Keep in sync with
-        // the register() call below, or each call flips the registration.
-        updateViaCache: 'none',
-      }),
       TranslateModule.forRoot({
         fallbackLang: DEFAULT_LANGUAGE,
         loader: {
@@ -246,31 +219,6 @@ bootstrapApplication(AppComponent, {
     { provide: DateAdapter, useClass: CustomDateAdapter },
     { provide: MatDatepickerIntl, useClass: TranslateMatDatepickerIntl },
     { provide: REMOTE_APPLY_LISTENER, useExisting: RecentlyDeletedService },
-    {
-      provide: LOCAL_REST_API_FEATURE_ROUTES,
-      useClass: LocalRestApiTaskRoutesService,
-      multi: true,
-    },
-    {
-      provide: LOCAL_REST_API_FEATURE_ROUTES,
-      useClass: LocalRestApiFocusRoutesService,
-      multi: true,
-    },
-    {
-      provide: LOCAL_REST_API_FEATURE_ROUTES,
-      useClass: LocalRestApiTaskRepeatCfgRoutesService,
-      multi: true,
-    },
-    {
-      provide: LOCAL_REST_API_FEATURE_ROUTES,
-      useClass: LocalRestApiNoteRoutesService,
-      multi: true,
-    },
-    {
-      provide: LOCAL_REST_API_FEATURE_ROUTES,
-      useClass: LocalRestApiSimpleCounterRoutesService,
-      multi: true,
-    },
     {
       provide: MAT_DATE_FORMATS,
       useFactory: (dateTimeFormatService: DateTimeFormatService): MatDateFormats => {
@@ -354,17 +302,6 @@ bootstrapApplication(AppComponent, {
         return () => {};
       },
       deps: [EncryptionPasswordDialogOpenerService],
-      multi: true,
-    },
-    // Ensure PluginOAuthRedirectHandler is instantiated at bootstrap.
-    // Its constructor registers platform-specific listeners (postMessage / Electron IPC)
-    // that bridge OAuth redirect callbacks to PluginOAuthService.
-    {
-      provide: APP_INITIALIZER,
-      useFactory: (_handler: PluginOAuthRedirectHandler) => {
-        return () => {};
-      },
-      deps: [PluginOAuthRedirectHandler],
       multi: true,
     },
     // Ensure OAuthCallbackHandlerService is instantiated at bootstrap on native
@@ -469,48 +406,6 @@ bootstrapApplication(AppComponent, {
     });
   };
 
-  // Lazily load and register focus-mode effects during idle time.
-  // Safe to defer: focus-mode requires explicit user activation (clicking the
-  // focus button), which cannot happen before idle callback fires. Restoring a
-  // session killed in the background waits for data load, so it is not raced either.
-  const registerLazyEffects = async (): Promise<void> => {
-    const [{ FocusModeEffects }, webNotification, sessionPersistence, iosNotification] =
-      await Promise.all([
-        import('./app/features/focus-mode/store/focus-mode.effects'),
-        // Web only: desktop and mobile alert through their own paths (#7550)
-        !IS_ELECTRON && !IS_NATIVE_PLATFORM
-          ? import('./app/features/focus-mode/store/focus-mode-web-notification.effects')
-          : null,
-        IS_IOS_NATIVE
-          ? import('./app/features/focus-mode/store/focus-mode-session-persistence.effects')
-          : null,
-        // iOS only: the suspended WebView cannot announce a session end (#8398)
-        IS_IOS_NATIVE
-          ? import('./app/features/focus-mode/store/focus-mode-ios-notification.effects')
-          : null,
-      ]);
-    const envInjector = appRef.injector.get(EnvironmentInjector);
-    createEnvironmentInjector(
-      [
-        importProvidersFrom(
-          // Session restore relies on FocusModeEffects (completion, logging),
-          // so it registers after them. iOS only: it kills backgrounded
-          // WebViews; Android recovers from its native foreground service, and
-          // on desktop a closed app means the user ended the session.
-          EffectsModule.forFeature([
-            FocusModeEffects,
-            ...(webNotification ? [webNotification.FocusModeWebNotificationEffects] : []),
-            ...(sessionPersistence
-              ? [sessionPersistence.FocusModeSessionPersistenceEffects]
-              : []),
-            ...(iosNotification ? [iosNotification.FocusModeIosNotificationEffects] : []),
-          ]),
-        ),
-      ],
-      envInjector,
-    );
-  };
-
   // Lazily load store devtools only in dev mode
   const registerStoreDevtools = async (): Promise<void> => {
     if (environment.production || environment.stage) {
@@ -535,18 +430,10 @@ bootstrapApplication(AppComponent, {
   if (typeof requestIdleCallback === 'function') {
     requestIdleCallback(() => registerRemainingLocales());
     requestIdleCallback(() =>
-      registerLazyEffects().catch((e) => Log.err('Failed to register lazy effects', e)),
-    );
-    requestIdleCallback(() =>
       registerStoreDevtools().catch((e) => Log.err('Failed to register devtools', e)),
     );
   } else {
     setTimeout(() => registerRemainingLocales(), 0);
-    setTimeout(
-      () =>
-        registerLazyEffects().catch((e) => Log.err('Failed to register lazy effects', e)),
-      0,
-    );
     setTimeout(
       () =>
         registerStoreDevtools().catch((e) => Log.err('Failed to register devtools', e)),
@@ -554,34 +441,6 @@ bootstrapApplication(AppComponent, {
     );
   }
 
-  // TODO make asset caching work for electron
-
-  if (
-    'serviceWorker' in navigator &&
-    (environment.production || environment.stage) &&
-    !IS_ELECTRON &&
-    !IS_NATIVE_PLATFORM
-  ) {
-    Log.log('Registering Service worker');
-    return navigator.serviceWorker
-      .register('sw.js', { updateViaCache: 'none' })
-      .catch((err: unknown) => {
-        Log.log('Service Worker Registration Error');
-        Log.err(err);
-      });
-  } else if ('serviceWorker' in navigator && (IS_ELECTRON || IS_NATIVE_PLATFORM)) {
-    navigator.serviceWorker
-      .getRegistrations()
-      .then((registrations) => {
-        for (const registration of registrations) {
-          registration.unregister();
-        }
-      })
-      .catch((e) => {
-        Log.err('ERROR when unregistering service worker');
-        Log.err(e);
-      });
-  }
   return undefined;
 });
 
@@ -648,36 +507,7 @@ if (IS_ANDROID_WEB_VIEW) {
   });
 }
 
-// iOS: persist and push pending ops when the app leaves the foreground.
-// A suspended app leaves its ops invisible to other devices until reopened.
-if (IS_IOS_NATIVE) {
-  // appStateChange, not `pause` (didEnterBackground): it fires first, on
-  // willResignActive, so the budget is requested before iOS can suspend the
-  // WebView. It also fires for Control Center and the notification shade; the
-  // push skips when no op is unsynced, so those usually cost no sync.
-  CapacitorApp.addListener('appStateChange', async ({ isActive }) => {
-    if (isActive) {
-      return;
-    }
-    // Release the audio output stream so a silent-but-running AudioContext does
-    // not keep the audio hardware (and the process) awake in the background (#8243).
-    suspendAudioContext();
-    const taskId = await BackgroundTask.beforeExit(() =>
-      handleIosBackground({
-        // Dispatch any accumulated tracked time so it is enqueued before the
-        // op-log drain inside the push. iOS suspends the WebView seconds after
-        // this, so the dispatch, persist and push must happen inside this budget.
-        flushAccumulatedTimeSpent: () =>
-          appInjector?.get(TaskService).flushAccumulatedTimeSpent(),
-        pushPendingOps: async () =>
-          appInjector?.get(BackgroundExitSyncService).flushAndPush(),
-        finish: () => BackgroundTask.finish({ taskId }),
-      }),
-    );
-  });
-}
-
-// Handle app URL open (for OAuth callbacks, deep links, etc.) on iOS *and*
+// Handle app URL open (for OAuth callbacks, deep links, etc.) on Android.
 // Android: both declare VIEW intent filters for the task-action hosts
 // (create-task / complete-task) and the plugin OAuth callbacks, so gating
 // this on iOS alone leaves those routes with no listener at all.

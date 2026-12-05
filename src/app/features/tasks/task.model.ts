@@ -1,8 +1,6 @@
-import { IssueProviderKey } from '../issue/issue.model';
+import { IssueProviderKey } from '../../op-log/model/legacy-compat-models';
 import { EntityState } from '@ngrx/entity';
 import { TaskAttachment } from './task-attachment/task-attachment.model';
-// Import the unified Task type from plugin-api
-import { Task as PluginTask } from '@super-productivity/plugin-api';
 
 export enum HideSubTasksMode {
   // Show is undefined
@@ -81,23 +79,18 @@ export interface IssueFieldsForTask {
 /** 1 = Low, 2 = Medium, 3 = High. Higher numbers are more important. */
 export type TaskPriority = 1 | 2 | 3;
 
-// Extend the plugin Task type with app-specific fields
-// Omit issue fields from PluginTask to avoid conflict with IssueFieldsForTask
-export interface TaskCopy
-  extends
-    Omit<
-      PluginTask,
-      | 'issueId'
-      | 'issueProviderId'
-      | 'issueType'
-      | 'issueWasUpdated'
-      | 'issueLastUpdated'
-      | 'issueAttachmentNr'
-      | 'issuePoints'
-    >,
-    IssueFieldsForTask {
-  // Override required fields that are optional in plugin type
+export interface TaskCopy extends IssueFieldsForTask {
+  id: string;
+  title: string;
+  notes?: string;
+  timeEstimate: number;
+  timeSpent: number;
+  isDone: boolean;
   projectId: string;
+  tagIds: string[];
+  created: number;
+  updated?: number;
+  subTaskIds: string[];
   timeSpentOnDay: TimeSpentOnDay;
 
   // Additional app-specific fields

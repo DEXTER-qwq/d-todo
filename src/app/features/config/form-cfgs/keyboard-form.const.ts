@@ -37,23 +37,19 @@ export const KEYBOARD_SETTINGS_FORM_CFG: ConfigFormSection<KeyboardConfig> = {
       ? [
           subSectionHeading(T.GCF.KEYBOARD.SYSTEM_SHORTCUTS),
           kbField('globalShowHide', T.GCF.KEYBOARD.GLOBAL_SHOW_HIDE),
-          kbField('globalAddNote', T.GCF.KEYBOARD.GLOBAL_ADD_NOTE),
           kbField('globalAddTask', T.GCF.KEYBOARD.GLOBAL_ADD_TASK),
-          kbField('globalToggleTaskWidget', T.GCF.KEYBOARD.GLOBAL_TOGGLE_TASK_WIDGET),
         ]
       : []),
     // APP WIDE
     subSectionHeading(T.GCF.KEYBOARD.APP_WIDE_SHORTCUTS),
     kbField('addNewTask', T.GCF.KEYBOARD.ADD_NEW_TASK),
     kbField('addNewProject', T.GCF.KEYBOARD.ADD_NEW_PROJECT),
-    kbField('addNewNote', T.GCF.KEYBOARD.ADD_NEW_NOTE),
     kbField('focusSideNav', T.GCF.KEYBOARD.TOGGLE_SIDE_NAV),
     kbField('toggleSideNavMode', T.GCF.KEYBOARD.TOGGLE_SIDE_NAV_MODE),
     kbField('showSearchBar', T.GCF.KEYBOARD.SHOW_SEARCH_BAR),
     kbField('showHelp', T.GCF.KEYBOARD.SHOW_HELP),
     kbField('toggleBacklog', T.GCF.KEYBOARD.TOGGLE_BACKLOG),
     kbField('goToWorkView', T.GCF.KEYBOARD.GO_TO_WORK_VIEW),
-    kbField('goToTimeline', T.GCF.KEYBOARD.GO_TO_SCHEDULE),
     kbField('goToPlanner', T.GCF.KEYBOARD.GO_TO_PLANNER),
     kbField('goToSettings', T.GCF.KEYBOARD.GO_TO_SETTINGS),
     kbField('zoomIn', T.GCF.KEYBOARD.ZOOM_IN),

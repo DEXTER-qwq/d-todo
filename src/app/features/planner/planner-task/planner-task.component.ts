@@ -64,7 +64,6 @@ import { WorkContextType } from '../../work-context/work-context.model';
 import { TODAY_TAG } from '../../tag/tag.const';
 import { ADD_TASK_INLINE_BTN_SELECTOR } from '../add-task-inline/add-task-inline.const';
 import { getNextPlannerAddButton } from '../get-next-planner-add-button';
-import { IssueSyncStateService } from '../../issue/two-way-sync/issue-sync-state.service';
 
 @Component({
   selector: 'planner-task',
@@ -102,7 +101,6 @@ export class PlannerTaskComponent implements OnInit, OnDestroy, AfterViewInit {
   private _multiSelect = inject(TaskMultiSelectService);
   private _cardList = inject(TASK_CARD_LIST, { optional: true });
   private _configService = inject(GlobalConfigService);
-  private readonly _issueSyncState = inject(IssueSyncStateService);
   private _matDialog = inject(MatDialog);
   private _store = inject(Store);
   private _dateService = inject(DateService);
@@ -565,17 +563,15 @@ export class PlannerTaskComponent implements OnInit, OnDestroy, AfterViewInit {
     if (this._isTaskDeleteTriggered) {
       return;
     }
-    const isNoLongerListed = this._issueSyncState.isMissing(this.task().id);
     if (
       isTaskDeleteConfirmRequired(
         this.task(),
         this._configService.cfg()?.tasks?.isConfirmBeforeDelete ?? true,
-        isNoLongerListed,
       )
     ) {
       this._matDialog
         .open(DialogConfirmComponent, {
-          data: getTaskDeleteConfirmData(this.task(), undefined, isNoLongerListed),
+          data: getTaskDeleteConfirmData(this.task()),
         })
         .afterClosed()
         .pipe(takeUntilDestroyed(this._destroyRef))

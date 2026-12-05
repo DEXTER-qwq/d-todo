@@ -16,16 +16,12 @@ import { MarkdownComponent } from 'ngx-markdown';
 import { LocaleDatePipe } from '../../../ui/pipes/locale-date.pipe';
 import { TaskAttachmentListComponent } from '../task-attachment/task-attachment-list/task-attachment-list.component';
 // eslint-disable-next-line local-rules/no-sibling-feature-ui -- grandfathered feature-boundary debt (#8299)
-import { IssueIconPipe } from '../../issue/issue-icon/issue-icon.pipe';
-import { IssueService } from '../../issue/issue.service';
-// eslint-disable-next-line local-rules/no-sibling-feature-ui -- grandfathered feature-boundary debt (#8299)
 import { DialogEditTaskRepeatCfgComponent } from '../../task-repeat-cfg/dialog-edit-task-repeat-cfg/dialog-edit-task-repeat-cfg.component';
 import { getDbDateStr } from '../../../util/get-db-date-str';
 import { TaskRepeatCfgService } from '../../task-repeat-cfg/task-repeat-cfg.service';
 import { getTaskRepeatInfoText } from '../task-detail-panel/get-task-repeat-info-text.util';
 import { DateTimeFormatService } from '../../../core/date-time-format/date-time-format.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { from } from 'rxjs';
 import { first } from 'rxjs/operators';
 import { TaskArchiveService } from '../../archive/task-archive.service';
 import { Log } from '../../../core/log';
@@ -50,7 +46,6 @@ export interface ViewArchivedTaskData {
     MarkdownComponent,
     LocaleDatePipe,
     TaskAttachmentListComponent,
-    IssueIconPipe,
   ],
 })
 export class DialogViewArchivedTaskComponent {
@@ -58,7 +53,6 @@ export class DialogViewArchivedTaskComponent {
   private _taskRepeatCfgService = inject(TaskRepeatCfgService);
   private _translateService = inject(TranslateService);
   private _dateTimeFormatService = inject(DateTimeFormatService);
-  private _issueService = inject(IssueService);
   private _taskArchiveService = inject(TaskArchiveService);
   readonly data = inject<ViewArchivedTaskData>(MAT_DIALOG_DATA);
 
@@ -69,7 +63,6 @@ export class DialogViewArchivedTaskComponent {
   T: typeof T = T;
   subTasks = signal<Task[]>([]);
   repeatCfgLabel = signal<string | null>(null);
-  issueUrl = signal<string | null>(null);
 
   get task(): Task {
     return this.data.task;
@@ -87,25 +80,6 @@ export class DialogViewArchivedTaskComponent {
           );
         })
         .catch((e) => Log.warn('Failed to load subtasks from archive', e));
-    }
-
-    if (this.task.issueId && this.task.issueType && this.task.issueProviderId) {
-      from(
-        this._issueService.issueLink(
-          this.task.issueType,
-          this.task.issueId,
-          this.task.issueProviderId,
-        ),
-      )
-        .pipe(takeUntilDestroyed())
-        .subscribe({
-          next: (url) => {
-            if (url) {
-              this.issueUrl.set(url);
-            }
-          },
-          error: (e) => Log.warn('Failed to resolve issue link', e),
-        });
     }
 
     if (this.task.repeatCfgId) {

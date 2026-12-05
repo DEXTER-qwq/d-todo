@@ -126,18 +126,26 @@ case "$REPO" in
 esac
 
 # --- artifacts --------------------------------------------------------------
-APK_PATH="$OUT_DIR/android/app-fdroid-debug.apk"
+APK_PATH="$OUT_DIR/android/app-debug.apk"
 DMG_PATH="$OUT_DIR/mac/d-todo-$VERSION-arm64.dmg"
 
 ASSETS=()
-# bash 3.2 (macOS default) errors on "${arr[@]}" for an empty array under
-# `set -u`, hence the ${arr[@]+...} guards throughout this script.
-for candidate in "$APK_PATH" "$DMG_PATH" ${EXTRA_ASSETS[@]+"${EXTRA_ASSETS[@]}"}; do
-  [ -n "$candidate" ] || continue
+for candidate in "$APK_PATH" "$DMG_PATH"; do
   if [ -f "$candidate" ]; then
     ASSETS+=("$candidate")
   else
     warn "跳过缺失的产物: $candidate"
+  fi
+done
+
+# bash 3.2 (macOS default) errors on "${arr[@]}" for an empty array under
+# `set -u`, hence the ${arr[@]+...} guard.
+for extra in ${EXTRA_ASSETS[@]+"${EXTRA_ASSETS[@]}"}; do
+  [ -n "$extra" ] || continue
+  if [ -f "$extra" ]; then
+    ASSETS+=("$extra")
+  else
+    die "指定的 --asset 不存在: $extra"
   fi
 done
 
@@ -154,14 +162,16 @@ for asset in "${ASSETS[@]}"; do
 done
 
 # --- release notes ----------------------------------------------------------
-if [ -z "$NOTES_FILE" ] && [ -f "$SCRIPT_DIR/RELEASE_NOTES.md" ]; then
+if [ -n "$NOTES_FILE" ]; then
+  [ -f "$NOTES_FILE" ] || die "指定的 --notes-file 不存在: $NOTES_FILE"
+elif [ -f "$SCRIPT_DIR/RELEASE_NOTES.md" ]; then
   NOTES_FILE="$SCRIPT_DIR/RELEASE_NOTES.md"
 fi
 
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 
-if [ -n "$NOTES_FILE" ] && [ -f "$NOTES_FILE" ]; then
+if [ -n "$NOTES_FILE" ]; then
   cp "$NOTES_FILE" "$TMP_DIR/notes.md"
   NOTES_SOURCE="${NOTES_FILE#"$REPO_ROOT"/}"
 else
@@ -171,19 +181,23 @@ else
     printf '| 平台 | 文件 |\n| --- | --- |\n'
     [ -f "$APK_PATH" ] && printf '| Android | `%s` |\n' "$(basename "$APK_PATH")"
     [ -f "$DMG_PATH" ] && printf '| macOS (Apple Silicon) | `%s` |\n' "$(basename "$DMG_PATH")"
-    printf '\n- macOS 包为 ad-hoc 签名、未公证，首次打开若被拦下请右键 →「打开」。\n'
-    printf -- '- Android 包为 debug 签名，可直接覆盖安装并保留数据。\n'
+    for extra in ${EXTRA_ASSETS[@]+"${EXTRA_ASSETS[@]}"}; do
+      printf '| 附件 | `%s` |\n' "$(basename "$extra")"
+    done
+    printf '\n'
+    [ -f "$DMG_PATH" ] && printf -- '- macOS 包为 ad-hoc 签名、未公证，首次打开若被拦下请右键 →「打开」。\n'
+    [ -f "$APK_PATH" ] && printf -- '- Android 包为 debug 签名，可直接覆盖安装并保留数据。\n'
   } >"$TMP_DIR/notes.md"
   NOTES_SOURCE="自动生成"
 fi
 
 # Checksums make the release verifiable without trusting the upload.
-(
-  cd "$TMP_DIR" || exit 1
-  for asset in "${ASSETS[@]}"; do
-    shasum -a 256 "$asset" | sed "s|  .*/|  |" >>SHA256SUMS.txt
-  done
-)
+for asset in "${ASSETS[@]}"; do
+  (
+    cd "$(dirname "$asset")" || exit 1
+    shasum -a 256 "$(basename "$asset")"
+  ) >>"$TMP_DIR/SHA256SUMS.txt"
+done
 ASSETS+=("$TMP_DIR/SHA256SUMS.txt")
 
 # --- plan -------------------------------------------------------------------
@@ -239,9 +253,32 @@ else
       "$api/repos/$REPO/releases/assets/$1" >/dev/null
   }
 
+  # GitHub's /releases/tags/<tag> returns 404 for draft releases, so check the
+  # full releases list when looking for an existing draft release.
   http_code="$(curl -sS -o "$TMP_DIR/release.json" -w '%{http_code}' \
     -H "$auth_header" -H 'Accept: application/vnd.github+json' \
     "$api/repos/$REPO/releases/tags/$TAG")"
+
+  if [ "$http_code" = "404" ] && [ "$DRAFT" = "1" ]; then
+    list_code="$(curl -sS -o "$TMP_DIR/releases.json" -w '%{http_code}' \
+      -H "$auth_header" -H 'Accept: application/vnd.github+json' \
+      "$api/repos/$REPO/releases?per_page=100")"
+    if [ "$list_code" = "200" ]; then
+      found_draft="$(node -e '
+        const fs = require("fs");
+        const [listPath, tag, outPath] = process.argv.slice(1);
+        const list = JSON.parse(fs.readFileSync(listPath, "utf8"));
+        const match = list.find((r) => r.tag_name === tag && r.draft);
+        if (match) {
+          fs.writeFileSync(outPath, JSON.stringify(match));
+          process.stdout.write("1");
+        }
+      ' "$TMP_DIR/releases.json" "$TAG" "$TMP_DIR/release.json")"
+      if [ "$found_draft" = "1" ]; then
+        http_code="200"
+      fi
+    fi
+  fi
 
   case "$http_code" in
     200)
@@ -280,15 +317,18 @@ else
   esac
 
   release_id="$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).id' "$TMP_DIR/release.json")"
-  asset_ids="$(node -p '
-    const r = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
-    (r.assets || []).map((a) => a.id + " " + a.name).join("\n");
-  ' "$TMP_DIR/release.json")"
 
   for asset in "${ASSETS[@]}"; do
     name="$(basename "$asset")"
+    encoded_name="$(node -p 'encodeURIComponent(process.argv[1])' "$name")"
     # --clobber semantics: replace a same-named asset from an earlier run.
-    existing_id="$(printf '%s\n' "$asset_ids" | awk -v n="$name" '$2 == n { print $1 }')"
+    existing_id="$(node -e '
+      const fs = require("fs");
+      const [relPath, targetName] = process.argv.slice(1);
+      const r = JSON.parse(fs.readFileSync(relPath, "utf8"));
+      const hit = (r.assets || []).find((a) => a.name === targetName);
+      if (hit) process.stdout.write(String(hit.id));
+    ' "$TMP_DIR/release.json" "$name")"
     if [ -n "$existing_id" ]; then
       info "替换已有产物 $name"
       api_delete "$existing_id" || die "删除旧产物失败: $name"
@@ -299,7 +339,7 @@ else
       -H "$auth_header" -H 'Accept: application/vnd.github+json' \
       -H 'Content-Type: application/octet-stream' \
       --data-binary @"$asset" \
-      "$uploads/repos/$REPO/releases/$release_id/assets?name=$name")"
+      "$uploads/repos/$REPO/releases/$release_id/assets?name=$encoded_name")"
     if [ "$upload_code" != "201" ]; then
       die "上传 $name 失败 (HTTP $upload_code): $(cat "$TMP_DIR/upload.json")"
     fi

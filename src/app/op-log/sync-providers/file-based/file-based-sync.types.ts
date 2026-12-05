@@ -7,7 +7,7 @@ import {
   type FileBasedSnapshotRef,
   type FileBasedSplitTombstone,
 } from '@sp/sync-providers/file-based';
-import type { ArchiveModel } from '../../../features/time-tracking/time-tracking.model';
+import type { ArchiveModel } from '../../model/legacy-compat-models';
 import { CompactOperation } from '../../persistence/compact/compact-operation.types';
 
 export { FILE_BASED_SYNC_CONSTANTS };

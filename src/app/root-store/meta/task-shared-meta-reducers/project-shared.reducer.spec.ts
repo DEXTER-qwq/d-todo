@@ -4,8 +4,12 @@ import { TaskSharedActions } from '../task-shared.actions';
 import { RootState } from '../../root-state';
 import { TASK_FEATURE_NAME } from '../../../features/tasks/store/task.reducer';
 import { PROJECT_FEATURE_NAME } from '../../../features/project/store/project.reducer';
-import { TIME_TRACKING_FEATURE_KEY } from '../../../features/time-tracking/store/time-tracking.reducer';
-import { TimeTrackingState } from '../../../features/time-tracking/time-tracking.model';
+import {
+  NOTE_FEATURE_NAME,
+  Note,
+  TIME_TRACKING_FEATURE_KEY,
+  TimeTrackingState,
+} from '../../../op-log/model/legacy-compat-models';
 import { Task, TaskWithSubTasks } from '../../../features/tasks/task.model';
 import { Action, ActionReducer } from '@ngrx/store';
 import {
@@ -19,9 +23,6 @@ import {
 import { TASK_REPEAT_CFG_FEATURE_NAME } from '../../../features/task-repeat-cfg/store/task-repeat-cfg.selectors';
 import { INBOX_PROJECT } from '../../../features/project/project.const';
 import { Project } from '../../../features/project/project.model';
-import { Note } from '../../../features/note/note.model';
-import { moveNoteToOtherProject } from '../../../features/note/store/note.actions';
-import { NOTE_FEATURE_NAME } from '../../../features/note/store/note.reducer';
 import {
   DEFAULT_TASK_REPEAT_CFG,
   TaskRepeatCfg,
@@ -475,51 +476,6 @@ describe('projectSharedMetaReducer', () => {
         mockReducer,
         testState,
       );
-    });
-  });
-
-  describe('moveNoteToOtherProject action', () => {
-    const moveNote = (targetProjectId: string) =>
-      moveNoteToOtherProject({
-        note: { id: 'note1', projectId: 'project1' } as Note,
-        targetProjectId,
-      });
-
-    const withNote1 = (): RootState => {
-      const testState = addInbox(createBaseState());
-      testState[NOTE_FEATURE_NAME] = {
-        ids: ['note1'],
-        entities: { note1: { id: 'note1', projectId: 'project1' } as Note },
-        todayOrder: [],
-      };
-      return testState;
-    };
-
-    it('should forward a move into a deleted project as a move to the Inbox (#10744)', () => {
-      const testState = withNote1();
-
-      metaReducer(testState, moveNote('deleted-project'));
-
-      expect(mockReducer.calls.mostRecent().args[1]).toEqual(moveNote(INBOX_PROJECT.id));
-    });
-
-    it('should forward a move into an existing project unchanged', () => {
-      const testState = withNote1();
-      const action = moveNote('project1');
-
-      metaReducer(testState, action);
-
-      expect(mockReducer.calls.mostRecent().args[1]).toBe(action);
-    });
-
-    it('should drop a move of a note this device no longer has', () => {
-      const testState = withNote1();
-      testState[NOTE_FEATURE_NAME] = { ids: [], entities: {}, todayOrder: [] };
-
-      const result = metaReducer(testState, moveNote('project1'));
-
-      expect(result).toBe(testState);
-      expect(mockReducer).not.toHaveBeenCalled();
     });
   });
 

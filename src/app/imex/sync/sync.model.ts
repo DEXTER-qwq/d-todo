@@ -1,16 +1,18 @@
 import { GlobalConfigState } from '../../features/config/global-config.model';
 import { TaskArchive, TaskState } from '../../features/tasks/task.model';
 import { Reminder } from '../../features/reminder/reminder.model';
-import { MetricState } from '../../features/metric/metric.model';
+import {
+  BoardsState,
+  IssueProviderState,
+  MetricState,
+  NoteState,
+} from '../../op-log/model/legacy-compat-models';
 import { TaskRepeatCfgState } from '../../features/task-repeat-cfg/task-repeat-cfg.model';
 import { TagState } from '../../features/tag/tag.model';
 import { SimpleCounterState } from '../../features/simple-counter/simple-counter.model';
 import { ProjectArchive } from '../../features/project/project-archive.model';
 import { ProjectState } from '../../features/project/project.model';
-import { NoteState } from '../../features/note/note.model';
 import { PlannerState } from '../../features/planner/store/planner.reducer';
-import { IssueProviderState } from '../../features/issue/issue.model';
-import { BoardsState } from '../../features/boards/store/boards.reducer';
 import { MenuTreeState } from '../../features/menu-tree/store/menu-tree.model';
 import { SectionState } from '../../features/section/section.model';
 

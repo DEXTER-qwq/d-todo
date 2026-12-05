@@ -16,7 +16,7 @@ packaging/
 ├── release.sh           # 把 out/ 里的产物发布到 GitHub Release
 ├── _common.sh           # 共用逻辑（JDK 探测、Electron 缓存/镜像、版本号）
 └── out/                 # 产物（已加入 .gitignore）
-    ├── android/app-fdroid-debug.apk
+    ├── android/app-debug.apk
     └── mac/
         ├── d todo.app
         └── d-todo-<version>-arm64.dmg
@@ -39,10 +39,10 @@ bash packaging/build-all.sh        # APK + DMG
 bash packaging/build-all.sh
 
 # 先演练，确认仓库、tag 和待上传文件
-bash packaging/release.sh --tag v1.0.0 --dry-run
+bash packaging/release.sh --tag v1.0.2 --dry-run
 
 # 真正发布
-bash packaging/release.sh --tag v1.0.0
+bash packaging/release.sh --tag v1.0.2
 ```
 
 `release.sh` 做的事情：
@@ -50,7 +50,7 @@ bash packaging/release.sh --tag v1.0.0
 - **仓库**：`--repo owner/name` > 环境变量 `GITHUB_REPO` > `origin` 远程地址
 - **认证**：优先用已登录的 `gh` CLI；没有 `gh` 时用 `GITHUB_TOKEN` / `GH_TOKEN`
   调用 REST API（需要 `contents: write`）
-- **上传**：`app-fdroid-debug.apk`、`d-todo-<version>-arm64.dmg`，外加自动生成的
+- **上传**：`app-debug.apk`、`d-todo-<version>-arm64.dmg`，外加自动生成的
   `SHA256SUMS.txt`；release 已存在时覆盖同名产物
 - **说明文字**：默认读 `packaging/RELEASE_NOTES.md`，没有就自动生成一份带产物
   表格和安装说明的简短正文
@@ -67,8 +67,8 @@ Capacitor 的模块固定了 `jvmToolchain(21)`，系统只有 17/24 时会报
 `Cannot find a Java installation ... {languageVersion=21}`。脚本按以下顺序找
 JDK 21：
 
-1. `JAVA_HOME`
-2. 仓库内 `.tmp/jdk21/*/Contents/Home`
+1. 仓库内 `.tmp/jdk21/*/Contents/Home`
+2. `JAVA_HOME`
 3. `/opt/homebrew/opt/openjdk@21`
 4. `/Library/Java/JavaVirtualMachines/*`
 
@@ -85,9 +85,13 @@ tar -xzf .tmp/jdk21/jdk21.tar.gz -C .tmp/jdk21
 electron-builder 默认从 GitHub Release 下载 Electron 和 `app-builder` 等二进制，
 这里会被挡住；脚本改为：
 
-- `--config.electronDist=node_modules/electron/dist`（用已安装的 Electron）
+- `--config.electronDist=node_modules/electron/dist`（用已安装的 Electron；若缺失会自动用 `ELECTRON_MIRROR` 补下载）
 - `ELECTRON_BUILDER_CACHE` 指向仓库内 `.tmp/electron-builder-cache`
 - `ELECTRON_BUILDER_BINARIES_MIRROR` / `ELECTRON_MIRROR` 指向 npmmirror
+
+**Android SDK 自动探测**
+若未设置 `ANDROID_HOME` 且不存在 `android/local.properties`，`build-android.sh` 会自动按
+`ANDROID_SDK_ROOT` → `/opt/homebrew/share/android-commandlinetools` → `~/Library/Android/sdk` 顺序查找。
 
 **沙箱 / 缓存**
 `~/.gradle`、`~/.cache`、`~/Library/Caches` 在沙箱里不可写，所以
@@ -103,7 +107,7 @@ Gradle 缓存放 `.tmp/gradle-home`，Android SDK 用户目录放 `.tmp/android-
 
 | 文件                                 | 说明                                     |
 | ------------------------------------ | ---------------------------------------- |
-| `out/android/app-fdroid-debug.apk`   | debug 签名，覆盖安装即可，数据保留       |
+| `out/android/app-debug.apk`          | debug 签名，覆盖安装即可，数据保留       |
 | `out/mac/d todo.app`                 | 已 ad-hoc 签名，可直接拖进 /Applications |
 | `out/mac/d-todo-<version>-arm64.dmg` | 内含 `.app` + Applications 快捷方式      |
 | `SHA256SUMS.txt`（release 附件）     | 发布时自动生成，校验下载的安装包         |

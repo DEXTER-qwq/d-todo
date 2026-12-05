@@ -3,7 +3,6 @@
 
   <mat-dialog-content>
     @let counter = localCounter();
-    @let chart = chartData();
 
     @if (counter.isTrackStreaks) {
       <section class="streak-info">
@@ -30,23 +29,6 @@
               }
             </strong>
           </div>
-        </div>
-      </section>
-    }
-
-    @if (chart?.datasets?.length) {
-      <section class="chart-section">
-        <div class="chart-wrapper">
-          <lazy-chart
-            [type]="'line'"
-            [datasets]="chart.datasets"
-            [labels]="chart.labels"
-            [options]="chartOptions"
-            [legend]="false"
-            height="auto"
-            (chartClick)="onChartClick($event)"
-          >
-          </lazy-chart>
         </div>
       </section>
     }

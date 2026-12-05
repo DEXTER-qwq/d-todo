@@ -8,7 +8,6 @@ import android.os.SystemClock
 import androidx.core.app.NotificationManagerCompat
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.AndroidJUnit4
-import com.superproductivity.superproductivity.BuildConfig
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -31,9 +30,7 @@ import org.junit.runner.RunWith
  * which only reflects real system notification handling (channels, permission
  * gating, PendingIntent resolution).
  *
- * Run: ./gradlew :app:connectedFdroidDebugAndroidTest (emulator/device required).
- * Only fdroid declares USE_FULL_SCREEN_INTENT; CI runs the play flavor, where the
- * full-screen intent assertions are skipped.
+ * Run: ./gradlew :app:connectedDebugAndroidTest (emulator/device required).
  */
 @RunWith(AndroidJUnit4::class)
 class ReminderNotificationHelperInstrumentedTest {
@@ -88,9 +85,6 @@ class ReminderNotificationHelperInstrumentedTest {
         // where this notification now appears.
         assertEquals(Notification.VISIBILITY_PUBLIC, notification!!.visibility)
         assertEquals(Notification.CATEGORY_ALARM, notification.category)
-        // Only fdroid declares USE_FULL_SCREEN_INTENT; without it the system may
-        // drop the intent, so the remaining checks only hold for fdroid.
-        if (BuildConfig.FLAVOR != "fdroid") return
         assertNotNull(
             "alarm-style reminders must carry a full-screen intent so Android wakes " +
                 "the screen and presents the reminder when it is off (#10071)",

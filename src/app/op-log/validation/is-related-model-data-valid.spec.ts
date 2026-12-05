@@ -6,7 +6,7 @@ import { OP_LOG_SYNC_LOGGER } from '../core/sync-logger.adapter';
 import { createAppDataCompleteMock } from '../../util/app-data-mock';
 import { DEFAULT_TASK } from '../../features/tasks/task.model';
 import { INBOX_PROJECT } from '../../features/project/project.const';
-import { IssueProvider } from '../../features/issue/issue.model';
+import { IssueProvider } from '../model/legacy-compat-models';
 
 describe('isRelatedModelDataValid', () => {
   beforeEach(() => {

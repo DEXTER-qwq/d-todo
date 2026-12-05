@@ -24,7 +24,7 @@ import {
   SyncProviderBase,
 } from '../../sync-providers/provider.interface';
 import { SyncProviderId } from '../../sync-providers/provider.const';
-import type { SuperSyncPrivateCfg } from '@sp/sync-providers/super-sync';
+import { SyncProviderPrivateCfg } from '../../core/types/sync.types';
 import { ActionType, Operation, OpType } from '../../core/operation.types';
 import { UserInputWaitStateService } from '../../../imex/sync/user-input-wait-state.service';
 import { SnackService } from '../../../core/snack/snack.service';
@@ -73,7 +73,7 @@ class RebuildSyncProvider
 
   serverOps: ServerSyncOperation[] = [];
   private _lastServerSeq = 0;
-  private _privateCfg: SuperSyncPrivateCfg = {
+  private _privateCfg: SyncProviderPrivateCfg = {
     accessToken: 'test-token',
     baseUrl: 'https://test.supersync.example',
     isEncryptionEnabled: false,
@@ -137,7 +137,7 @@ class RebuildSyncProvider
   async isReady(): Promise<boolean> {
     return true;
   }
-  async setPrivateCfg(cfg: SuperSyncPrivateCfg): Promise<void> {
+  async setPrivateCfg(cfg: SyncProviderPrivateCfg): Promise<void> {
     this._privateCfg = cfg;
   }
   async getFileRev(): Promise<{ rev: string }> {

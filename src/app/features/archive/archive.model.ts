@@ -1,5 +1,5 @@
 import { TaskArchive } from '../tasks/task.model';
-import { TimeTrackingState } from '../time-tracking/time-tracking.model';
+import { TimeTrackingState } from '../../op-log/model/legacy-compat-models';
 
 /**
  * Model for archived task and time tracking data.

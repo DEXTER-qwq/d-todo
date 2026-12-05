@@ -53,9 +53,6 @@ export class MagicNavConfigService {
   // them for the current session, but a reload starts expanded again.
   private readonly _isProjectsExpanded = signal(true);
   private readonly _isTagsExpanded = signal(lsGetBoolean(LS.IS_TAG_LIST_EXPANDED, true));
-  private readonly _isViewsExpanded = signal(
-    lsGetBoolean(LS.IS_VIEW_LIST_EXPANDED, true),
-  );
 
   // Data signals
   private readonly _mainWorkContext = toSignal(
@@ -163,7 +160,6 @@ export class MagicNavConfigService {
         window.open(item.href, '_blank');
         break;
       case 'action':
-      case 'plugin':
         item.action?.();
         break;
       default:
@@ -333,7 +329,6 @@ export class MagicNavConfigService {
   // Public computed signals for expansion state (for component to check)
   readonly isProjectsExpanded = computed(() => this._isProjectsExpanded());
   readonly isTagsExpanded = computed(() => this._isTagsExpanded());
-  readonly isViewsExpanded = computed(() => this._isViewsExpanded());
 
   // Used by the nav tree component's project visibility/archive menu.
   readonly allUnarchivedProjects = computed(() => this._allUnarchivedProjects());
@@ -350,12 +345,6 @@ export class MagicNavConfigService {
     const newState = !this._isTagsExpanded();
     this._isTagsExpanded.set(newState);
     lsSetItem(LS.IS_TAG_LIST_EXPANDED, newState);
-  }
-
-  private _toggleViewsExpanded(): void {
-    const newState = !this._isViewsExpanded();
-    this._isViewsExpanded.set(newState);
-    lsSetItem(LS.IS_VIEW_LIST_EXPANDED, newState);
   }
 
   // Simple action handlers

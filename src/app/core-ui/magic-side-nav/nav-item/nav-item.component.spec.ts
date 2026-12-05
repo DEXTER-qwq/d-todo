@@ -22,7 +22,6 @@ import {
   WorkContextCommon,
   WorkContextType,
 } from '../../../features/work-context/work-context.model';
-import { PluginIconComponent } from '../../../plugins/ui/plugin-icon/plugin-icon.component';
 
 @Component({
   selector: 'work-context-menu',
@@ -157,7 +156,6 @@ describe('NavItemComponent task count badges', () => {
             MatMenuItem,
             MatMenuModule,
             TranslatePipe,
-            PluginIconComponent,
             WorkContextMenuStub,
             FolderContextMenuStub,
           ],

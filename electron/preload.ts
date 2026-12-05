@@ -1,29 +1,13 @@
 import { ipcRenderer, webFrame, contextBridge, webUtils } from 'electron';
 import { ElectronAPI } from './electronAPI.d';
 import { IS_GNOME_DESKTOP, IS_GNOME_WAYLAND } from './common.const';
-import { IPC, IPCEventValue } from './shared-with-frontend/ipc-events.const';
+import { IPCEventValue } from './shared-with-frontend/ipc-events.const';
 import {
   getDistChannel,
   ElectronDistChannel,
 } from './shared-with-frontend/get-dist-channel';
 import { LocalBackupMeta } from '../src/app/imex/local-backup/local-backup.model';
-import {
-  PluginNodeScriptRequest,
-  PluginNodeScriptResult,
-} from '../packages/plugin-api/src/types';
-import {
-  LocalRestApiRequestPayload,
-  LocalRestApiResponsePayload,
-  LocalRestApiState,
-} from './shared-with-frontend/local-rest-api.model';
-import {
-  createJiraPreloadApiConsumer,
-  toPayloadOnlyIpcListener,
-} from './shared-with-frontend/preload-api';
-import { createOneShotApiConsumer } from './shared-with-frontend/one-shot-api-consumer';
-import { CertTrustElectronApi } from './shared-with-frontend/cert-trust-hosts';
-
-let pluginNodeExecutionApiConsumed = false;
+import { toPayloadOnlyIpcListener } from './shared-with-frontend/preload-api';
 
 const _send: (channel: IPCEventValue, ...args: unknown[]) => void = (channel, ...args) =>
   ipcRenderer.send(channel, ...args);
@@ -31,12 +15,6 @@ const _invoke: (channel: IPCEventValue, ...args: unknown[]) => Promise<unknown> 
   channel,
   ...args
 ) => ipcRenderer.invoke(channel, ...args);
-
-const consumeJiraApi = createJiraPreloadApiConsumer(_invoke);
-const consumeCertTrustApi = createOneShotApiConsumer<CertTrustElectronApi>(() => ({
-  setTrustedHosts: (hosts) =>
-    _invoke('SET_CERT_TRUSTED_HOSTS', hosts).then(() => undefined),
-}));
 
 const ea: ElectronAPI = {
   on: (channel: string, listener: (...args: unknown[]) => void) => {
@@ -56,22 +34,6 @@ const ea: ElectronAPI = {
   listBackups: () => _invoke('BACKUP_LIST') as Promise<LocalBackupMeta[]>,
   loadBackupData: (backupPath) =>
     _invoke('BACKUP_LOAD_DATA', backupPath) as Promise<string>,
-  fileSyncSave: (args) => _invoke('FILE_SYNC_SAVE', args) as Promise<string | Error>,
-  fileSyncLoad: (args) =>
-    _invoke('FILE_SYNC_LOAD', args) as Promise<{
-      rev: string;
-      dataStr: string | undefined;
-    }>,
-  fileSyncRemove: (args) => _invoke('FILE_SYNC_REMOVE', args) as Promise<void>,
-  checkDirExists: (args) => _invoke('CHECK_DIR_EXISTS', args) as Promise<true | Error>,
-
-  pickDirectory: () => _invoke('PICK_DIRECTORY') as Promise<string | Error | undefined>,
-  commitPickedDirectory: () =>
-    _invoke('COMMIT_PICKED_DIRECTORY') as Promise<
-      { path: string; isChanged: boolean } | null | Error
-    >,
-  discardPickedDirectory: () => _invoke('DISCARD_PICKED_DIRECTORY') as Promise<void>,
-  getSyncFolderPath: () => _invoke('GET_SYNC_FOLDER_PATH') as Promise<string | null>,
 
   showOpenDialog: (options: {
     properties: string[];
@@ -169,11 +131,8 @@ const ea: ElectronAPI = {
 
   // SEND
   // ----
-  relaunch: () => _send('RELAUNCH'),
-  exit: () => _send('EXIT'),
   flashFrame: () => _send('FLASH_FRAME'),
   showOrFocus: (opts?: { isReminder?: boolean }) => _send('SHOW_OR_FOCUS', opts),
-  lockScreen: () => _send('LOCK_SCREEN'),
   shutdownNow: () => _send('SHUTDOWN_NOW'),
   reloadMainWin: () => _send('RELOAD_MAIN_WIN'),
   openDevTools: () => _send('OPEN_DEV_TOOLS'),
@@ -182,135 +141,20 @@ const ea: ElectronAPI = {
 
   openPath: (path: string) => _send('OPEN_PATH', path),
   openExternalUrl: (url: string) => _send('OPEN_EXTERNAL', url),
-  saveFileDialog: (filename: string, data: string) =>
-    _invoke('SAVE_FILE_DIALOG', { filename, data }) as Promise<{
-      success: boolean;
-      path?: string;
-    }>,
-  shareNative: (payload: {
-    text?: string;
-    url?: string;
-    title?: string;
-    files?: string[];
-  }) =>
-    _invoke('SHARE_NATIVE', payload) as Promise<{
-      success: boolean;
-      error?: string;
-    }>,
   scheduleRegisterBeforeClose: (id) => _send('REGISTER_BEFORE_CLOSE', { id }),
   unscheduleRegisterBeforeClose: (id) => _send('UNREGISTER_BEFORE_CLOSE', { id }),
   setDoneRegisterBeforeClose: (id) => _send('BEFORE_CLOSE_DONE', { id }),
 
-  setProgressBar: (args) => _send('SET_PROGRESS_BAR', args),
   setDueTaskBadge: (count, iconDataUrl) =>
     _send('SET_DUE_TASK_BADGE', count, iconDataUrl),
 
   sendAppSettingsToElectron: (globalCfg) =>
     _send('TRANSFER_SETTINGS_TO_ELECTRON', globalCfg),
   sendSettingsUpdate: (globalCfg) => _send('UPDATE_SETTINGS', globalCfg),
-  updateTaskWidgetSettings: (cfg) => _send('UPDATE_TASK_WIDGET_SETTINGS', cfg),
-  updateTitleBarDarkMode: (isDarkMode: boolean) =>
-    _send('UPDATE_TITLE_BAR_DARK_MODE', isDarkMode),
   registerGlobalShortcuts: (keyboardCfg) =>
     _send('REGISTER_GLOBAL_SHORTCUTS', keyboardCfg),
-  showFullScreenBlocker: (args) => _send('FULL_SCREEN_BLOCKER', args),
 
   backupAppData: (appData) => _invoke('BACKUP', appData) as Promise<void>,
-
-  updateCurrentTask: (
-    task,
-    isPomodoroEnabled,
-    currentPomodoroSessionTime,
-    isFocusModeEnabled?,
-    currentFocusSessionTime?,
-    focusModeMode?,
-  ) =>
-    _send(
-      'CURRENT_TASK_UPDATED',
-      task,
-      isPomodoroEnabled,
-      currentPomodoroSessionTime,
-      isFocusModeEnabled,
-      currentFocusSessionTime,
-      focusModeMode,
-    ),
-
-  updateTodayTasks: (tasks: any[]) => _send('TODAY_TASKS_UPDATED', tasks),
-
-  onSwitchTask: (listener: (taskId: string) => void) => {
-    // We register the listener directly without using standard 'on' method
-    // Because the standard 'on' method doesn't strip out the event arg like we need
-    ipcRenderer.on('SWITCH_TASK', (_: any, taskId: string) => listener(taskId));
-  },
-
-  consumeJiraApi: () => consumeJiraApi(),
-
-  consumeCertTrustApi: () => consumeCertTrustApi(),
-
-  // Plugin API
-  consumePluginNodeExecutionApi: () => {
-    if (pluginNodeExecutionApiConsumed) {
-      return null;
-    }
-    pluginNodeExecutionApiConsumed = true;
-    return {
-      requestGrant: (
-        pluginId: string,
-        displayInfo?: { name?: string; version?: string },
-      ) =>
-        _invoke('PLUGIN_REQUEST_NODE_EXECUTION_GRANT', pluginId, displayInfo) as Promise<{
-          token: string;
-        } | null>,
-      executeScript: (
-        pluginId: string,
-        grantToken: string,
-        request: PluginNodeScriptRequest,
-      ) =>
-        _invoke(
-          'PLUGIN_EXEC_NODE_SCRIPT',
-          pluginId,
-          grantToken,
-          request,
-        ) as Promise<PluginNodeScriptResult>,
-      revokeGrant: (pluginId: string, grantToken: string) =>
-        _invoke(
-          'PLUGIN_REVOKE_NODE_EXECUTION_GRANT',
-          pluginId,
-          grantToken,
-        ) as Promise<void>,
-      clearConsent: (pluginId: string) =>
-        _invoke('PLUGIN_CLEAR_NODE_EXECUTION_CONSENT', pluginId) as Promise<void>,
-    };
-  },
-
-  // Plugin OAuth
-  pluginOAuthPrepare: (port?: number) =>
-    _invoke('PLUGIN_OAUTH_PREPARE', port) as Promise<{ port: number }>,
-  pluginOAuthStart: (url: string) => _send('PLUGIN_OAUTH_START', { url }),
-  onPluginOAuthCb: (
-    listener: (data: { code?: string; error?: string; state?: string }) => void,
-  ) => {
-    ipcRenderer.on(
-      IPC.PLUGIN_OAUTH_CB,
-      (_: unknown, data: { code?: string; error?: string; state?: string }) =>
-        listener(data),
-    );
-  },
-
-  onLocalRestApiRequest: (listener: (payload: LocalRestApiRequestPayload) => void) => {
-    ipcRenderer.on(IPC.LOCAL_REST_API_REQUEST, (_event, payload) =>
-      listener(payload as LocalRestApiRequestPayload),
-    );
-  },
-  sendLocalRestApiResponse: (payload: LocalRestApiResponsePayload) =>
-    _send(IPC.LOCAL_REST_API_RESPONSE, payload),
-  getLocalRestApiToken: () => _invoke(IPC.LOCAL_REST_API_GET_TOKEN) as Promise<string>,
-  regenerateLocalRestApiToken: () =>
-    _invoke(IPC.LOCAL_REST_API_REGENERATE_TOKEN) as Promise<string>,
-  getLocalRestApiState: () =>
-    _invoke(IPC.LOCAL_REST_API_GET_STATE) as Promise<LocalRestApiState>,
-  setLocalRestApiEnabled: (isEnabled: boolean) =>
-    _invoke(IPC.LOCAL_REST_API_SET_ENABLED, isEnabled) as Promise<LocalRestApiState>,
 };
 
 // Expose ea to window for ipc-event.ts using contextBridge for context isolation

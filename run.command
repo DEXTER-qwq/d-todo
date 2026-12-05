@@ -1,5 +1,5 @@
 #!/bin/bash
-# One-click dev launcher for this Super Productivity fork (macOS).
+# One-click dev launcher for d todo (macOS).
 #
 # Double-click this file in Finder, or run it from a terminal:
 #   ./run.command
@@ -9,7 +9,7 @@
 #      otherwise starts it and waits until it responds.
 #   2. Builds the Electron main process.
 #   3. Launches the desktop app against the dev frontend, using your normal
-#      Super Productivity profile.
+#      d todo profile.
 #   4. When the app quits, stops the dev server if this script started it.
 #
 # Optional environment variables (advanced):
@@ -60,7 +60,7 @@ if [[ ! -x ./node_modules/.bin/electron ]]; then
   exit 1
 fi
 
-echo "=== Super Productivity dev launcher ==="
+echo "=== d todo dev launcher ==="
 
 if curl -fsS "$FRONTEND_URL" >/dev/null 2>&1; then
   echo "Frontend already running at $FRONTEND_URL — reusing it."

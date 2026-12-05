@@ -1,9 +1,7 @@
-import { TaskMultiDragService } from '../../features/tasks/task-multi-drag.service';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { Router } from '@angular/router';
-import { DragDropRegistry } from '@angular/cdk/drag-drop';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { By } from '@angular/platform-browser';
 import { TranslateModule } from '@ngx-translate/core';
@@ -14,8 +12,7 @@ import { MagicNavConfigService } from './magic-nav-config.service';
 import { LayoutService } from '../layout/layout.service';
 import { TaskService } from '../../features/tasks/task.service';
 import { DataInitStateService } from '../../core/data-init/data-init-state.service';
-import { ScheduleExternalDragService } from '../../features/schedule/schedule-week/schedule-external-drag.service';
-import { NavActionItem, NavConfig, NavPluginItem } from './magic-side-nav.model';
+import { NavActionItem, NavConfig } from './magic-side-nav.model';
 import { GlobalConfigService } from '../../features/config/global-config.service';
 
 describe('MagicSideNavComponent', () => {
@@ -71,17 +68,6 @@ describe('MagicSideNavComponent', () => {
       imports: [MagicSideNavComponent, NoopAnimationsModule, TranslateModule.forRoot()],
       providers: [
         {
-          provide: TaskMultiDragService,
-          useValue: {
-            ids: () => [],
-            selectedIds: () => new Set(),
-            selectionSize: () => 0,
-            start: () => {},
-            clear: () => {},
-            canDrop: () => false,
-          },
-        },
-        {
           provide: MagicNavConfigService,
           useValue: navConfigServiceMock,
         },
@@ -111,16 +97,6 @@ describe('MagicSideNavComponent', () => {
           useValue: { isAllDataLoadedInitially$: of(false) },
         },
         { provide: Router, useValue: { events: EMPTY } },
-        { provide: DragDropRegistry, useValue: { pointerUp: EMPTY } },
-        {
-          provide: ScheduleExternalDragService,
-          useValue: {
-            activeTask: signal(null),
-            activeDragRef: signal(null),
-            setActiveTask: jasmine.createSpy('setActiveTask'),
-            setCancelNextDrop: jasmine.createSpy('setCancelNextDrop'),
-          },
-        },
       ],
     }).compileComponents();
   });
@@ -511,24 +487,6 @@ describe('MagicSideNavComponent', () => {
         label: 'Test action',
         icon: 'bug_report',
         type: 'action',
-        action,
-      };
-
-      fixture.componentInstance.onItemClick(item);
-
-      expect(action).not.toHaveBeenCalled();
-      expect(navConfigServiceMock.onNavItemClick).toHaveBeenCalledOnceWith(item);
-    });
-
-    it('dispatches plugin items to the service without executing them directly', () => {
-      fixture = TestBed.createComponent(MagicSideNavComponent);
-      const action = jasmine.createSpy('pluginAction');
-      const item: NavPluginItem = {
-        id: 'test-plugin',
-        label: 'Test plugin',
-        icon: 'extension',
-        type: 'plugin',
-        pluginId: 'test-plugin',
         action,
       };
 

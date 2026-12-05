@@ -14,7 +14,7 @@ import {
   projectAdapter,
 } from '../../../features/project/store/project.reducer';
 import { Project } from '../../../features/project/project.model';
-import { NOTE_FEATURE_NAME } from '../../../features/note/store/note.reducer';
+import { NOTE_FEATURE_NAME } from '../../../op-log/model/legacy-compat-models';
 import { TAG_FEATURE_NAME, tagAdapter } from '../../../features/tag/store/tag.reducer';
 import { Tag } from '../../../features/tag/tag.model';
 import { TODAY_TAG } from '../../../features/tag/tag.const';

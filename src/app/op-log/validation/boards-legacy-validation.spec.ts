@@ -1,6 +1,6 @@
 import { validateAppDataProperty } from './validation-fn';
-import { BoardsState } from '../../features/boards/store/boards.reducer';
-import { BoardCfg, BoardPanelCfg } from '../../features/boards/boards.model';
+import { BoardsState } from '../model/legacy-compat-models';
+import { BoardCfg, BoardPanelCfg } from '../model/legacy-compat-models';
 
 /**
  * Regression guard for the `projectId` → `projectIds` schema migration (#8069).

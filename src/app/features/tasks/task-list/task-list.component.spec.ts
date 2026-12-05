@@ -5,10 +5,8 @@ import { MockStore, provideMockStore } from '@ngrx/store/testing';
 import { CdkDrag, CdkDropList } from '@angular/cdk/drag-drop';
 import { TaskService } from '../task.service';
 import { WorkContextService } from '../../work-context/work-context.service';
-import { IssueService } from '../../issue/issue.service';
 import { TaskViewCustomizerService } from '../../task-view-customizer/task-view-customizer.service';
 import { NO_TAG_GROUP_ID } from '../../task-view-customizer/types';
-import { ScheduleExternalDragService } from '../../schedule/schedule-week/schedule-external-drag.service';
 import { DropListService } from '../../../core-ui/drop-list/drop-list.service';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { of } from 'rxjs';
@@ -116,17 +114,7 @@ describe('TaskListComponent', () => {
             activeWorkContextType: 'TAG',
           },
         },
-        { provide: IssueService, useValue: {} },
         { provide: TaskViewCustomizerService, useValue: { setSort: () => {} } },
-        {
-          provide: ScheduleExternalDragService,
-          useValue: {
-            activeTask: () => null,
-            setActiveTask: () => {},
-            isCancelNextDrop: () => false,
-            setCancelNextDrop: () => {},
-          },
-        },
         {
           provide: DropListService,
           useValue: dropListServiceMock,

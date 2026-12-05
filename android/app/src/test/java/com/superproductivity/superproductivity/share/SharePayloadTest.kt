@@ -82,14 +82,6 @@ class SharePayloadTest {
     }
 
     @Test
-    fun onlySharesWithinTheServerNotesLimitUpload() {
-        val small = SharePayload.build("a".repeat(8 * 1024), null, null)!!
-        val large = SharePayload.build("ä".repeat(4 * 1024 + 1), null, null)!!
-        assertTrue(SharePayload.isUploadable(small))
-        assertFalse(SharePayload.isUploadable(large))
-    }
-
-    @Test
     fun cutsNotesAt100kCodePoints() {
         val payload = SharePayload.build("n".repeat(100_005), null, null)!!
         assertEquals(100_000, payload.getString("notes").length)

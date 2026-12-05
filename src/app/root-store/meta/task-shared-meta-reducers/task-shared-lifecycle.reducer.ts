@@ -15,7 +15,7 @@ import { Task, TaskWithSubTasks } from '../../../features/tasks/task.model';
 import { TODAY_TAG } from '../../../features/tag/tag.const';
 import { INBOX_PROJECT } from '../../../features/project/project.const';
 import { TASK_REPEAT_CFG_FEATURE_NAME } from '../../../features/task-repeat-cfg/store/task-repeat-cfg.selectors';
-import { ISSUE_PROVIDER_FEATURE_KEY } from '../../../features/issue/store/issue-provider.reducer';
+import { ISSUE_PROVIDER_FEATURE_KEY } from '../../../op-log/model/legacy-compat-models';
 import { UNLINKED_ISSUE_FIELDS } from '../../../features/tasks/task-issue-fields';
 import { unique } from '../../../util/unique';
 import {

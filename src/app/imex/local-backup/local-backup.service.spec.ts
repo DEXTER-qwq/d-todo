@@ -9,7 +9,7 @@ import { LocalDraftService } from '../../core/draft/local-draft.service';
 import { SnackService } from '../../core/snack/snack.service';
 import { TranslateService } from '@ngx-translate/core';
 import { ArchiveModel } from '../../features/archive/archive.model';
-import { initialTimeTrackingState } from '../../features/time-tracking/store/time-tracking.reducer';
+import { initialTimeTrackingState } from '../../op-log/model/legacy-compat-models';
 import { CapacitorPlatformService } from '../../core/platform/capacitor-platform.service';
 import { AppDataComplete } from '../../op-log/model/model-config';
 import { T } from '../../t.const';

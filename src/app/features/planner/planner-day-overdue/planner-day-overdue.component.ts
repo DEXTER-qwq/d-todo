@@ -17,7 +17,6 @@ import { dragDelayForTouch } from '../../../util/input-intent';
 import { LayoutService } from '../../../core-ui/layout/layout.service';
 import { TaskMultiDragService } from '../../tasks/task-multi-drag.service';
 import { TaskGroupDragPreviewComponent } from '../../tasks/task-group-drag-preview/task-group-drag-preview.component';
-import { ScheduleExternalDragService } from '../../schedule/schedule-week/schedule-external-drag.service';
 
 @Component({
   selector: 'planner-day-overdue',
@@ -39,7 +38,6 @@ export class PlannerDayOverdueComponent {
   protected readonly multiSelect = inject(TaskMultiSelectService);
   protected readonly multiDrag = inject(TaskMultiDragService);
   private _layoutService = inject(LayoutService);
-  private _externalDragService = inject(ScheduleExternalDragService);
   overdueTasks = input<TaskCopy[] | null>();
   overdueDeadlineTasks = input<TaskCopy[] | null>();
 
@@ -50,26 +48,15 @@ export class PlannerDayOverdueComponent {
   // multi-column grid where cross-column dragging requires horizontal movement.
   protected readonly isXs = this._layoutService.isXs;
 
-  // A single overdue card registers no external drag (unchanged); a selected
-  // group registers its drag so the side nav can move it to a project.
-  onDragStarted(task: TaskCopy, ev: CdkDragStart): void {
+  onDragStarted(task: TaskCopy, _ev: CdkDragStart): void {
     this.multiDrag.start(task, 'PLANNER');
-    if (this.multiDrag.ids().length > 1) {
-      this._externalDragService.setActiveTask(null, ev.source._dragRef);
-    }
   }
 
   onDragEnded(): void {
     this.multiDrag.finish();
-    this._externalDragService.setActiveTask(null);
   }
 
-  // A card released outside every day returns here. Nothing reorders in this
-  // list, but a side-nav group drop asked to skip the next drop: consume it, or
-  // it would swallow the following planner drop.
-  onDropped(): void {
-    this._externalDragService.setCancelNextDrop(false);
-  }
+  onDropped(): void {}
 
   enterPredicate(drag: CdkDrag, drop: CdkDropList): boolean {
     return false;

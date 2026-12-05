@@ -15,17 +15,9 @@ import { pathToFileURL } from 'node:url';
 import { IPC } from './shared-with-frontend/ipc-events.const';
 import { isExternalUrlSchemeAllowed } from './shared-with-frontend/is-external-url-allowed';
 import { isLocalFileUrl, openLocalPath } from './open-url';
-import { getApiUserAgent, isGitLabApiUrl } from './api-user-agent';
 import { readFileSync, watch } from 'fs';
 import { error, log } from 'electron-log/main';
 import { IS_MAC, IS_LINUX, IS_GNOME_WAYLAND } from './common.const';
-import {
-  destroyTaskWidget,
-  getIsTaskWidgetAlwaysShow,
-  getIsTaskWidgetUserForcedVisible,
-  hideTaskWidget,
-  showTaskWidget,
-} from './task-widget/task-widget';
 import { getStartMinimizedMode } from './start-minimized';
 import { getIsQuiting, setIsQuiting } from './shared-state';
 import { createMenuTemplate } from './menu';
@@ -49,11 +41,9 @@ import {
   parseStoredBounds,
   setRestoreBounds,
 } from './window-restore-bounds';
-import { markGpuStartupSuccess } from './gpu-startup-guard';
 import { isAppOriginUrl } from './navigation-guard';
 import { assertSecureWebPreferences } from './web-preferences-guard';
 import { isAllowedSessionPermission } from './session-permissions';
-import { applyJiraImageAuth } from './jira-image-auth';
 
 // Long enough to outlast a resize or move gesture, so a drag records one
 // sample rather than one per frame.
@@ -241,7 +231,6 @@ export const createWindow = async ({
     // frame: true,
   });
 
-  const apiUserAgent = getApiUserAgent(app.getVersion());
   // see: https://pratikpc.medium.com/bypassing-cors-with-electron-ab7eaf331605
   mainWin.webContents.session.webRequest.onBeforeSendHeaders((details, callback) => {
     const { requestHeaders } = details;
@@ -259,40 +248,6 @@ export const createWindow = async ({
     removeKeyInAnyCase(requestHeaders, 'priority');
     removeKeyInAnyCase(requestHeaders, 'accept');
 
-    // NOTE this is needed for GitHub api requests to work :(
-    // office365 needs a User-Agent as well (#4677)
-    if (
-      ['github.com', 'office365.com', 'outlook.live.com'].includes(
-        new URL(details.url).hostname,
-      )
-    ) {
-      removeKeyInAnyCase(requestHeaders, 'User-Agent');
-    } else if (isGitLabApiUrl(details.url)) {
-      // Anubis-protected instances challenge browser UAs (#10650)
-      removeKeyInAnyCase(requestHeaders, 'User-Agent');
-      requestHeaders['User-Agent'] = apiUserAgent;
-    }
-    // WebDavHttpAdapter marks desktop uploads because renderer fetch refuses to
-    // set Connection itself. Consume the marker here; it must not reach the
-    // server. The literal below mirrors that adapter's ELECTRON_UPLOAD_HEADER
-    // and is pinned to it by electron/webdav-connection.test.cjs — the two
-    // build targets cannot import each other.
-    const webdavUploadHeader = Object.keys(requestHeaders).find(
-      (key) => key.toLowerCase() === 'x-superproductivity-webdav-upload',
-    );
-    if (webdavUploadHeader) {
-      delete requestHeaders[webdavUploadHeader];
-      // #9985: avoid verifying on a PUT connection retaining the old file.
-      // HTTP/1.1 only — Connection is a connection-specific header that RFC 9113
-      // forbids over HTTP/2, so any conformant client drops it there. The
-      // WebdavApi verification retry budget is the cross-protocol safety net;
-      // the reported STRATO HiDrive failure was reproduced over HTTP/1.1.
-      if (details.method === 'PUT') {
-        removeKeyInAnyCase(requestHeaders, 'Connection');
-        requestHeaders.Connection = 'close';
-      }
-    }
-    applyJiraImageAuth(details.url, requestHeaders, details.resourceType);
     callback({ requestHeaders });
   });
 
@@ -562,19 +517,6 @@ export const createWindow = async ({
   // listen for app ready
   ipcMain.on(IPC.APP_READY, () => {
     mainWinModule.isAppReady = true;
-    // Signal the GPU startup guard that the full boot chain completed
-    // (including Angular init) — not just that the compositor painted a
-    // frame. This avoids clearing the crash counter on blank/broken
-    // renderers that still fire `ready-to-show`.
-    markGpuStartupSuccess();
-  });
-
-  // Register F11 key handler for fullscreen toggle
-  mainWin.webContents.on('before-input-event', (event, input) => {
-    if (input.type === 'keyDown' && input.key === 'F11') {
-      event.preventDefault();
-      mainWin.setFullScreen(!mainWin.isFullScreen());
-    }
   });
 
   // Notify renderer of fullscreen state changes (used for app border visibility)
@@ -600,23 +542,6 @@ export const createWindow = async ({
       mainWin.webContents.send(IPC.ENTER_FULL_SCREEN);
     }
   });
-
-  // Listen for theme changes to update title bar overlay color and symbol
-  if (isUseCustomWindowTitleBar && !IS_MAC) {
-    ipcMain.on(IPC.UPDATE_TITLE_BAR_DARK_MODE, (ev, isDarkMode: boolean) => {
-      try {
-        const symbolColor = isDarkMode ? '#fff' : '#000';
-        mainWin.setTitleBarOverlay({
-          color: getTitleBarColor(isDarkMode),
-          symbolColor,
-          height: WCO_HEIGHT,
-        });
-      } catch (e) {
-        // setTitleBarOverlay may not be available on all platforms
-        log('Failed to update title bar overlay:', e);
-      }
-    });
-  }
 
   return mainWin;
 };
@@ -719,36 +644,6 @@ function initWinEventListeners(app: Electron.App): void {
   appCloseHandler(app);
   appMinimizeHandler(app);
 
-  // Handle restore and show events to hide task widget. `getIsTaskWidgetUserForcedVisible()`
-  // keeps the widget up when the user explicitly revealed it via the global shortcut.
-  mainWin.on('restore', () => {
-    if (!getIsTaskWidgetAlwaysShow() && !getIsTaskWidgetUserForcedVisible()) {
-      hideTaskWidget();
-    }
-  });
-
-  mainWin.on('show', () => {
-    if (!getIsTaskWidgetAlwaysShow() && !getIsTaskWidgetUserForcedVisible()) {
-      hideTaskWidget();
-    }
-  });
-
-  mainWin.on('focus', () => {
-    if (
-      mainWin.isVisible() &&
-      !mainWin.isMinimized() &&
-      !getIsTaskWidgetAlwaysShow() &&
-      !getIsTaskWidgetUserForcedVisible()
-    ) {
-      hideTaskWidget();
-    }
-  });
-
-  // Handle hide event to show task widget
-  mainWin.on('hide', () => {
-    showTaskWidget();
-  });
-
   // #10058: keep our own copy of the un-maximized geometry. Debounced because
   // resize and move fire continuously while the user drags; only the settled
   // value matters, and a sample lost to a crash leaves the previous one in place.
@@ -828,8 +723,6 @@ const appCloseHandler = (app: App): void => {
 
   const _quitApp = (): void => {
     setIsQuiting(true);
-    // Destroy task widget before closing main window to ensure window-all-closed fires
-    destroyTaskWidget();
     mainWin.close();
   };
 
@@ -843,8 +736,6 @@ const appCloseHandler = (app: App): void => {
     ids = ids.filter((idIn) => idIn !== id);
     log(IPC.BEFORE_CLOSE_DONE, id, ids);
     if (ids.length === 0) {
-      // Destroy task widget before closing main window
-      destroyTaskWidget();
       mainWin.close();
     } else if (mainWin && !mainWin.isDestroyed()) {
       // Holds that wait for the others (sync before close) act once they are
@@ -892,9 +783,6 @@ const appMinimizeHandler = (app: App): void => {
     // TODO find reason for the typing error
     // @ts-ignore
     mainWin.on('minimize', () => {
-      // There is no tray to minimize into; keep the normal minimize and show
-      // the task widget alongside it.
-      showTaskWidget();
       if (IS_MAC) {
         app.dock?.show();
       }

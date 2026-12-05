@@ -1,69 +1,31 @@
-import { inject, Injectable } from '@angular/core';
-import { Store } from '@ngrx/store';
-import {
-  BatchedTimeSyncAccumulator,
-  BatchedTimeSyncEntry,
-} from '../../core/util/batched-time-sync-accumulator';
+import { Injectable } from '@angular/core';
+import { BatchedTimeSyncEntry } from '../../core/util/batched-time-sync-accumulator';
 import { AppStateSnapshot } from '../../op-log/core/types/backup.types';
-import { RootState } from '../../root-store/root-state';
-import { syncTimeSpent } from '../time-tracking/store/time-tracking.actions';
-import { TaskState } from './task.model';
-import { projectPendingTimeFromTaskState } from './util/project-pending-time-from-task-state';
 
 /**
- * Owns the task-time batching state shared by live tracking and replay-safe snapshots.
+ * No-op shim retained for StateSnapshotService compatibility now that built-in
+ * time tracking is removed.
  */
 @Injectable({ providedIn: 'root' })
 export class TaskTimeSyncService {
-  private static readonly SYNC_INTERVAL_MS = 5 * 60 * 1000;
-  private readonly _store = inject<Store<RootState>>(Store);
-  private readonly _accumulator = new BatchedTimeSyncAccumulator(
-    TaskTimeSyncService.SYNC_INTERVAL_MS,
-    (taskId, date, duration) => {
-      this._store.dispatch(syncTimeSpent({ taskId, date, duration }));
-    },
-  );
-
-  accumulate(taskId: string, duration: number, date: string): void {
-    this._accumulator.accumulate(taskId, duration, date);
-  }
+  accumulate(_taskId: string, _duration: number, _date: string): void {}
 
   shouldFlush(): boolean {
-    return this._accumulator.shouldFlush();
+    return false;
   }
 
-  flush(): void {
-    this._accumulator.flush();
-  }
+  flush(): void {}
 
-  flushOne(taskId: string): void {
-    this._accumulator.flushOne(taskId);
-  }
+  flushOne(_taskId: string): void {}
 
-  clearOne(taskId: string): void {
-    this._accumulator.clearOne(taskId);
-  }
+  clearOne(_taskId: string): void {}
 
-  clear(): void {
-    this._accumulator.clear();
-  }
+  clear(): void {}
 
   projectSnapshot(
     snapshot: AppStateSnapshot,
-    additionalPendingEntries: BatchedTimeSyncEntry[] = [],
+    _additionalPendingEntries: BatchedTimeSyncEntry[] = [],
   ): AppStateSnapshot {
-    const pendingEntries = [
-      ...this._accumulator.getPendingEntries(),
-      ...additionalPendingEntries,
-    ];
-    if (pendingEntries.length === 0) {
-      return snapshot;
-    }
-
-    const taskState = snapshot.task as TaskState;
-    const projectedTaskState = projectPendingTimeFromTaskState(taskState, pendingEntries);
-    return projectedTaskState === taskState
-      ? snapshot
-      : { ...snapshot, task: projectedTaskState };
+    return snapshot;
   }
 }

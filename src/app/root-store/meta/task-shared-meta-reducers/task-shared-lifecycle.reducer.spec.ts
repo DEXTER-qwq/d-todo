@@ -9,8 +9,8 @@ import { Task, TaskWithSubTasks } from '../../../features/tasks/task.model';
 import { Action, ActionReducer } from '@ngrx/store';
 import { INBOX_PROJECT } from '../../../features/project/project.const';
 import { TASK_REPEAT_CFG_FEATURE_NAME } from '../../../features/task-repeat-cfg/store/task-repeat-cfg.selectors';
-import { ISSUE_PROVIDER_FEATURE_KEY } from '../../../features/issue/store/issue-provider.reducer';
-import { IssueProvider } from '../../../features/issue/issue.model';
+import { ISSUE_PROVIDER_FEATURE_KEY } from '../../../op-log/model/legacy-compat-models';
+import { IssueProvider } from '../../../op-log/model/legacy-compat-models';
 import {
   createBaseState,
   createMockProject,

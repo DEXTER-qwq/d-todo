@@ -35,81 +35,65 @@
   ></div>
 }
 <!-- -->
-<!--
-  Perf note: the @else branch means toggling the focus overlay destroys and
-  rebuilds the entire app shell (side nav, router outlet, work view, every task
-  row). @defer only delays loading the overlay; it does not keep the shell
-  alive. Rendering the overlay as an absolutely positioned sibling and hiding
-  the shell with CSS would avoid the teardown. Only visible when profiling
-  overlay *close*.
--->
-@if (isShowFocusOverlay()) {
-  @defer (on immediate) {
-    <focus-mode-overlay @warp></focus-mode-overlay>
-  }
-} @else {
-  <div
-    class="app-container"
-    [style.height]="iosShellHeight()"
-    [style.min-height]="iosShellHeight()"
-    [class.is-multi-selecting]="isMultiSelecting()"
-    [class.has-vertical-action-bar]="isVerticalActionBar()"
-    [class.app-entrance]="isAppEntrance() && isDataLoaded()"
-    [dir]="isRTL ? 'rtl' : 'ltr'"
+<div
+  class="app-container"
+  [class.is-multi-selecting]="isMultiSelecting()"
+  [class.has-vertical-action-bar]="isVerticalActionBar()"
+  [class.app-entrance]="isAppEntrance() && isDataLoaded()"
+  [dir]="isRTL ? 'rtl' : 'ltr'"
+>
+  <magic-side-nav
+    #magicSideNav
+    [activeWorkContextId]="getActiveWorkContextId()"
   >
-    <magic-side-nav
-      #magicSideNav
-      [activeWorkContextId]="getActiveWorkContextId()"
-    >
-    </magic-side-nav>
+  </magic-side-nav>
 
-    <main
-      #mainContent
-      class="main-content"
-    >
-      <right-panel>
-        <header
-          [class.isNotScrolled]="!layoutService.isWorkViewScrolled()"
-          class="header-wrapper"
-        >
-          <main-header (toggleMobileNav)="magicSideNav.toggleMobileNav()"></main-header>
-
-          <banner></banner>
-          <global-progress-bar></global-progress-bar>
-        </header>
-
-        <!-- Pages render only with their data (not every route has a guard that
-             waits for it); the entrance animates the first one in. -->
-        @if (isDataLoaded()) {
-          <div
-            #routeWrapper
-            [@warpRoute]="getPage(o)"
-            [@.disabled]="isAppEntrance()"
-            class="route-wrapper"
-          >
-            <router-outlet #o="outlet"></router-outlet>
-          </div>
-        }
-      </right-panel>
-      <task-multi-select-bar></task-multi-select-bar>
-    </main>
-
-    @if (
-      isShowMobileButtonNav() &&
-      !layoutService.isMobileSideNavOpen() &&
-      !layoutService.isShowAddTaskBar()
-    ) {
-      <button
-        class="mobile-add-fab"
-        type="button"
-        (click)="layoutService.showAddTaskBar()"
-        [attr.aria-label]="T.GCF.KEYBOARD.GLOBAL_ADD_TASK | translate"
+  <main
+    #mainContent
+    class="main-content"
+  >
+    <right-panel>
+      <header
+        [class.isNotScrolled]="!layoutService.isWorkViewScrolled()"
+        class="header-wrapper"
       >
-        <span aria-hidden="true">+</span>
-      </button>
-    }
-  </div>
-}
+        <main-header (toggleMobileNav)="magicSideNav.toggleMobileNav()"></main-header>
+
+        <banner></banner>
+        <global-progress-bar></global-progress-bar>
+      </header>
+
+      <!-- Pages render only with their data (not every route has a guard that
+           waits for it); the entrance animates the first one in. -->
+      @if (isDataLoaded()) {
+        <div
+          #routeWrapper
+          [@warpRoute]="getPage(o)"
+          [@.disabled]="isAppEntrance()"
+          class="route-wrapper"
+        >
+          <router-outlet #o="outlet"></router-outlet>
+        </div>
+      }
+    </right-panel>
+    <task-multi-select-bar></task-multi-select-bar>
+  </main>
+
+  @if (
+    isShowMobileButtonNav() &&
+    !layoutService.isMobileSideNavOpen() &&
+    !layoutService.isShowAddTaskBar()
+  ) {
+    <button
+      class="mobile-add-fab"
+      type="button"
+      (click)="layoutService.showAddTaskBar()"
+      [attr.aria-label]="T.GCF.KEYBOARD.GLOBAL_ADD_TASK | translate"
+    >
+      <span aria-hidden="true">+</span>
+    </button>
+  }
+</div>
 <!-- -->
 
 <!-- One host for part 1 and the tour, so the chip can slide from one into the other.

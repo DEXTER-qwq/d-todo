@@ -6,7 +6,7 @@ import { SnackService } from '../../core/snack/snack.service';
 import { DEFAULT_TASK, Task } from '../../features/tasks/task.model';
 import { TASK_FEATURE_NAME, taskReducer } from '../../features/tasks/store/task.reducer';
 import { PROJECT_FEATURE_NAME } from '../../features/project/store/project.reducer';
-import { TIME_TRACKING_FEATURE_KEY } from '../../features/time-tracking/store/time-tracking.reducer';
+import { TIME_TRACKING_FEATURE_KEY } from '../model/legacy-compat-models';
 import { RootState } from '../../root-store/root-state';
 import { createCombinedTaskSharedMetaReducer } from '../../root-store/meta/task-shared-meta-reducers/test-helpers';
 import { createBaseState } from '../../root-store/meta/task-shared-meta-reducers/test-utils';
@@ -15,7 +15,7 @@ import {
   NOTE_FEATURE_NAME,
   initialNoteState,
   noteReducer,
-} from '../../features/note/store/note.reducer';
+} from '../model/legacy-compat-models';
 import {
   SECTION_FEATURE_NAME,
   initialSectionState,

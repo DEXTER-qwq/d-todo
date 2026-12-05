@@ -17,6 +17,11 @@ npm run buildFrontend:stage:es6
 info "Compiling Electron main/preload"
 npm run electron:build
 
+if [ ! -d "$REPO_ROOT/node_modules/electron/dist" ]; then
+  info "Electron binary missing; downloading via ELECTRON_MIRROR"
+  node "$REPO_ROOT/node_modules/electron/install.js"
+fi
+
 info "Packaging .app (electronDist = node_modules/electron/dist)"
 npx electron-builder \
   --mac \
@@ -29,10 +34,10 @@ npx electron-builder \
 
 info "Signing (ad-hoc)"
 codesign --force --deep -s - "$MAC_APP_SRC"
-codesign --verify --deep "$MAC_APP_SRC"
 
 rm -rf "$DEST_APP"
-cp -R "$MAC_APP_SRC" "$DEST_APP"
+ditto "$MAC_APP_SRC" "$DEST_APP"
+codesign --verify --deep "$DEST_APP"
 
 info "App → ${DEST_APP#"$REPO_ROOT"/}"
 du -sh "$DEST_APP"

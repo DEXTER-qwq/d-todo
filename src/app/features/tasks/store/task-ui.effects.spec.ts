@@ -1,4 +1,3 @@
-import { PLAINSPACE_TYPE } from '../../issue/issue.const';
 import { TestBed } from '@angular/core/testing';
 import { defer, of, Subject, take } from 'rxjs';
 import { TaskUiEffects } from './task-ui.effects';
@@ -501,14 +500,6 @@ describe('TaskUiEffects', () => {
           }),
         ),
       ).toBe(T.F.TASK.S.DELETED_FIND_IN_SEARCH);
-    });
-
-    it('gives no trash hint for a Plainspace task, which is not trashed', () => {
-      expect(
-        deletedSnackMsg(
-          createMockTaskWithSubTasks({ title: 'Shared', issueType: PLAINSPACE_TYPE }),
-        ),
-      ).toBe(T.F.TASK.S.DELETED);
     });
   });
 

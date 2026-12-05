@@ -6,7 +6,6 @@ import { TaskArchiveOrchestratorService } from '../../task-archive-orchestrator.
 import { provideMockStore, MockStore } from '@ngrx/store/testing';
 import { TaskRepeatCfgService } from '../../../task-repeat-cfg/task-repeat-cfg.service';
 import { MatDialog } from '@angular/material/dialog';
-import { IssueService } from '../../../issue/issue.service';
 import { SnackService } from '../../../../core/snack/snack.service';
 import { ProjectService } from '../../../project/project.service';
 import { GlobalConfigService } from '../../../config/global-config.service';
@@ -27,9 +26,6 @@ import { By } from '@angular/platform-browser';
 import { MatMenu } from '@angular/material/menu';
 import { TaskMultiSelectService } from '../../task-multi-select.service';
 import { T } from '../../../../t.const';
-import { PluginTaskContextMenuRegistryService } from '../../../../plugins/plugin-task-context-menu-registry.service';
-import { IssueSyncStateService } from '../../../issue/two-way-sync/issue-sync-state.service';
-import { PlainspaceHandoffService } from '../../../issue/providers/plainspace/plainspace-handoff.service';
 
 const projectInTreeOrder = (id: string, title: string): Project =>
   ({
@@ -93,10 +89,6 @@ describe('TaskContextMenuInnerComponent', () => {
           },
         },
         { provide: MatDialog, useValue: { open: () => ({ afterClosed: () => of() }) } },
-        {
-          provide: IssueService,
-          useValue: { issueLink: () => Promise.resolve('') },
-        },
         { provide: SnackService, useValue: {} },
         {
           provide: ProjectService,
@@ -212,111 +204,6 @@ describe('TaskContextMenuInnerComponent', () => {
     });
   });
 
-  describe('plugin task context menu entries', () => {
-    let registry: PluginTaskContextMenuRegistryService;
-
-    beforeEach(() => {
-      registry = TestBed.inject(PluginTaskContextMenuRegistryService);
-      registry.unregisterPlugin('plugin-a');
-    });
-
-    it('does not invoke plugin callbacks while rendering the menu', () => {
-      const onClick = jasmine.createSpy('onClick');
-      registry.register('plugin-a', {
-        id: 'action',
-        label: 'Run action',
-        onClick,
-      });
-
-      component.taskSet = {
-        ...DEFAULT_TASK,
-        id: 'task-1',
-      } as Task;
-      fixture.detectChanges();
-
-      expect(component.pluginTaskContextMenuEntries()).toHaveSize(1);
-      expect(onClick).not.toHaveBeenCalled();
-    });
-
-    it('passes only the exact task id when the plugin action is selected', async () => {
-      const onClick = jasmine.createSpy('onClick');
-      registry.register('plugin-a', {
-        id: 'action',
-        label: 'Run action',
-        onClick,
-      });
-      component.taskSet = {
-        ...DEFAULT_TASK,
-        id: 'task-1',
-      } as Task;
-
-      await component.runPluginTaskContextMenuEntry(
-        component.pluginTaskContextMenuEntries()[0],
-      );
-
-      expect(onClick).toHaveBeenCalledOnceWith({ taskId: 'task-1' });
-    });
-
-    it('renders the plugin submenu and runs the selected entry on click', fakeAsync(() => {
-      const onClick = jasmine.createSpy('onClick');
-      registry.register('plugin-a', {
-        id: 'action',
-        label: 'Run action',
-        onClick,
-      });
-      component.taskSet = {
-        ...DEFAULT_TASK,
-        id: 'task-1',
-      } as Task;
-      fixture.detectChanges();
-
-      const findMenuItem = (text: string): HTMLElement | undefined =>
-        Array.from(
-          document.querySelectorAll<HTMLElement>(
-            '.cdk-overlay-container [mat-menu-item]',
-          ),
-        ).find((el) => el.textContent?.includes(text));
-
-      component.contextMenuTrigger()?.openMenu();
-      fixture.detectChanges();
-      tick();
-      const submenuTrigger = findMenuItem(T.PLUGINS.TASK_CONTEXT_MENU_ACTIONS);
-      expect(submenuTrigger).toBeDefined();
-
-      submenuTrigger!.click();
-      fixture.detectChanges();
-      tick();
-      const entryButton = findMenuItem('Run action');
-      expect(entryButton).toBeDefined();
-
-      entryButton!.click();
-      flush();
-
-      expect(onClick).toHaveBeenCalledOnceWith({ taskId: 'task-1' });
-      component.contextMenuTrigger()?.closeMenu();
-      flush();
-    }));
-
-    it('uses SUBTASK filtering for tasks with a parent', () => {
-      registry.register('plugin-a', {
-        id: 'subtask-action',
-        label: 'Subtask action',
-        showFor: ['SUBTASK'],
-        onClick: () => undefined,
-      });
-
-      component.taskSet = {
-        ...DEFAULT_TASK,
-        id: 'subtask-1',
-        parentId: 'task-1',
-      } as Task;
-
-      expect(
-        component.pluginTaskContextMenuEntries().map((entry) => entry.entryId),
-      ).toEqual(['subtask-action']);
-    });
-  });
-
   // One order on touch and desktop, frequent actions first and the destructive
   // ones last, so Delete stays above the fold of a phone-sized menu.
   describe('menu layout', () => {
@@ -428,48 +315,6 @@ describe('TaskContextMenuInnerComponent', () => {
 
   // A `wontDoOn` equal to `doneOn` marks won't do; both travel in the op, so
   // every client, released ones included, stores the same pair.
-  describe('Plainspace handoff (#8648)', () => {
-    const linked = {
-      ...DEFAULT_TASK,
-      id: 'ps-1',
-      projectId: 'P1',
-      issueType: 'PLAINSPACE',
-      issueId: 'item-1',
-      issueProviderId: 'prov-1',
-    } as Task;
-
-    it('is offered on a linked Plainspace task still assigned to me', () => {
-      fixture.componentRef.setInput('task', linked);
-      expect(component.isPlainspaceHandoff).toBeTrue();
-    });
-
-    it('is not offered once the task is no longer in my Plainspace list', () => {
-      TestBed.inject(IssueSyncStateService).setMissing(['ps-1'], ['ps-1']);
-      fixture.componentRef.setInput('task', linked);
-      expect(component.isPlainspaceHandoff).toBeFalse();
-    });
-
-    it('is not offered on other issue types', () => {
-      fixture.componentRef.setInput('task', { ...linked, issueType: 'GITHUB' });
-      expect(component.isPlainspaceHandoff).toBeFalse();
-    });
-
-    it('closes the menu when the members cannot be loaded', async () => {
-      const handoff = TestBed.inject(PlainspaceHandoffService);
-      spyOn(handoff, 'getMembers').and.resolveTo(null);
-      const closeSpy = spyOn(
-        component as unknown as { _closeContextMenu: () => void },
-        '_closeContextMenu',
-      );
-      component.task = linked;
-
-      await component.loadPlainspaceMembers();
-
-      expect(component.plainspaceMembers()).toBeNull();
-      expect(closeSpy).toHaveBeenCalled();
-    });
-  });
-
   describe('setWontDo()', () => {
     it('finishes the task with a matching doneOn and wontDoOn', () => {
       jasmine.clock().install();

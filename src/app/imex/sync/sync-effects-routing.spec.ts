@@ -10,7 +10,6 @@ import { SnackService } from '../../core/snack/snack.service';
 import { TaskService } from '../../features/tasks/task.service';
 import { SimpleCounterService } from '../../features/simple-counter/simple-counter.service';
 import { ExecBeforeCloseService } from '../../core/electron/exec-before-close.service';
-import { InitialPwaUpdateCheckService } from '../../core/initial-pwa-update-check.service';
 import { SyncProviderId } from '../../op-log/sync-providers/provider.const';
 import { SYNC_INITIAL_SYNC_TRIGGER } from './sync.const';
 import { OperationLogDownloadService } from '../../op-log/sync/operation-log-download.service';
@@ -31,7 +30,6 @@ import { SYNC_BEFORE_CLOSE_ID } from './sync.const';
 describe('SyncEffects routing (Task 3)', () => {
   let effects: SyncEffects;
   let backgroundTrigger$: Subject<string | null>;
-  let initialUpdateCheck$: Subject<void>;
   let isOnline$: BehaviorSubject<boolean>;
   let remoteBacklogRemains$: Subject<void>;
   let schedulerRequest: jasmine.Spy;
@@ -48,7 +46,6 @@ describe('SyncEffects routing (Task 3)', () => {
 
   beforeEach(() => {
     backgroundTrigger$ = new Subject<string | null>();
-    initialUpdateCheck$ = new Subject<void>();
     isOnline$ = new BehaviorSubject(true);
     remoteBacklogRemains$ = new Subject<void>();
     schedulerRequest = jasmine.createSpy('request');
@@ -92,10 +89,6 @@ describe('SyncEffects routing (Task 3)', () => {
         {
           provide: DataInitStateService,
           useValue: { isAllDataLoadedInitially$: new BehaviorSubject(true) },
-        },
-        {
-          provide: InitialPwaUpdateCheckService,
-          useValue: { afterInitialUpdateCheck$: initialUpdateCheck$.asObservable() },
         },
         { provide: SnackService, useValue: jasmine.createSpyObj('Snack', ['open']) },
         {
@@ -213,7 +206,7 @@ describe('SyncEffects routing (Task 3)', () => {
     it('calls sync() directly for the initial sync, bypassing the scheduler', async () => {
       subs.push(effects.triggerSync$.subscribe());
 
-      initialUpdateCheck$.next();
+      // Initial sync triggers immediately once data is loaded and sync is ready.
       await flush();
 
       expect(sync).toHaveBeenCalledTimes(1);
@@ -232,7 +225,7 @@ describe('SyncEffects routing (Task 3)', () => {
       expect(trigger.setInitialSyncDone).not.toHaveBeenCalled();
 
       subs.push(effects.triggerSync$.subscribe());
-      initialUpdateCheck$.next();
+      // Initial sync triggers immediately once data is loaded and sync is ready.
       await flush();
 
       expect(trigger.setInitialSyncDone).toHaveBeenCalledWith(true);

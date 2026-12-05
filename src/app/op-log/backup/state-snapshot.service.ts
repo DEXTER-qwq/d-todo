@@ -2,15 +2,20 @@ import { inject, Injectable } from '@angular/core';
 import { Selector, Store } from '@ngrx/store';
 import { first } from 'rxjs/operators';
 
-import { selectBoardsState } from '../../features/boards/store/boards.selectors';
+import {
+  ArchiveModel,
+  initialTimeTrackingState,
+  selectBoardsState,
+  selectIssueProviderState,
+  selectMetricFeatureState,
+  selectNoteFeatureState,
+  selectPluginMetadataFeatureState,
+  selectPluginUserDataFeatureState,
+  selectTimeTrackingState,
+} from '../model/legacy-compat-models';
 import { selectConfigFeatureState } from '../../features/config/store/global-config.reducer';
-import { selectIssueProviderState } from '../../features/issue/store/issue-provider.selectors';
 import { selectMenuTreeState } from '../../features/menu-tree/store/menu-tree.selectors';
-import { selectMetricFeatureState } from '../../features/metric/store/metric.selectors';
-import { selectPluginUserDataFeatureState } from '../../plugins/store/plugin-user-data.reducer';
-import { selectPluginMetadataFeatureState } from '../../plugins/store/plugin-metadata.reducer';
 import { selectReminderFeatureState } from '../../features/reminder/store/reminder.reducer';
-import { selectNoteFeatureState } from '../../features/note/store/note.reducer';
 import { selectPlannerState } from '../../features/planner/store/planner.selectors';
 import { selectProjectFeatureState } from '../../features/project/store/project.selectors';
 import { selectSimpleCounterFeatureState } from '../../features/simple-counter/store/simple-counter.reducer';
@@ -18,10 +23,7 @@ import { selectTagFeatureState } from '../../features/tag/store/tag.reducer';
 import { selectTaskFeatureState } from '../../features/tasks/store/task.selectors';
 import { selectTaskRepeatCfgFeatureState } from '../../features/task-repeat-cfg/store/task-repeat-cfg.selectors';
 import { selectSectionFeatureState } from '../../features/section/store/section.selectors';
-import { selectTimeTrackingState } from '../../features/time-tracking/store/time-tracking.selectors';
 import { environment } from '../../../environments/environment';
-import { ArchiveModel } from '../../features/time-tracking/time-tracking.model';
-import { initialTimeTrackingState } from '../../features/time-tracking/store/time-tracking.reducer';
 import { ArchiveDbAdapter } from '../../core/persistence/archive-db-adapter.service';
 import { TaskTimeSyncService } from '../../features/tasks/task-time-sync.service';
 import { OperationCaptureService } from '../capture/operation-capture.service';

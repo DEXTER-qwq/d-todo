@@ -17,7 +17,6 @@ import { DEFAULT_TAG } from '../tag.const';
 import { DEFAULT_PROJECT } from '../../project/project.const';
 import { TranslateService } from '@ngx-translate/core';
 import { DateTimeFormatService } from '../../../core/date-time-format/date-time-format.service';
-import { PluginIssueProviderRegistryService } from '../../../plugins/issue-provider/plugin-issue-provider-registry.service';
 
 describe('TagListComponent', () => {
   let component: TagListComponent;
@@ -97,13 +96,6 @@ describe('TagListComponent', () => {
       textLocale: () => 'en',
     };
 
-    const pluginRegistryMock = {
-      registrationVersion: () => 0,
-      hasProvider: () => false,
-      getSvgIcon: () => undefined,
-      getHumanReadableName: () => 'Plugin',
-    };
-
     routerMock = jasmine.createSpyObj<Router>('Router', ['navigate']);
     routerMock.navigate.and.resolveTo(true);
 
@@ -114,10 +106,6 @@ describe('TagListComponent', () => {
         { provide: WorkContextService, useValue: workContextServiceMock },
         { provide: TranslateService, useValue: translateServiceMock },
         { provide: DateTimeFormatService, useValue: dateTimeFormatServiceMock },
-        {
-          provide: PluginIssueProviderRegistryService,
-          useValue: pluginRegistryMock,
-        },
         { provide: Router, useValue: routerMock },
       ],
     }).compileComponents();

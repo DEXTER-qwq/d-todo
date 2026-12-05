@@ -94,7 +94,6 @@ import { isDeadlineOverdue as isDeadlineOverdueFn } from '../util/is-deadline-ov
 import { isDeadlineApproaching as isDeadlineApproachingFn } from '../util/is-deadline-approaching';
 import { TaskContextMenuComponent } from '../task-context-menu/task-context-menu.component';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ICAL_TYPE, PLAINSPACE_TYPE } from '../../issue/issue.const';
 import {
   getTaskDeleteConfirmData,
   isTaskDeleteConfirmRequired,
@@ -134,7 +133,6 @@ import {
   readClockUntilDue,
 } from '../util/get-scheduled-date-color';
 import { isWontDoTask } from '../util/is-wont-do-task';
-import { IssueSyncStateService } from '../../issue/two-way-sync/issue-sync-state.service';
 
 // Outside a view: tag-list hides the open context's tag, as before.
 const NO_VIEW_TAGS_TO_HIDE = signal<string[] | undefined>(undefined).asReadonly();
@@ -216,7 +214,6 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
   private readonly _addSubtaskInputService = inject(AddSubtaskInputService);
   private readonly _multiSelect = inject(TaskMultiSelectService);
   private readonly _taskMoveToProjectService = inject(TaskMoveToProjectService);
-  private readonly _issueSyncState = inject(IssueSyncStateService);
 
   readonly workContextService = inject(WorkContextService);
   readonly layoutService = inject(LayoutService);
@@ -251,18 +248,7 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
     if (this.checklistProgress() && this.toggleButtonIcon() === 'chat') {
       return false;
     }
-    // iCal and Plainspace mirror all their issue data into native task fields, so
-    // their detail panel only repeats what's already on the task. Don't surface the
-    // button just because they carry an issueId — only for real notes, a remote
-    // update (the 'update' icon), or when the panel is open.
-    const isMirroredIssueType =
-      t.issueType === ICAL_TYPE || t.issueType === PLAINSPACE_TYPE;
-    return (
-      !!t.notes ||
-      (!!t.issueId && !isMirroredIssueType) ||
-      !!t.issueWasUpdated ||
-      this.isShowCloseButton()
-    );
+    return !!t.notes || this.isShowCloseButton();
   });
 
   // Determines which icon to show in the toggle button
@@ -815,17 +801,10 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
     const isConfirmBeforeTaskDelete =
       this._configService.cfg()?.tasks?.isConfirmBeforeDelete ?? true;
 
-    const isNoLongerListed = this._issueSyncState.isMissing(this.task().id);
-    if (
-      isTaskDeleteConfirmRequired(
-        this.task(),
-        isConfirmBeforeTaskDelete,
-        isNoLongerListed,
-      )
-    ) {
+    if (isTaskDeleteConfirmRequired(this.task(), isConfirmBeforeTaskDelete)) {
       this._matDialog
         .open(DialogConfirmComponent, {
-          data: getTaskDeleteConfirmData(this.task(), undefined, isNoLongerListed),
+          data: getTaskDeleteConfirmData(this.task()),
         })
         .afterClosed()
         .pipe(takeUntilDestroyed(this._destroyRef))
@@ -1666,6 +1645,4 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
     }
     return keyboardConfigOrEmpty(this._configService.cfg()?.keyboard as KeyboardConfig);
   }
-
-  protected readonly ICAL_TYPE = ICAL_TYPE;
 }

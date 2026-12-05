@@ -6,7 +6,6 @@ import { GlobalTrackingIntervalService } from '../../../core/global-tracking-int
 import { SyncTriggerService } from '../../../imex/sync/sync-trigger.service';
 import { SyncWrapperService } from '../../../imex/sync/sync-wrapper.service';
 import { HydrationStateService } from '../../../op-log/apply/hydration-state.service';
-import { DeletedTaskIssueSidecarService } from '../../issue/two-way-sync/deleted-task-issue-sidecar.service';
 import { TaskSharedActions } from '../../../root-store/meta/task-shared.actions';
 import {
   DEFAULT_TASK,
@@ -94,10 +93,6 @@ describe('TaskRepeatCleanupEffects', () => {
     );
     hydrationStateSpy.isInSyncWindow.and.returnValue(false);
 
-    const sidecarSpy = jasmine.createSpyObj<DeletedTaskIssueSidecarService>(
-      'DeletedTaskIssueSidecarService',
-      ['set'],
-    );
     taskTimeSync = jasmine.createSpyObj('TaskTimeSyncService', ['clearOne']);
 
     TestBed.configureTestingModule({
@@ -108,7 +103,6 @@ describe('TaskRepeatCleanupEffects', () => {
         { provide: GlobalTrackingIntervalService, useValue: globalTrackingSpy },
         { provide: SyncWrapperService, useValue: syncWrapperSpy },
         { provide: HydrationStateService, useValue: hydrationStateSpy },
-        { provide: DeletedTaskIssueSidecarService, useValue: sidecarSpy },
         { provide: TaskTimeSyncService, useValue: taskTimeSync },
         {
           provide: DateService,
@@ -878,13 +872,6 @@ describe('TaskRepeatCleanupEffects', () => {
       tick(3001);
 
       expect(getDispatchedDeleteIds()).toEqual(['issue-yesterday']);
-      expect(TestBed.inject(DeletedTaskIssueSidecarService).set).toHaveBeenCalledWith([
-        {
-          issueId: 'ps-yesterday',
-          issueType: 'PLAINSPACE',
-          issueProviderId: 'plainspace-provider',
-        },
-      ]);
 
       sub.unsubscribe();
     }));

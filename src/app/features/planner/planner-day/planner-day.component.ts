@@ -32,7 +32,6 @@ import { PlannerRepeatProjectionComponent } from '../planner-repeat-projection/p
 import { PlannerDeadlineTaskComponent } from '../planner-deadline-task/planner-deadline-task.component';
 import { AddTaskInlineComponent } from '../add-task-inline/add-task-inline.component';
 import { NgClass } from '@angular/common';
-import { PlannerCalendarEventComponent } from '../planner-calendar-event/planner-calendar-event.component';
 import { ShortTimeHtmlPipe } from '../../../ui/pipes/short-time-html.pipe';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ShortDate2Pipe } from '../../../ui/pipes/short-date2.pipe';
@@ -41,7 +40,6 @@ import { dragDelayForTouch } from '../../../util/input-intent';
 import { LayoutService } from '../../../core-ui/layout/layout.service';
 import { DateTimeFormatService } from '../../../core/date-time-format/date-time-format.service';
 import { parseDbDateStr } from '../../../util/parse-db-date-str';
-import { ScheduleExternalDragService } from '../../schedule/schedule-week/schedule-external-drag.service';
 import { safeFormatDate } from '../../../util/safe-format-date';
 import { TaskMultiDragService } from '../../tasks/task-multi-drag.service';
 import { TaskGroupDragPreviewComponent } from '../../tasks/task-group-drag-preview/task-group-drag-preview.component';
@@ -63,7 +61,6 @@ import { PlannerGroupDropService } from '../planner-group-drop.service';
     PlannerDeadlineTaskComponent,
     AddTaskInlineComponent,
     NgClass,
-    PlannerCalendarEventComponent,
     ShortTimeHtmlPipe,
     TranslatePipe,
     ShortDate2Pipe,
@@ -78,7 +75,6 @@ export class PlannerDayComponent {
   private _dateService = inject(DateService);
   private _layoutService = inject(LayoutService);
   private _dateTimeFormatService = inject(DateTimeFormatService);
-  private _externalDragService = inject(ScheduleExternalDragService);
   protected readonly multiDrag = inject(TaskMultiDragService);
   private _groupDrop = inject(PlannerGroupDropService);
 
@@ -132,29 +128,12 @@ export class PlannerDayComponent {
     }
   }
 
-  // Register the drag so the side nav (projects, tags) and the schedule panel
-  // can handle drops on them (#11210)
-  onDragStarted(task: TaskCopy, ev: CdkDragStart): void {
+  onDragStarted(task: TaskCopy, _ev: CdkDragStart): void {
     this.multiDrag.start(task, 'PLANNER');
-    if (this._groupDrop.isGroupDrag()) {
-      // The side nav moves the whole group to a project (TaskMultiDragService);
-      // schedule-panel and tag drops stay single-card paths.
-      this._externalDragService.setActiveTask(null, ev.source._dragRef);
-      return;
-    }
-    this._taskService
-      .getByIdWithSubTaskData$(task.id)
-      .subscribe((taskWithSubTasks) =>
-        this._externalDragService.setActiveTask(
-          taskWithSubTasks ?? null,
-          ev.source._dragRef,
-        ),
-      );
   }
 
   onDragEnded(): void {
     this.multiDrag.finish();
-    this._externalDragService.setActiveTask(null);
   }
 
   // A group lands in a day's unscheduled list; times stay per-card edits.
@@ -166,12 +145,6 @@ export class PlannerDayComponent {
     allItems: TaskCopy[] | ScheduleItem[],
     ev: CdkDragDrop<string, string, TaskCopy>,
   ): void {
-    // the side nav or schedule panel already handled the drop; skip the reorder
-    if (this._externalDragService.isCancelNextDrop()) {
-      this._externalDragService.setCancelNextDrop(false);
-      return;
-    }
-
     const newDay = ev.container.data;
     const task = ev.item.data;
 

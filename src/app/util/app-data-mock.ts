@@ -2,8 +2,7 @@
 import { DEFAULT_GLOBAL_CONFIG } from '../features/config/default-global-config.const';
 import { createEmptyEntity } from './create-empty-entity';
 import { AppDataComplete } from '../op-log/model/model-config';
-// eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
-import { initialTimeTrackingState } from '../features/time-tracking/store/time-tracking.reducer';
+import { initialTimeTrackingState } from '../op-log/model/legacy-compat-models';
 
 export const createAppDataCompleteMock = (): AppDataComplete => ({
   project: {

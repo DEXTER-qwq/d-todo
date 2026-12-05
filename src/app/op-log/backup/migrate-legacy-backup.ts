@@ -21,13 +21,14 @@ import { Dictionary } from '@ngrx/entity';
 import {
   initialBoardsState,
   BoardsState,
-} from '../../features/boards/store/boards.reducer';
-import { DEFAULT_BOARD_CFG, DEFAULT_PANEL_CFG } from '../../features/boards/boards.const';
+  BoardCfg,
+  BoardPanelCfg,
+  issueProviderInitialState,
+  TTWorkContextSessionMap,
+} from '../model/legacy-compat-models';
 import { plannerInitialState } from '../../features/planner/store/planner.reducer';
-import { issueProviderInitialState } from '../../features/issue/store/issue-provider.reducer';
 import { menuTreeInitialState } from '../../features/menu-tree/store/menu-tree.reducer';
 import { DEFAULT_GLOBAL_CONFIG } from '../../features/config/default-global-config.const';
-import { TTWorkContextSessionMap } from '../../features/time-tracking/time-tracking.model';
 import { TODAY_TAG } from '../../features/tag/tag.const';
 import {
   INBOX_PROJECT,
@@ -270,6 +271,22 @@ function _migration2ArchiveSplitAndTimeTracking(
 
   return data;
 }
+
+const DEFAULT_BOARD_CFG: Omit<BoardCfg, 'id'> = {
+  title: '',
+  cols: 2,
+  panels: [],
+};
+
+const DEFAULT_PANEL_CFG: Omit<BoardPanelCfg, 'id'> = {
+  title: '',
+  taskIds: [],
+  includedTagIds: [],
+  excludedTagIds: [],
+  taskDoneState: 1,
+  scheduledState: 1,
+  isParentTasksOnly: false,
+};
 
 function _migrateBoards(boardsState: BoardsState | undefined): BoardsState {
   if (!boardsState?.boardCfgs) {

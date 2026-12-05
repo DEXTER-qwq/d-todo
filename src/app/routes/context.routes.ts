@@ -1,7 +1,5 @@
 import { Routes } from '@angular/router';
 import { HistoryComponent } from '../features/history/history.component';
-import { DailySummaryComponent } from '../pages/daily-summary/daily-summary.component';
-import { MetricPageComponent } from '../pages/metric-page/metric-page.component';
 import { ProjectTaskPageComponent } from '../pages/project-task-page/project-task-page.component';
 
 const SHARED_CONTEXT_ROUTES: Routes = [
@@ -20,21 +18,6 @@ const SHARED_CONTEXT_ROUTES: Routes = [
     path: 'quick-history',
     component: HistoryComponent,
     data: { page: 'history' },
-  },
-  {
-    path: 'daily-summary',
-    component: DailySummaryComponent,
-    data: { page: 'daily-summary' },
-  },
-  {
-    path: 'daily-summary/:dayStr',
-    component: DailySummaryComponent,
-    data: { page: 'daily-summary' },
-  },
-  {
-    path: 'metrics',
-    component: MetricPageComponent,
-    data: { page: 'metrics' },
   },
 ];
 

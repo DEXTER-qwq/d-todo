@@ -2,12 +2,52 @@ import { createActionGroup } from '@ngrx/store';
 import { SUPER_SYNC_MAX_ENTITY_IDS_PER_OP } from '@sp/shared-schema';
 import { Update } from '@ngrx/entity';
 import { Task, TaskWithSubTasks } from '../../features/tasks/task.model';
-import { IssueDataReduced } from '../../features/issue/issue.model';
+import { IssueDataReduced } from '../../op-log/model/legacy-compat-models';
 import { WorkContextType } from '../../features/work-context/work-context.model';
-import { BatchOperation } from '@super-productivity/plugin-api';
 import { PersistentActionMeta } from '../../op-log/core/persistent-action.interface';
 import { OpType } from '../../op-log/core/operation.types';
 import { shouldClearDueTimeForToday } from '../../util/is-today.util';
+
+export interface BatchTaskCreate {
+  type: 'create';
+  tempId: string;
+  data: {
+    title: string;
+    notes?: string;
+    isDone?: boolean;
+    parentId?: string | null;
+    timeEstimate?: number;
+  };
+}
+
+export interface BatchTaskUpdate {
+  type: 'update';
+  taskId: string;
+  updates: {
+    title?: string;
+    notes?: string;
+    isDone?: boolean;
+    parentId?: string | null;
+    timeEstimate?: number;
+    subTaskIds?: string[];
+  };
+}
+
+export interface BatchTaskDelete {
+  type: 'delete';
+  taskId: string;
+}
+
+export interface BatchTaskReorder {
+  type: 'reorder';
+  taskIds: string[];
+}
+
+export type BatchOperation =
+  | BatchTaskCreate
+  | BatchTaskUpdate
+  | BatchTaskDelete
+  | BatchTaskReorder;
 
 /**
  * Payload marker stamped on every new `deleteProject` operation so the LWW

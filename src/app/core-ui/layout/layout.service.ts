@@ -1,25 +1,8 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import {
-  hideAddTaskBar,
-  hideIssuePanel,
-  hideNonTaskSidePanelContent,
-  showAddTaskBar,
-  toggleIssuePanel,
-  toggleShowNotes,
-  toggleScheduleDayPanel,
-  hideScheduleDayPanel,
-} from './store/layout.actions';
+import { hideAddTaskBar, showAddTaskBar } from './store/layout.actions';
 import { Observable } from 'rxjs';
 import { select, Store } from '@ngrx/store';
-import {
-  LayoutState,
-  selectActivePluginId,
-  selectIsShowAddTaskBar,
-  selectIsShowIssuePanel,
-  selectIsShowNotes,
-  selectIsShowPluginPanel,
-  selectIsShowScheduleDayPanel,
-} from './store/layout.reducer';
+import { LayoutState, selectIsShowAddTaskBar } from './store/layout.reducer';
 import { map } from 'rxjs/operators';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -63,9 +46,6 @@ export class LayoutService {
   readonly isShowAddTaskBar$: Observable<boolean> = this._store$.pipe(
     select(selectIsShowAddTaskBar),
   );
-  readonly isShowIssuePanel$: Observable<boolean> = this._store$.pipe(
-    select(selectIsShowIssuePanel),
-  );
 
   readonly selectedTimeView = signal<'week' | 'month' | 'day'>('week');
   readonly isWorkViewScrolled = signal<boolean>(false);
@@ -91,33 +71,6 @@ export class LayoutService {
   // Shows bottom nav on small screens (< 600px)
   readonly isShowMobileBottomNav = computed(() => {
     return this.isXs();
-  });
-
-  // private _isWorkViewUrl(url: string): boolean {
-  //   return url.includes('/active/') || url.includes('/tag/') || url.includes('/project/');
-  // }
-
-  readonly isShowNotes = toSignal(this._store$.pipe(select(selectIsShowNotes)), {
-    initialValue: false,
-  });
-
-  readonly isShowIssuePanel = toSignal(this.isShowIssuePanel$, { initialValue: false });
-
-  readonly isShowScheduleDayPanel = toSignal(
-    this._store$.pipe(select(selectIsShowScheduleDayPanel)),
-    { initialValue: false },
-  );
-
-  // The plugin side panel's open state and which plugin owns it. Exposed for
-  // the header's action-row reveal: a plugin panel's toggle sits at the row's
-  // end exactly like the built-in panel toggles do.
-  readonly isShowPluginPanel = toSignal(
-    this._store$.pipe(select(selectIsShowPluginPanel)),
-    { initialValue: false },
-  );
-
-  readonly activePluginId = toSignal(this._store$.pipe(select(selectActivePluginId)), {
-    initialValue: null,
   });
 
   // Signal to track if any panel is currently being resized
@@ -334,22 +287,6 @@ export class LayoutService {
     }
   }
 
-  toggleNotes(): void {
-    this._store$.dispatch(toggleShowNotes());
-  }
-
-  hideNotes(): void {
-    this._store$.dispatch(hideNonTaskSidePanelContent());
-  }
-
-  toggleAddTaskPanel(): void {
-    this._store$.dispatch(toggleIssuePanel());
-  }
-
-  hideAddTaskPanel(): void {
-    this._store$.dispatch(hideIssuePanel());
-  }
-
   focusSideNav(): void {
     // Trigger the focus signal - components listening to this signal will handle the focus
     this._focusSideNavTrigger.update((value) => value + 1);
@@ -357,14 +294,5 @@ export class LayoutService {
 
   toggleSideNavMode(): void {
     this._toggleSideNavModeTrigger.update((value) => value + 1);
-  }
-
-  // Schedule Day Panel controls
-  toggleScheduleDayPanel(): void {
-    this._store$.dispatch(toggleScheduleDayPanel());
-  }
-
-  hideScheduleDayPanel(): void {
-    this._store$.dispatch(hideScheduleDayPanel());
   }
 }

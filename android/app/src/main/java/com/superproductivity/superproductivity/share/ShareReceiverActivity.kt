@@ -10,11 +10,9 @@ import com.superproductivity.superproductivity.widget.CaptureInbox
 
 /**
  * Invisible target for text shares (`ACTION_SEND` with a `text/` type).
- * Saves the share to the [CaptureInbox] and finishes at once: no WebView, and
- * the user stays in the app they shared from. The app turns the entry into an
- * Inbox task when it next opens; with SuperSync capture on, [ShareUploader]
- * also sends it to the server so other devices get it first
- * (docs/plans/2026-10-24-android-share-capture.md).
+ * Saves the share to the local [CaptureInbox] and finishes at once: no WebView,
+ * and the user stays in the app they shared from. The app turns the entry into
+ * an Inbox task when it next opens.
  *
  * Theme.NoDisplay: the activity must finish before onResume, so everything
  * runs inside onCreate and finish() is in a finally.
@@ -44,31 +42,16 @@ class ShareReceiverActivity : Activity() {
             toast(R.string.share_empty)
             return
         }
-        val isUpload = CaptureKeyStore.get(this) != null && SharePayload.isUploadable(payload)
         val id = try {
-            CaptureInbox.forContext(this).addShare(payload, isUpload)
+            CaptureInbox.forContext(this).addShare(payload)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to save share", e)
             toast(R.string.share_failed)
             return
         }
         // Shape only, never the content: logcat ends up in bug reports.
-        Log.d(TAG, "Saved share $id upload=$isUpload")
+        Log.d(TAG, "Saved share $id")
         toast(R.string.share_saved)
-        if (isUpload) {
-            val appContext = applicationContext
-            ShareUploadWorker.enqueue(appContext, id)
-            // The cached process usually outlives the activity long enough for
-            // one request; the worker retries if it does not.
-            Thread({
-                try {
-                    ShareUploader.attempt(appContext, id)
-                } catch (e: Exception) {
-                    // Never crash the process from here; the worker retries.
-                    Log.e(TAG, "Share $id upload attempt failed", e)
-                }
-            }, "share-upload").start()
-        }
     }
 
     private fun toast(message: Int) {

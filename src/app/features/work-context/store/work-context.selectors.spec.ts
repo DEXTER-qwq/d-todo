@@ -35,7 +35,6 @@ describe('workContext selectors', () => {
         fakeEntityStateFromArray([]),
         fakeEntityStateFromArray([TODAY_TAG]),
         (fakeEntityStateFromArray([]) as any).entities,
-        [],
         todayStr,
         0,
       );
@@ -104,7 +103,6 @@ describe('workContext selectors', () => {
         fakeEntityStateFromArray([]),
         fakeEntityStateFromArray([todayTagWithStaleIds]),
         fakeEntityStateFromArray([task1, task2, taskNotForToday]).entities,
-        [],
         todayStr,
         0,
       );
@@ -139,7 +137,6 @@ describe('workContext selectors', () => {
           fakeEntityStateFromArray([]),
           fakeEntityStateFromArray([todayTagWithOrder]),
           fakeEntityStateFromArray([task]).entities,
-          [],
           offsetTodayStr,
           FOUR_HOURS_MS,
         );
@@ -189,7 +186,6 @@ describe('workContext selectors', () => {
           fakeEntityStateFromArray([]),
           fakeEntityStateFromArray([todayTagWithOrder]),
           fakeEntityStateFromArray([taskDueDay, taskDueWithTime, taskNotToday]).entities,
-          [],
           offsetTodayStr,
           FOUR_HOURS_MS,
         );
@@ -212,7 +208,6 @@ describe('workContext selectors', () => {
         fakeEntityStateFromArray([]),
         fakeEntityStateFromArray([TODAY_TAG]),
         fakeEntityStateFromArray([activeTask]).entities,
-        [],
         todayStr,
         0,
       );
@@ -234,7 +229,6 @@ describe('workContext selectors', () => {
         fakeEntityStateFromArray([project]),
         fakeEntityStateFromArray([TODAY_TAG]),
         (fakeEntityStateFromArray([]) as any).entities,
-        [],
         todayStr,
         0,
       );
@@ -255,7 +249,6 @@ describe('workContext selectors', () => {
         fakeEntityStateFromArray([project]),
         fakeEntityStateFromArray([TODAY_TAG]),
         (fakeEntityStateFromArray([]) as any).entities,
-        [],
         todayStr,
         0,
       );

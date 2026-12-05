@@ -49,12 +49,6 @@ import {
   updateProjectAdvancedCfg,
   updateProjectOrder,
 } from './project.actions';
-import {
-  addNote,
-  deleteNote,
-  moveNoteToOtherProject,
-  updateNoteOrder,
-} from '../../note/store/note.actions';
 import { INBOX_PROJECT } from '../project.const';
 import { Log } from '../../../core/log';
 
@@ -543,75 +537,6 @@ export const projectReducer = createReducer<ProjectState>(
         );
   }),
 
-  // Note Actions
-  // ------------
-  on(addNote, (state, { note }) =>
-    note.projectId
-      ? projectAdapter.updateOne(
-          {
-            id: note.projectId as string,
-            changes: {
-              noteIds: [note.id, ...(state.entities[note.projectId] as Project).noteIds],
-            },
-          },
-          state,
-        )
-      : state,
-  ),
-
-  on(deleteNote, (state, { projectId, id }) =>
-    projectId
-      ? projectAdapter.updateOne(
-          {
-            id: projectId,
-            changes: {
-              noteIds: (state.entities[projectId] as Project).noteIds.filter(
-                (nid) => nid !== id,
-              ),
-            },
-          },
-          state,
-        )
-      : state,
-  ),
-
-  on(updateNoteOrder, (state, { ids, activeContextType, activeContextId }) => {
-    const project = state.entities[activeContextId as string];
-    return activeContextType === WorkContextType.PROJECT && project
-      ? projectAdapter.updateOne(
-          {
-            id: project.id,
-            // A reorder changes positions, not membership (as for Today): a
-            // remote order must neither bring back a note this device deleted
-            // or moved away, nor drop one it added meanwhile (#10377).
-            changes: {
-              noteIds: [
-                ...project.noteIds.filter((id) => !ids.includes(id)),
-                ...ids.filter((id) => project.noteIds.includes(id)),
-              ],
-            },
-          },
-          state,
-        )
-      : state;
-  }),
-
-  // Task Actions
-  // ------------
-
-  on(moveNoteToOtherProject, (state, { note, targetProjectId }) => {
-    // A deleted target is re-homed to the Inbox before it gets here (#10744).
-    if (!state.entities[targetProjectId]) return state;
-    // Taken out of whichever list holds the note, not the payload's source: a
-    // re-homed note is no longer where its mover saw it. Appended last even
-    // within one project, where a delete replayed after the move puts it too.
-    return projectAdapter.map((project) => {
-      const isTarget = project.id === targetProjectId;
-      if (!isTarget && !project.noteIds.includes(note.id)) return project;
-      const noteIds = project.noteIds.filter((id) => id !== note.id);
-      return { ...project, noteIds: isTarget ? [...noteIds, note.id] : noteIds };
-    }, state);
-  }),
   on(moveAllProjectBacklogTasksToRegularList, (state, { projectId }) => {
     const project = state.entities[projectId] as Project;
     return projectAdapter.updateOne(

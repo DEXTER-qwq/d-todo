@@ -1,8 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { DEFAULT_TASK, Task } from '../../../../features/tasks/task.model';
 import { WorkContextType } from '../../../../features/work-context/work-context.model';
-import { addNote } from '../../../../features/note/store/note.actions';
-import { Note } from '../../../../features/note/note.model';
+import { Note } from '../../../model/legacy-compat-models';
 import { EMPTY_SIMPLE_COUNTER } from '../../../../features/simple-counter/simple-counter.const';
 import { TaskSharedActions } from '../../../../root-store/meta/task-shared.actions';
 import { VectorClock } from '../../../core/operation.types';
@@ -62,18 +61,7 @@ describe('SyncFuzzHarness: two devices on one injector', () => {
   it('keeps each device’s store, op log, clock and cursor apart', async () => {
     await harness.as(a, async () => {
       await harness.dispatch(addTask('t1', 'from A'));
-      await harness.dispatch(
-        addNote({
-          note: {
-            id: 'n1',
-            projectId: 'INBOX_PROJECT',
-            isPinnedToToday: false,
-            content: 'note A',
-            created: Date.now(),
-            modified: Date.now(),
-          },
-        }),
-      );
+      await harness.dispatch(addTask('t2', 'second from A'));
     });
     expect(await taskTitle(harness, a, 't1')).toBe('from A');
     expect(await taskTitle(harness, b, 't1')).toBeUndefined();
@@ -129,27 +117,6 @@ describe('SyncFuzzHarness: two devices on one injector', () => {
     await expectAsync(harness.as(a, async () => undefined)).toBeRejectedWithError(
       /stale harness/,
     );
-  }, 60_000);
-
-  it('reopens a done task that a device tracks, as starting it does in the app', async () => {
-    await harness.as(a, async () => {
-      await harness.dispatch(addTask('t1', 'task'));
-      await executeIntent(harness, ['doneTask', 't1', true]);
-      await executeIntent(harness, ['track', 't1', 2000]);
-    });
-    expect(await harness.sync(a)).toBe(true);
-    expect(await harness.sync(b)).toBe(true);
-    for (const device of [a, b]) {
-      const t1 = await harness.as(device, async () => {
-        const tasks = (await harness.state())['tasks'] as {
-          entities: Record<string, Task>;
-        };
-        return tasks.entities['t1'];
-      });
-      expect({ isDone: t1?.isDone, timeSpent: t1?.timeSpent })
-        .withContext(device.name)
-        .toEqual({ isDone: false, timeSpent: 2000 });
-    }
   }, 60_000);
 });
 

@@ -14,7 +14,7 @@
 #   android/run-android-navbar-check.sh path/to/app.apk  # a local build
 set -uo pipefail
 
-PKG=com.superproductivity.superproductivity
+PKG=com.dexter.todo
 ARG="${1:-}"
 OUT=".tmp/navbar-check/$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$OUT"
@@ -22,9 +22,8 @@ mkdir -p "$OUT"
 if [ -f "$ARG" ]; then
   APK="$ARG"
 else
-  # Releases attach a Play build; a fresh install of it is what users get.
-  gh release download ${ARG:+"$ARG"} -p app-play-release.apk -D "$OUT" --clobber || exit 1
-  APK="$OUT/app-play-release.apk"
+  gh release download ${ARG:+"$ARG"} -p app-release.apk -D "$OUT" --clobber || exit 1
+  APK="$OUT/app-release.apk"
 fi
 
 adb wait-for-device

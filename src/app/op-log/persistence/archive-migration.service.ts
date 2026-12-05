@@ -2,7 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { ArchiveStoreService } from './archive-store.service';
 import { LegacyPfDbService } from '../../core/persistence/legacy-pf-db.service';
 import { Log } from '../../core/log';
-import { ArchiveModel } from '../../features/time-tracking/time-tracking.model';
+import { ArchiveModel } from '../model/legacy-compat-models';
 
 /**
  * Service for migrating archive data from the legacy 'pf' database to SUP_OPS.

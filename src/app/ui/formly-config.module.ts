@@ -26,7 +26,6 @@ import { RepeatSectionTypeComponent } from '../features/config/repeat-section-ty
 import { FormlySliderComponent } from './formly-slider/formly-slider.component';
 import { FormlyTagSelectionComponent } from './formly-tag-selection/formly-tag-selection.component';
 import { FormlyBtnComponent } from './formly-button/formly-btn.component';
-import { FormlyLocalRestApiSettingsComponent } from './formly-local-rest-api-settings/formly-local-rest-api-settings.component';
 import { FormlyImageInputComponent } from './formly-image-input/formly-image-input.component';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
 import { ColorInputComponent } from '../features/config/color-input/color-input.component';
@@ -87,11 +86,6 @@ import { FormlyLabelledGroupWrapperComponent } from './formly-labelled-group/for
         },
         { name: 'collapsible', component: FormlyCollapsibleComponent, wrappers: [] },
         { name: 'btn', component: FormlyBtnComponent, wrappers: [] },
-        {
-          name: 'local-rest-api-settings',
-          component: FormlyLocalRestApiSettingsComponent,
-          wrappers: [],
-        },
         {
           name: 'keyboard',
           component: KeyboardInputComponent,

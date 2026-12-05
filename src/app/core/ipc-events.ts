@@ -56,14 +56,6 @@ export const parseCompleteTaskFromAppUriPayload = (
 export const parseBeforeCloseIdsPayload = (data: unknown): string[] =>
   Array.isArray(data) && data.every((id) => typeof id === 'string') ? data : [];
 
-export const ipcIdleTime$: Observable<number> = IS_ELECTRON
-  ? ipcEvent$(IPC.IDLE_TIME).pipe(map(([idleTimeInMs]) => idleTimeInMs as number))
-  : EMPTY;
-
-export const ipcAnyFileDownloaded$: Observable<unknown> = IS_ELECTRON
-  ? ipcEvent$(IPC.ANY_FILE_DOWNLOADED).pipe()
-  : EMPTY;
-
 export const ipcNotifyOnClose$: Observable<string[]> = IS_ELECTRON
   ? ipcEvent$(IPC.NOTIFY_ON_CLOSE).pipe(map(([ids]) => parseBeforeCloseIdsPayload(ids)))
   : EMPTY;

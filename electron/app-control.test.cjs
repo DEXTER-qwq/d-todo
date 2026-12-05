@@ -9,7 +9,6 @@ const originalModuleLoad = Module._load;
 const appControlModulePath = path.resolve(__dirname, 'ipc-handlers/app-control.ts');
 
 let ipcHandlers;
-let nextIsLocked;
 let focusCalls;
 let badgeCounts;
 
@@ -44,8 +43,6 @@ const installMocks = () => {
           TRANSFER_SETTINGS_TO_ELECTRON: 'TRANSFER_SETTINGS_TO_ELECTRON',
           UPDATE_SETTINGS: 'UPDATE_SETTINGS',
           SHOW_OR_FOCUS: 'SHOW_OR_FOCUS',
-          LOCK_SCREEN: 'LOCK_SCREEN',
-          SET_PROGRESS_BAR: 'SET_PROGRESS_BAR',
           SET_DUE_TASK_BADGE: 'SET_DUE_TASK_BADGE',
           FLASH_FRAME: 'FLASH_FRAME',
         },
@@ -59,7 +56,6 @@ const installMocks = () => {
             openDevTools: () => {},
           },
           reload: () => {},
-          setProgressBar: () => {},
           flashFrame: () => {},
           once: () => {},
         }),
@@ -79,24 +75,6 @@ const installMocks = () => {
         raiseForReminder: () => {
           focusCalls.push('raiseForReminder');
         },
-      };
-    }
-
-    if (request === '../shared-state') {
-      return {
-        getIsLocked: () => nextIsLocked,
-      };
-    }
-
-    if (request === '../lockscreen') {
-      return {
-        lockscreen: () => {},
-      };
-    }
-
-    if (request === '../error-handler-with-frontend-inform') {
-      return {
-        errorHandlerWithFrontendInform: () => {},
       };
     }
 
@@ -129,7 +107,6 @@ const loadAppControlModule = () => {
 
 test.beforeEach(() => {
   ipcHandlers = new Map();
-  nextIsLocked = false;
   focusCalls = [];
   badgeCounts = [];
 
@@ -159,17 +136,6 @@ test('badge IPC accepts counts and rejects malformed input', () => {
     handler({}, value);
   }
   assert.deepEqual(badgeCounts, [5, 0, 123]);
-  for (const image of [
-    42,
-    'data:image/svg+xml;base64,AAAA',
-    'data:image/png;base64,!invalid',
-    'data:image/png;base64,' + 'A'.repeat(8192),
-  ]) {
-    handler({}, 5, image);
-  }
-  assert.deepEqual(badgeCounts, [5, 0, 123]);
-  handler({}, 5, 'data:image/png;base64,AAAA');
-  assert.deepEqual(badgeCounts, [5, 0, 123, 5]);
 });
 
 test('SHOW_OR_FOCUS routes reminder requests to the raise-only path (#10410)', () => {

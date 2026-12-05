@@ -8,8 +8,6 @@ require('ts-node/register/transpile-only');
 const handlersPath = path.resolve(__dirname, 'power-monitor-handlers.ts');
 const originalModuleLoad = Module._load;
 
-let lockedStates = [];
-
 const loadModule = () => {
   Module._load = function patchedLoad(request, parent, isMain) {
     if (request === 'electron') {
@@ -17,9 +15,6 @@ const loadModule = () => {
     }
     if (request === 'electron-log/main') {
       return { log: () => {} };
-    }
-    if (request === './shared-state') {
-      return { setIsLocked: (value) => lockedStates.push(value) };
     }
     return originalModuleLoad.call(this, request, parent, isMain);
   };
@@ -67,13 +62,7 @@ for (const [sleepEvent, wakeEvent] of [
     const { initPowerMonitorHandlers } = loadModule();
     const powerMonitor = createPowerMonitor();
     const win = createWin();
-    const idleTimes = [];
-    lockedStates = [];
-    initPowerMonitorHandlers(
-      powerMonitor,
-      () => win,
-      (idleTime) => idleTimes.push(idleTime),
-    );
+    initPowerMonitorHandlers(powerMonitor, () => win);
 
     powerMonitor.emit(sleepEvent);
     powerMonitor.emit(wakeEvent);
@@ -83,9 +72,6 @@ for (const [sleepEvent, wakeEvent] of [
       win.sent.map(([channel]) => channel),
       ['SUSPEND', 'RESUME'],
     );
-    assert.equal(idleTimes.length, 1);
-    assert.ok(idleTimes[0] >= 0);
-    assert.deepEqual(lockedStates, [true, false]);
   });
 }
 
@@ -95,12 +81,7 @@ test('sends to a window created after the handlers are registered (#11430)', () 
   const { initPowerMonitorHandlers } = loadModule();
   const powerMonitor = createPowerMonitor();
   let win;
-  lockedStates = [];
-  initPowerMonitorHandlers(
-    powerMonitor,
-    () => win,
-    () => {},
-  );
+  initPowerMonitorHandlers(powerMonitor, () => win);
   win = createWin();
 
   powerMonitor.emit('lock-screen');
@@ -115,14 +96,8 @@ test('sends to a window created after the handlers are registered (#11430)', () 
 test('does not throw when no window exists yet (#11430)', () => {
   const { initPowerMonitorHandlers } = loadModule();
   const powerMonitor = createPowerMonitor();
-  lockedStates = [];
-  initPowerMonitorHandlers(
-    powerMonitor,
-    () => undefined,
-    () => {},
-  );
+  initPowerMonitorHandlers(powerMonitor, () => undefined);
 
   assert.doesNotThrow(() => powerMonitor.emit('suspend'));
   assert.doesNotThrow(() => powerMonitor.emit('resume'));
-  assert.deepEqual(lockedStates, [true, false]);
 });

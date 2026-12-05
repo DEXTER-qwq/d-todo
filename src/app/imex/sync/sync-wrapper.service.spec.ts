@@ -20,10 +20,6 @@ import { ReminderService } from '../../features/reminder/reminder.service';
 import { DataInitService } from '../../core/data-init/data-init.service';
 import { UserInputWaitStateService } from './user-input-wait-state.service';
 import { SuperSyncStatusService } from '../../op-log/sync/super-sync-status.service';
-import { SuperSyncWebSocketService } from '../../op-log/sync/super-sync-websocket.service';
-import { WsTriggeredDownloadService } from '../../op-log/sync/ws-triggered-download.service';
-import { TrackingPresenceService } from '../../features/tracking-presence/tracking-presence.service';
-import { RemoteTrackingAndroidNotifierService } from '../../features/tracking-presence/remote-tracking-android-notifier.service';
 import {
   AuthFailSPError,
   DecryptNoPasswordError,
@@ -80,10 +76,6 @@ describe('SyncWrapperService', () => {
   let mockReminderService: jasmine.SpyObj<ReminderService>;
   let mockUserInputWaitState: jasmine.SpyObj<UserInputWaitStateService>;
   let mockSuperSyncStatusService: jasmine.SpyObj<SuperSyncStatusService>;
-  let mockSuperSyncWsService: jasmine.SpyObj<SuperSyncWebSocketService> & {
-    isConnected: ReturnType<typeof signal<boolean>>;
-  };
-  let mockWsDownloadService: jasmine.SpyObj<WsTriggeredDownloadService>;
 
   let configSubject: BehaviorSubject<any>;
   let mockSyncCapableProvider: any;
@@ -221,19 +213,6 @@ describe('SyncWrapperService', () => {
       },
     );
 
-    mockSuperSyncWsService = Object.assign(
-      jasmine.createSpyObj('SuperSyncWebSocketService', ['connect', 'disconnect']),
-      {
-        isConnected: signal(false),
-      },
-    );
-    mockSuperSyncWsService.connect.and.returnValue(Promise.resolve());
-
-    mockWsDownloadService = jasmine.createSpyObj('WsTriggeredDownloadService', [
-      'start',
-      'stop',
-    ]);
-
     TestBed.configureTestingModule({
       providers: [
         SyncWrapperService,
@@ -250,24 +229,6 @@ describe('SyncWrapperService', () => {
         { provide: ReminderService, useValue: mockReminderService },
         { provide: UserInputWaitStateService, useValue: mockUserInputWaitState },
         { provide: SuperSyncStatusService, useValue: mockSuperSyncStatusService },
-        { provide: SuperSyncWebSocketService, useValue: mockSuperSyncWsService },
-        { provide: WsTriggeredDownloadService, useValue: mockWsDownloadService },
-        {
-          provide: TrackingPresenceService,
-          // stop() returns a flush handle the wrapper waits on before
-          // closing the socket — see disconnectWebSocket().
-          useValue: jasmine.createSpyObj('TrackingPresenceService', {
-            start: undefined,
-            stop: Promise.resolve(),
-          }),
-        },
-        {
-          provide: RemoteTrackingAndroidNotifierService,
-          useValue: jasmine.createSpyObj('RemoteTrackingAndroidNotifierService', [
-            'start',
-            'stop',
-          ]),
-        },
       ],
     });
 
@@ -494,32 +455,6 @@ describe('SyncWrapperService', () => {
       );
     });
 
-    it('should leave the missing-key prompt to the already-armed fresh-setup modal', async () => {
-      mockSyncService.uploadPendingOps.and.resolveTo({
-        kind: 'completed' as const,
-        uploadedCount: 0,
-        piggybackedOpsCount: 0,
-        localWinOpsCreated: 0,
-        permanentRejectionCount: 0,
-        hasMorePiggyback: false,
-        rejectedOps: [],
-        encryptionRequiredKeyMissing: true,
-      });
-      const promptSpy = spyOn(
-        service as unknown as {
-          _promptSuperSyncEncryptionIfNeeded: () => Promise<void>;
-        },
-        '_promptSuperSyncEncryptionIfNeeded',
-      ).and.resolveTo();
-      service.markPromptEncryptionAfterSetupSync();
-
-      const result = await service.sync(true);
-
-      expect(result).toBe(SyncStatus.UpdateRemote);
-      expect(mockSnackService.open).not.toHaveBeenCalled();
-      expect(promptSpy).toHaveBeenCalled();
-    });
-
     it('should report ERROR when pending ops depend on a rejected full-state upload', async () => {
       mockSyncService.downloadRemoteOps.and.resolveTo({ kind: 'no_new_ops' as const });
       mockSyncService.uploadPendingOps.and.resolveTo({
@@ -567,15 +502,8 @@ describe('SyncWrapperService', () => {
   });
 
   describe('syncInterval$', () => {
-    it('should use 1 minute for SuperSync when websocket is disconnected', async () => {
+    it('should return configured sync interval', async () => {
       expect(await firstValueFrom(service.syncInterval$)).toBe(60000);
-    });
-
-    it('should use 5 minutes for SuperSync when websocket is connected', async () => {
-      mockSuperSyncWsService.isConnected.set(true);
-      configSubject.next(createMockSyncConfig(SyncProviderId.SuperSync));
-
-      expect(await firstValueFrom(service.syncInterval$)).toBe(300000);
     });
 
     it('should return 0 for manual sync only', async () => {
@@ -665,157 +593,6 @@ describe('SyncWrapperService', () => {
         type: 'ERROR',
         config: { duration: 0 },
       });
-    });
-  });
-
-  describe('websocket integration', () => {
-    it('should disconnect websocket when provider changes away from SuperSync', async () => {
-      configSubject.next(createMockSyncConfig(SyncProviderId.WebDAV));
-      await Promise.resolve();
-
-      expect(mockWsDownloadService.stop).toHaveBeenCalled();
-      expect(mockSuperSyncWsService.disconnect).toHaveBeenCalled();
-    });
-
-    it('should close the websocket only after the presence stop frame flushed', async () => {
-      const presence = TestBed.inject(
-        TrackingPresenceService,
-      ) as jasmine.SpyObj<TrackingPresenceService>;
-      mockSuperSyncWsService.disconnect.calls.reset();
-      let releaseFlush = (): void => undefined;
-      presence.stop.and.returnValue(
-        new Promise<void>((resolve) => {
-          releaseFlush = resolve;
-        }),
-      );
-
-      service.disconnectWebSocket();
-      await Promise.resolve();
-
-      // the final `stopped` frame needs the socket alive to reach the wire
-      expect(presence.stop).toHaveBeenCalled();
-      expect(mockSuperSyncWsService.disconnect).not.toHaveBeenCalled();
-
-      releaseFlush();
-      await Promise.resolve();
-      await Promise.resolve();
-
-      expect(mockSuperSyncWsService.disconnect).toHaveBeenCalled();
-    });
-
-    it('should connect websocket after successful SuperSync sync', async () => {
-      const mockProvider = {
-        getWebSocketParams: jasmine.createSpy().and.returnValue(
-          Promise.resolve({
-            baseUrl: 'https://sync.example.com',
-            accessToken: 'token-123',
-          }),
-        ),
-      };
-      mockProviderManager.getProviderById.and.returnValue(
-        Promise.resolve(mockProvider as any),
-      );
-
-      await service.sync();
-      // Flush microtasks: connectWebSocket() is fire-and-forget (not awaited in _sync).
-      // Two flushes needed: one for getProviderById, one for getWebSocketParams + connect.
-      await Promise.resolve();
-      await Promise.resolve();
-
-      expect(mockProviderManager.getProviderById).toHaveBeenCalledWith(
-        SyncProviderId.SuperSync,
-      );
-      expect(mockProvider.getWebSocketParams).toHaveBeenCalled();
-      expect(mockSuperSyncWsService.connect).toHaveBeenCalledWith(
-        'https://sync.example.com',
-        'token-123',
-      );
-      expect(mockWsDownloadService.start).toHaveBeenCalled();
-    });
-
-    it('should no-op connectWebSocket when provider is not SuperSync', async () => {
-      configSubject.next(createMockSyncConfig(SyncProviderId.WebDAV));
-      await service.connectWebSocket();
-      await Promise.resolve();
-
-      expect(mockProviderManager.getProviderById).not.toHaveBeenCalled();
-    });
-
-    it('should no-op connectWebSocket when getWebSocketParams returns null', async () => {
-      const mockProvider = {
-        getWebSocketParams: jasmine.createSpy().and.returnValue(Promise.resolve(null)),
-      };
-      mockProviderManager.getProviderById.and.returnValue(
-        Promise.resolve(mockProvider as any),
-      );
-
-      await service.connectWebSocket();
-      await Promise.resolve();
-      await Promise.resolve();
-
-      expect(mockProvider.getWebSocketParams).toHaveBeenCalled();
-      expect(mockSuperSyncWsService.connect).not.toHaveBeenCalled();
-    });
-
-    it('should skip WS connection after sync if already connected', async () => {
-      mockSuperSyncWsService.isConnected.set(true);
-
-      await service.sync();
-      await Promise.resolve();
-      await Promise.resolve();
-
-      expect(mockSuperSyncWsService.connect).not.toHaveBeenCalled();
-    });
-
-    // The gate must run on EVERY sync cycle, not only inside connectWebSocket():
-    // the socket stays connected for days, so gating there would make toggling
-    // the setting silently do nothing until a reconnect (a failed opt-out).
-    it('should start tracking presence on sync when opted in, even with WS already connected', async () => {
-      mockSuperSyncWsService.isConnected.set(true);
-      // The opt-in is a per-device flag in the provider's private config
-      // (never the synced global config), so the gate reads it from there.
-      mockProviderManager.getProviderById.and.resolveTo({
-        privateCfg: {
-          load: jasmine.createSpy('load').and.resolveTo({
-            isTrackingPresenceEnabled: true,
-          }),
-        },
-      } as any);
-      const presence = TestBed.inject(
-        TrackingPresenceService,
-      ) as jasmine.SpyObj<TrackingPresenceService>;
-
-      await service.sync();
-      // Gate is fire-and-forget with two async hops (getProviderById +
-      // privateCfg.load); drain enough microtasks for start()/stop() to run.
-      for (let i = 0; i < 5; i++) {
-        await Promise.resolve();
-      }
-
-      expect(presence.start).toHaveBeenCalled();
-      expect(presence.stop).not.toHaveBeenCalled();
-    });
-
-    it('should stop tracking presence on sync when not opted in, even with WS already connected', async () => {
-      mockSuperSyncWsService.isConnected.set(true);
-      mockProviderManager.getProviderById.and.resolveTo({
-        privateCfg: {
-          load: jasmine.createSpy('load').and.resolveTo({
-            isTrackingPresenceEnabled: false,
-          }),
-        },
-      } as any);
-      const presence = TestBed.inject(
-        TrackingPresenceService,
-      ) as jasmine.SpyObj<TrackingPresenceService>;
-
-      await service.sync();
-      for (let i = 0; i < 5; i++) {
-        await Promise.resolve();
-      }
-
-      expect(presence.stop).toHaveBeenCalled();
-      expect(presence.start).not.toHaveBeenCalled();
     });
   });
 
@@ -3051,103 +2828,6 @@ describe('SyncWrapperService', () => {
     });
   });
 
-  describe('_promptSuperSyncEncryptionIfNeeded() — post-sync encryption prompt', () => {
-    let privateCfgLoad: jasmine.Spy;
-    // Drive openDialogs through a getter over a closure variable so mutations are
-    // reliably observed by the service (Jasmine property-bag values are not).
-    let openDialogs: unknown[];
-
-    beforeEach(() => {
-      openDialogs = [];
-      Object.defineProperty(mockMatDialog, 'openDialogs', {
-        configurable: true,
-        get: () => openDialogs,
-      });
-      privateCfgLoad = jasmine
-        .createSpy('privateCfg.load')
-        .and.resolveTo({ isEncryptionEnabled: false, encryptKey: '' });
-      mockProviderManager.getActiveProvider.and.returnValue({
-        id: SyncProviderId.SuperSync,
-        privateCfg: { load: privateCfgLoad },
-      } as any);
-      mockMatDialog.open.and.returnValue({ afterClosed: () => of(undefined) } as any);
-      // Arm the one-shot setup-sync flag the prompt consumes; without it the method
-      // early-returns (the migration banner owns established accounts) and never
-      // evaluates the dialog logic these tests cover.
-      service.markPromptEncryptionAfterSetupSync();
-    });
-
-    const callPrompt = (): Promise<void> =>
-      (service as any)._promptSuperSyncEncryptionIfNeeded();
-
-    const waitMs = (ms: number): Promise<void> =>
-      new Promise((resolve) => setTimeout(resolve, ms));
-
-    it('opens the encryption dialog immediately when no other dialog is open', async () => {
-      openDialogs = [];
-
-      await callPrompt();
-
-      expect(mockMatDialog.open).toHaveBeenCalled();
-    });
-
-    it('defers the prompt while a dialog is open, then opens it once it closes (#8670)', async () => {
-      // Simulate the sync-config dialog still playing its close animation: with the
-      // E2EE-mandatory upload guard the first sync now completes almost instantly,
-      // so the prompt fires while the config dialog is still in openDialogs.
-      openDialogs = [{}];
-
-      const done = callPrompt();
-      // Prompt must NOT open while the dialog is still there (several poll cycles)…
-      await waitMs(250);
-      expect(mockMatDialog.open).not.toHaveBeenCalled();
-
-      // …but must open once the dialog finishes closing (never dropped).
-      openDialogs = [];
-      await done;
-      expect(mockMatDialog.open).toHaveBeenCalled();
-    });
-
-    it('does not prompt if encryption gets configured while waiting for the dialog to close', async () => {
-      openDialogs = [{}];
-
-      const done = callPrompt();
-      await waitMs(250);
-
-      // The open dialog configured encryption itself (e.g. an enter-password flow);
-      // once it closes the re-check must see the key and skip the enable prompt.
-      privateCfgLoad.and.resolveTo({ isEncryptionEnabled: true, encryptKey: 'key' });
-      openDialogs = [];
-      await done;
-
-      expect(mockMatDialog.open).not.toHaveBeenCalled();
-    });
-
-    it('skips when encryption is already enabled', async () => {
-      privateCfgLoad.and.resolveTo({ isEncryptionEnabled: true, encryptKey: 'key' });
-      openDialogs = [];
-
-      await callPrompt();
-
-      expect(mockMatDialog.open).not.toHaveBeenCalled();
-    });
-
-    it('does not prompt if the active provider is no longer SuperSync after the wait', async () => {
-      openDialogs = [{}];
-
-      const done = callPrompt();
-      await waitMs(250);
-
-      // The closing dialog switched provider / disabled SuperSync while we waited;
-      // the disableClose setup dialog must not open for a stale provider.
-      configSubject.next(createMockSyncConfig(SyncProviderId.Dropbox));
-      openDialogs = [];
-      await done;
-
-      expect(mockMatDialog.open).not.toHaveBeenCalled();
-    });
-  });
-
   describe('runWithSyncBlocked()', () => {
     it('should execute the operation and return its result', async () => {
       const result = await service.runWithSyncBlocked(async () => {
@@ -3402,22 +3082,6 @@ describe('SyncWrapperService', () => {
           { provide: ReminderService, useValue: mockReminderService },
           { provide: UserInputWaitStateService, useValue: mockUserInputWaitState },
           { provide: SuperSyncStatusService, useValue: signalMockSuperSyncStatusService },
-          {
-            provide: TrackingPresenceService,
-            // stop() returns a flush handle the wrapper waits on before
-            // closing the socket — see disconnectWebSocket().
-            useValue: jasmine.createSpyObj('TrackingPresenceService', {
-              start: undefined,
-              stop: Promise.resolve(),
-            }),
-          },
-          {
-            provide: RemoteTrackingAndroidNotifierService,
-            useValue: jasmine.createSpyObj('RemoteTrackingAndroidNotifierService', [
-              'start',
-              'stop',
-            ]),
-          },
         ],
       });
 
@@ -3546,22 +3210,6 @@ describe('SyncWrapperService', () => {
           { provide: ReminderService, useValue: mockReminderService },
           { provide: UserInputWaitStateService, useValue: mockUserInputWaitState },
           { provide: SuperSyncStatusService, useValue: signalMockSuperSyncStatusService },
-          {
-            provide: TrackingPresenceService,
-            // stop() returns a flush handle the wrapper waits on before
-            // closing the socket — see disconnectWebSocket().
-            useValue: jasmine.createSpyObj('TrackingPresenceService', {
-              start: undefined,
-              stop: Promise.resolve(),
-            }),
-          },
-          {
-            provide: RemoteTrackingAndroidNotifierService,
-            useValue: jasmine.createSpyObj('RemoteTrackingAndroidNotifierService', [
-              'start',
-              'stop',
-            ]),
-          },
         ],
       });
 

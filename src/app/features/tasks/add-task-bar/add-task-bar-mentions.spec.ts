@@ -9,7 +9,6 @@ import { WorkContextService } from '../../work-context/work-context.service';
 import { ProjectService } from '../../project/project.service';
 import { TagService } from '../../tag/tag.service';
 import { GlobalConfigService } from '../../config/global-config.service';
-import { AddTaskBarIssueSearchService } from './add-task-bar-issue-search.service';
 import { MatDialog } from '@angular/material/dialog';
 import { SnackService } from '../../../core/snack/snack.service';
 import { TranslateModule } from '@ngx-translate/core';
@@ -118,10 +117,6 @@ describe('AddTaskBarComponent Mentions Integration', () => {
       misc$: miscSubject,
       tasks$: new BehaviorSubject({ defaultProjectId: null }),
     });
-    const addTaskBarIssueSearchServiceSpy = jasmine.createSpyObj(
-      'AddTaskBarIssueSearchService',
-      ['getFilteredIssueSuggestions$', 'addTaskFromExistingTaskOrIssue'],
-    );
     const matDialogSpy = jasmine.createSpyObj('MatDialog', ['open']);
     const snackServiceSpy = jasmine.createSpyObj('SnackService', ['open']);
     const storeSpy = jasmine.createSpyObj('Store', ['select', 'dispatch', 'pipe']);
@@ -159,10 +154,6 @@ describe('AddTaskBarComponent Mentions Integration', () => {
         { provide: TagService, useValue: tagServiceSpy },
         { provide: GlobalConfigService, useValue: globalConfigServiceSpy },
         { provide: DateAdapter, useValue: dateAdapter },
-        {
-          provide: AddTaskBarIssueSearchService,
-          useValue: addTaskBarIssueSearchServiceSpy,
-        },
         { provide: MatDialog, useValue: matDialogSpy },
         { provide: SnackService, useValue: snackServiceSpy },
         { provide: Store, useValue: storeSpy },
@@ -174,8 +165,6 @@ describe('AddTaskBarComponent Mentions Integration', () => {
     component = fixture.debugElement.children[0].componentInstance;
 
     // tagsSubject is already created above and accessible throughout the test
-
-    addTaskBarIssueSearchServiceSpy.getFilteredIssueSuggestions$.and.returnValue(of([]));
 
     fixture.detectChanges();
   });

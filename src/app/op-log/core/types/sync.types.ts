@@ -67,46 +67,23 @@ export type AllSyncModels<T extends ModelCfgs> = {
 
 export interface SyncProviderPrivateCfgBase {
   encryptKey?: string;
+  isEncryptionEnabled?: boolean;
 }
-
-// Note: DropboxPrivateCfg, WebdavPrivateCfg, SuperSyncPrivateCfg are defined
-// in their respective provider files and extend SyncProviderPrivateCfgBase.
-// They are imported lazily via type imports where needed.
 
 // ============================================================================
 // Provider-Specific Config Type Mapping
 // ============================================================================
 
 import type { DropboxPrivateCfg } from '@sp/sync-providers/dropbox';
-import type { LocalFileSyncPrivateCfg as PackageLocalFileSyncPrivateCfg } from '@sp/sync-providers/local-file';
-import type { NextcloudPrivateCfg, WebdavPrivateCfg } from '@sp/sync-providers/webdav';
-import type { SuperSyncPrivateCfg } from '@sp/sync-providers/super-sync';
-import type { OneDrivePrivateCfg } from '@sp/sync-providers/onedrive';
-
-export type LocalFileSyncPrivateCfg = PackageLocalFileSyncPrivateCfg;
 
 export type SyncProviderPrivateCfg =
   | DropboxPrivateCfg
-  | OneDrivePrivateCfg
-  | WebdavPrivateCfg
-  | SuperSyncPrivateCfg
-  | LocalFileSyncPrivateCfg
-  | NextcloudPrivateCfg;
+  | (SyncProviderPrivateCfgBase & Record<string, unknown>);
 
 export type PrivateCfgByProviderId<T extends SyncProviderId> =
-  T extends SyncProviderId.LocalFile
-    ? LocalFileSyncPrivateCfg
-    : T extends SyncProviderId.WebDAV
-      ? WebdavPrivateCfg
-      : T extends SyncProviderId.Dropbox
-        ? DropboxPrivateCfg
-        : T extends SyncProviderId.OneDrive
-          ? OneDrivePrivateCfg
-          : T extends SyncProviderId.SuperSync
-            ? SuperSyncPrivateCfg
-            : T extends SyncProviderId.Nextcloud
-              ? NextcloudPrivateCfg
-              : never;
+  T extends SyncProviderId.Dropbox
+    ? DropboxPrivateCfg
+    : SyncProviderPrivateCfgBase & Record<string, unknown>;
 
 // ============================================================================
 // Current Provider Config (for observable emissions)

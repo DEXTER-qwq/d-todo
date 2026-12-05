@@ -12,21 +12,6 @@ import {
 } from '../features/config/store/global-config.reducer';
 import { GlobalConfigEffects } from '../features/config/store/global-config.effects';
 import {
-  FOCUS_MODE_FEATURE_KEY,
-  focusModeReducer,
-} from '../features/focus-mode/store/focus-mode.reducer';
-import { IDLE_FEATURE_KEY, idleReducer } from '../features/idle/store/idle.reducer';
-import { IdleEffects } from '../features/idle/store/idle.effects';
-import { issueProvidersFeature } from '../features/issue/store/issue-provider.reducer';
-import { PollToBacklogEffects } from '../features/issue/store/poll-to-backlog.effects';
-import { PollIssueUpdatesEffects } from '../features/issue/store/poll-issue-updates.effects';
-import {
-  METRIC_FEATURE_NAME,
-  metricReducer,
-} from '../features/metric/store/metric.reducer';
-import { NOTE_FEATURE_NAME, noteReducer } from '../features/note/store/note.reducer';
-import { NoteEffects } from '../features/note/store/note.effects';
-import {
   PROJECT_FEATURE_NAME,
   projectReducer,
 } from '../features/project/store/project.reducer';
@@ -67,50 +52,40 @@ import { workContextReducer } from '../features/work-context/store/work-context.
 import { WorkContextEffects } from '../features/work-context/store/work-context.effects';
 import { IS_ANDROID_WEB_VIEW } from '../util/is-android-web-view';
 import { AndroidEffects } from '../features/android/store/android.effects';
-import { AndroidFocusModeEffects } from '../features/android/store/android-focus-mode.effects';
-import { AndroidForegroundTrackingEffects } from '../features/android/store/android-foreground-tracking.effects';
-import { AndroidSyncBridgeEffects } from '../features/android/store/android-sync-bridge.effects';
 import { AndroidWidgetEffects } from '../features/android/store/android-widget.effects';
-import { AndroidTimeEstimateEffects } from '../features/android/store/android-time-estimate.effects';
 import { MobileNotificationEffects } from '../features/mobile/store/mobile-notification.effects';
-import { IS_IOS_NATIVE, IS_NATIVE_PLATFORM } from '../util/is-native-platform';
-import { IosBackgroundTrackingEffects } from '../features/ios/store/ios-background-tracking.effects';
-import { CalendarIntegrationEffects } from '../features/calendar-integration/store/calendar-integration.effects';
-import { TimeBlockSyncEffects } from '../features/calendar-integration/time-block/time-block-sync.effects';
-import { WorkSessionLogEffects } from '../features/calendar-integration/time-block/work-session-log.effects';
-import { ElectronEffects } from '../core/electron/electron.effects';
+import { IS_NATIVE_PLATFORM } from '../util/is-native-platform';
 import { DropboxEffects } from '../imex/sync/dropbox/store/dropbox.effects';
-import { FinishDayBeforeCloseEffects } from '../features/finish-day-before-close/finish-day-before-close.effects';
-import { JiraIssueEffects } from '../features/issue/providers/jira/jira-issue.effects';
-import { OpenProjectEffects } from '../features/issue/providers/open-project/open-project.effects';
-import { PluginTimeTrackingEffects } from '../plugins/issue-provider/plugin-time-tracking.effects';
-import { PluginFinishDayWorklogEffects } from '../plugins/issue-provider/plugin-finish-day-worklog.effects';
 import { ReminderCountdownEffects } from '../features/reminder/store/reminder-countdown.effects';
 import { SyncEffects } from '../imex/sync/sync.effects';
-import { boardsFeature } from '../features/boards/store/boards.reducer';
-import { timeTrackingFeature } from '../features/time-tracking/store/time-tracking.reducer';
 import { ArchiveOperationHandlerEffects } from '../op-log/apply/archive-operation-handler.effects';
 import { plannerFeature } from '../features/planner/store/planner.reducer';
 import { PlannerEffects } from '../features/planner/store/planner.effects';
 import { AppStateEffects } from './app-state/app-state.effects';
 import { appStateFeature } from './app-state/app-state.reducer';
-import { PluginHooksEffects } from '../plugins/plugin-hooks.effects';
 import { OperationLogEffects } from '../op-log/capture/operation-log.effects';
-import { IssueTwoWaySyncEffects } from '../features/issue/two-way-sync/issue-two-way-sync.effects';
-import {
-  PLUGIN_USER_DATA_FEATURE_NAME,
-  pluginUserDataReducer,
-} from '../plugins/store/plugin-user-data.reducer';
-import {
-  PLUGIN_METADATA_FEATURE_NAME,
-  pluginMetadataReducer,
-} from '../plugins/store/plugin-metadata.reducer';
 import {
   REMINDER_FEATURE_NAME,
   reminderReducer,
 } from '../features/reminder/store/reminder.reducer';
-import { PluginOAuthLifecycleEffects } from '../plugins/oauth/plugin-oauth-lifecycle.effects';
 import { ReducerFailureSnackEffects } from './meta/reducer-failure-snack.effects';
+import {
+  BOARDS_FEATURE_NAME,
+  boardsReducer,
+  ISSUE_PROVIDER_FEATURE_KEY,
+  issueProviderReducer,
+  METRIC_FEATURE_NAME,
+  metricReducer,
+  NOTE_FEATURE_NAME,
+  noteReducer,
+  PLUGIN_METADATA_FEATURE_NAME,
+  PLUGIN_USER_DATA_FEATURE_NAME,
+  pluginMetadataReducer,
+  pluginUserDataReducer,
+  TIME_TRACKING_FEATURE_KEY,
+  timeTrackingReducer,
+} from '../op-log/model/legacy-compat-models';
+
 @NgModule({
   declarations: [],
   imports: [
@@ -124,20 +99,6 @@ import { ReducerFailureSnackEffects } from './meta/reducer-failure-snack.effects
 
     StoreModule.forFeature(CONFIG_FEATURE_NAME, globalConfigReducer),
     EffectsModule.forFeature([GlobalConfigEffects]),
-
-    StoreModule.forFeature(FOCUS_MODE_FEATURE_KEY, focusModeReducer),
-    // FocusModeEffects lazy-loaded in main.ts via requestIdleCallback
-
-    StoreModule.forFeature(IDLE_FEATURE_KEY, idleReducer),
-    EffectsModule.forFeature([IdleEffects]),
-
-    StoreModule.forFeature(issueProvidersFeature),
-    EffectsModule.forFeature([PollToBacklogEffects, PollIssueUpdatesEffects]),
-
-    StoreModule.forFeature(METRIC_FEATURE_NAME, metricReducer),
-
-    StoreModule.forFeature(NOTE_FEATURE_NAME, noteReducer),
-    EffectsModule.forFeature([NoteEffects]),
 
     StoreModule.forFeature(PROJECT_FEATURE_NAME, projectReducer),
     EffectsModule.forFeature([ProjectEffects]),
@@ -170,49 +131,30 @@ import { ReducerFailureSnackEffects } from './meta/reducer-failure-snack.effects
     StoreModule.forFeature(WORK_CONTEXT_FEATURE_NAME, workContextReducer),
     EffectsModule.forFeature([WorkContextEffects]),
 
-    StoreModule.forFeature(boardsFeature),
-
-    StoreModule.forFeature(timeTrackingFeature),
-    EffectsModule.forFeature([ArchiveOperationHandlerEffects]),
-
     StoreModule.forFeature(plannerFeature),
     EffectsModule.forFeature([PlannerEffects]),
 
-    StoreModule.forFeature(PLUGIN_USER_DATA_FEATURE_NAME, pluginUserDataReducer),
-    StoreModule.forFeature(PLUGIN_METADATA_FEATURE_NAME, pluginMetadataReducer),
     StoreModule.forFeature(REMINDER_FEATURE_NAME, reminderReducer),
 
-    // EFFECTS ONLY
+    // Passthrough legacy slices preserved only for op-log/Dropbox sync & backup compatibility
+    StoreModule.forFeature(ISSUE_PROVIDER_FEATURE_KEY, issueProviderReducer),
+    StoreModule.forFeature(METRIC_FEATURE_NAME, metricReducer),
+    StoreModule.forFeature(NOTE_FEATURE_NAME, noteReducer),
+    StoreModule.forFeature(BOARDS_FEATURE_NAME, boardsReducer),
+    StoreModule.forFeature(TIME_TRACKING_FEATURE_KEY, timeTrackingReducer),
+    StoreModule.forFeature(PLUGIN_USER_DATA_FEATURE_NAME, pluginUserDataReducer),
+    StoreModule.forFeature(PLUGIN_METADATA_FEATURE_NAME, pluginMetadataReducer),
+
+    EffectsModule.forFeature([ArchiveOperationHandlerEffects]),
     EffectsModule.forFeature([
-      ...(IS_ANDROID_WEB_VIEW
-        ? [
-            AndroidEffects,
-            AndroidFocusModeEffects,
-            AndroidForegroundTrackingEffects,
-            AndroidSyncBridgeEffects,
-            AndroidTimeEstimateEffects,
-            AndroidWidgetEffects,
-          ]
-        : []),
+      ...(IS_ANDROID_WEB_VIEW ? [AndroidEffects, AndroidWidgetEffects] : []),
     ]),
-    EffectsModule.forFeature([...(IS_IOS_NATIVE ? [IosBackgroundTrackingEffects] : [])]),
     EffectsModule.forFeature([
       ...(IS_NATIVE_PLATFORM ? [MobileNotificationEffects] : []),
     ]),
-    EffectsModule.forFeature([IssueTwoWaySyncEffects]),
-    EffectsModule.forFeature([CalendarIntegrationEffects]),
-    EffectsModule.forFeature([TimeBlockSyncEffects]),
-    EffectsModule.forFeature([WorkSessionLogEffects]),
-    EffectsModule.forFeature([ElectronEffects]),
     EffectsModule.forFeature([DropboxEffects]),
-    EffectsModule.forFeature([FinishDayBeforeCloseEffects]),
-    EffectsModule.forFeature([JiraIssueEffects]),
-    EffectsModule.forFeature([OpenProjectEffects]),
-    EffectsModule.forFeature([PluginTimeTrackingEffects]),
-    EffectsModule.forFeature([PluginFinishDayWorklogEffects]),
     EffectsModule.forFeature([ReminderCountdownEffects]),
     EffectsModule.forFeature([SyncEffects]),
-    EffectsModule.forFeature([PluginHooksEffects, PluginOAuthLifecycleEffects]),
   ],
 })
 export class FeatureStoresModule {}

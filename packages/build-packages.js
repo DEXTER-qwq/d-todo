@@ -33,69 +33,40 @@ async function pathExists(p) {
 }
 
 async function getPlugins() {
-  const plugins = [];
+  const plugins = [
+    // Build sync-core before shared-schema. shared-schema re-exports generic
+    // vector-clock algorithms from sync-core, while sync-core must not import
+    // shared-schema; the sync core stays domain-agnostic.
+    {
+      name: 'sync-core',
+      path: 'packages/sync-core',
+      buildCommand: 'npm run build',
+    },
+    // Provider contracts and implementations depend on public sync-core exports
+    // but must stay outside the core package boundary.
+    {
+      name: 'sync-providers',
+      path: 'packages/sync-providers',
+      buildCommand: 'npm run build',
+    },
+    // Add shared-schema after sync-core as it's needed for app/server type resolution.
+    {
+      name: 'shared-schema',
+      path: 'packages/shared-schema',
+      buildCommand: 'npm run build',
+    },
+  ];
 
-  // Build sync-core before shared-schema. shared-schema re-exports generic
-  // vector-clock algorithms from sync-core, while sync-core must not import
-  // shared-schema; the sync core stays domain-agnostic.
-  plugins.push({
-    name: 'sync-core',
-    path: 'packages/sync-core',
-    buildCommand: 'npm run build',
-    skipCopy: true,
-  });
-
-  // Provider contracts and implementations depend on public sync-core exports
-  // but must stay outside the core package boundary.
-  plugins.push({
-    name: 'sync-providers',
-    path: 'packages/sync-providers',
-    buildCommand: 'npm run build',
-    skipCopy: true,
-  });
-
-  // Add shared-schema after sync-core as it's needed for app/server type resolution.
-  plugins.push({
-    name: 'shared-schema',
-    path: 'packages/shared-schema',
-    buildCommand: 'npm run build',
-    skipCopy: true,
-  });
-
-  // Add plugin-api as it's a dependency for plugins
-  plugins.push({
-    name: 'plugin-api',
-    path: 'packages/plugin-api',
-    buildCommand: 'npm run build',
-    skipCopy: true,
-  });
+  // Add plugin-api only if it still exists on disk.
+  if (await pathExists(path.resolve('packages/plugin-api'))) {
+    plugins.push({
+      name: 'plugin-api',
+      path: 'packages/plugin-api',
+      buildCommand: 'npm run build',
+    });
+  }
 
   return plugins;
-}
-
-async function ensureDir(dir) {
-  try {
-    await fs.mkdir(dir, { recursive: true });
-  } catch (error) {
-    // Directory might already exist
-  }
-}
-
-async function copyFile(src, dest) {
-  try {
-    // console.log(`Copying ${src} to ${dest}`);
-    await fs.copyFile(src, dest);
-    return true;
-  } catch (error) {
-    if (error.code === 'ENOENT') {
-      log(`  ❌ Missing expected file: ${path.basename(src)} (path: ${src})`, colors.red);
-      // We want to fail if a file is missing
-      throw new Error(`Missing expected file: ${path.basename(src)}`);
-    } else {
-      log(`  ❌ Failed to copy ${path.basename(src)}: ${error.message}`, colors.red);
-      throw error;
-    }
-  }
 }
 
 async function buildPlugin(plugin) {
@@ -114,74 +85,7 @@ async function buildPlugin(plugin) {
     // Run build command if specified
     if (plugin.buildCommand) {
       log(`  Building...`, colors.yellow);
-      await execAsync(`cd ${pluginPath} && ${plugin.buildCommand}`);
-    }
-
-    // Copy files to assets if not skipped
-    if (!plugin.skipCopy) {
-      const targetDir = path.join('src/assets/bundled-plugins', plugin.name);
-      await fs.rm(targetDir, { recursive: true, force: true });
-      await ensureDir(targetDir);
-
-      const filesToCopy = plugin.files || [];
-
-      // Prefer dist if it exists, otherwise fall back to plugin root (for simple plugins)
-      const preferredSourcePath = plugin.sourcePath
-        ? path.join(pluginPath, plugin.sourcePath)
-        : path.join(pluginPath, 'dist');
-      const distExists = await pathExists(preferredSourcePath);
-      const sourcePath = distExists ? preferredSourcePath : pluginPath;
-
-      const requiredFiles = plugin.requiredFiles || filesToCopy;
-      const missingFiles = [];
-
-      if (distExists) {
-        // Copy the full dist to preserve all chunks/assets
-        await fs.cp(sourcePath, targetDir, { recursive: true });
-      } else {
-        // Simple plugins: copy listed files from the root
-        for (const file of filesToCopy) {
-          const src = path.join(sourcePath, file);
-          const dest = path.join(targetDir, file);
-          try {
-            if (!(await copyFile(src, dest))) {
-              missingFiles.push(file);
-            }
-          } catch (e) {
-            throw e;
-          }
-        }
-
-        // Copy i18n directory if it exists
-        const i18nSrc = path.join(sourcePath, 'i18n');
-        if (await pathExists(i18nSrc)) {
-          const i18nDest = path.join(targetDir, 'i18n');
-          await fs.cp(i18nSrc, i18nDest, { recursive: true });
-        }
-      }
-
-      // Validate required files exist after copy
-      for (const file of requiredFiles) {
-        const dest = path.join(targetDir, file);
-        if (!(await pathExists(dest))) {
-          missingFiles.push(file);
-        }
-      }
-
-      if (missingFiles.length) {
-        throw new Error(
-          `Missing required asset(s) for ${plugin.name}: ${missingFiles.join(', ')}`,
-        );
-      }
-
-      if (distExists) {
-        log(`  ✅ Copied dist to assets (${plugin.name})`, colors.green);
-      } else {
-        log(
-          `  ✅ Copied ${filesToCopy.length}/${filesToCopy.length} files to assets`,
-          colors.green,
-        );
-      }
+      await execAsync(plugin.buildCommand, { cwd: pluginPath });
     }
 
     const duration = ((Date.now() - startTime) / 1000).toFixed(1);

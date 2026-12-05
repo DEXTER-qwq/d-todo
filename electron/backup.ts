@@ -31,41 +31,7 @@ import {
  */
 const getBackupDir = (): string => path.join(app.getPath('userData'), `backups`);
 
-/**
- * Where a virtualized MSIX package's writes to getBackupDir() physically land, so
- * Explorer (which runs outside the package and sees no redirection) can be
- * pointed at them. Display-oriented but not inert: `BACKUP_LOAD_DATA` below
- * also accepts it as an allow-listed read root.
- *
- * shortcut: the package family name is hardcoded and nothing in CI ties it to
- * `appx.identityName` in build/electron-builder.appx.yaml; drift just fails the
- * probe and we show getBackupDir(). Verified against
- * the shipped v18.15.1 appx on 2026-07-21 — it is `<Identity Name>_<PublisherId>`,
- * PublisherId being base32(SHA-256(UTF-16LE Publisher)[0..8]), so any release
- * artifact re-checks it without a Windows machine.
- */
-const getBackupDirWinStore = (): string =>
-  getBackupDir().replace(
-    'Roaming',
-    `Local\\Packages\\53707johannesjo.SuperProductivity_ch45amy23cdv6\\LocalCache\\Roaming`,
-  );
-
-/**
- * The backup location to *show* the user, which is not always the one we write
- * to. Redirection applies only to virtualized packages and, since Windows 10
- * 1903, is decided per file — it cannot be known statically, and assuming it
- * always applies is what made #9209 the mirror image of #995.
- *
- * shortcut: an install that flipped from virtualized to full-trust keeps a
- * stale LocalCache dir that still wins the probe, showing real but outdated
- * backups. Accepted — restore reads getBackupDir() either way, so only manual
- * recovery is affected. Upgrade path: probe for the newest filename in
- * getBackupDir() (timestamps sort lexically) instead of for the directory.
- */
-export const getBackupDirForDisplay = (): string =>
-  process.windowsStore && existsSync(getBackupDirWinStore())
-    ? getBackupDirWinStore()
-    : getBackupDir();
+export const getBackupDirForDisplay = (): string => getBackupDir();
 
 // eslint-disable-next-line prefer-arrow/prefer-arrow-functions
 export function initBackupAdapter(): void {
@@ -96,10 +62,7 @@ export function initBackupAdapter(): void {
     // See GHSA-x937-wf3j-88q3. Both the regular and the Windows-Store backup
     // dirs are accepted; the legitimate caller only ever passes paths built
     // from getBackupDir() (see IPC.BACKUP_IS_AVAILABLE above).
-    if (
-      !isPathInsideDir(getBackupDir(), backupPath) &&
-      !isPathInsideDir(getBackupDirWinStore(), backupPath)
-    ) {
+    if (!isPathInsideDir(getBackupDir(), backupPath)) {
       throw new Error('BACKUP_LOAD_DATA: refused path outside backup directory');
     }
     const resolved = path.resolve(backupPath);

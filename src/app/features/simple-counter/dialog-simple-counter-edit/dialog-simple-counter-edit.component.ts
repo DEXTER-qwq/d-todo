@@ -29,20 +29,12 @@ import { InputDurationDirective } from '../../../ui/duration/input-duration.dire
 import { MatIcon } from '@angular/material/icon';
 import { MatButton } from '@angular/material/button';
 import { TranslatePipe } from '@ngx-translate/core';
-import { ChartConfiguration } from 'chart.js';
-import { LineChartData } from '../../metric/metric.model';
 import { getSimpleCounterStreakDuration } from '../get-simple-counter-streak-duration';
 import { MsToStringPipe } from '../../../ui/duration/ms-to-string.pipe';
-import { LazyChartComponent } from '../../metric/lazy-chart/lazy-chart.component';
 import { MatDialog } from '@angular/material/dialog';
 import { DialogSimpleCounterEditSettingsComponent } from '../dialog-simple-counter-edit-settings/dialog-simple-counter-edit-settings.component';
 import { DateTimeFormatService } from 'src/app/core/date-time-format/date-time-format.service';
-import { getDbDateStr } from '../../../util/get-db-date-str';
 import { dateStrToUtcDate } from '../../../util/date-str-to-utc-date';
-
-const CHART_DAYS = 28;
-const CHART_COLOR = '#4bc0c0';
-const GOAL_LINE_COLOR = '#9e9e9e';
 
 @Component({
   selector: 'dialog-simple-counter-edit',
@@ -60,7 +52,6 @@ const GOAL_LINE_COLOR = '#9e9e9e';
     MatDialogActions,
     MatButton,
     TranslatePipe,
-    LazyChartComponent,
     MsToStringPipe,
   ],
 })
@@ -117,82 +108,6 @@ export class DialogSimpleCounterEditComponent {
       this._dateService.getStartOfNextDayDiffMs(),
     ),
   );
-
-  readonly chartData = computed((): LineChartData => {
-    const counter = this.localCounter();
-    const dates = this._getChartDates();
-
-    const values = dates.map((date) => {
-      const rawValue = counter.countOnDay?.[date] || 0;
-      return counter.type === SimpleCounterType.StopWatch
-        ? Math.round(rawValue / 60000) // Convert ms to minutes for display
-        : rawValue;
-    });
-
-    const labels = dates.map((date) => this._formatChartLabel(date, counter));
-    const goalValueRaw = counter.streakMinValue;
-    const goalValue =
-      goalValueRaw == null
-        ? null
-        : counter.type === SimpleCounterType.StopWatch
-          ? Math.round(goalValueRaw / 60000)
-          : goalValueRaw;
-
-    const datasets: LineChartData['datasets'] = [
-      {
-        data: values,
-        label: counter.type === SimpleCounterType.StopWatch ? 'Duration' : 'Count',
-        fill: false,
-        borderColor: CHART_COLOR,
-      },
-    ];
-
-    if (goalValue != null) {
-      datasets.push({
-        data: dates.map(() => goalValue),
-        label: 'Daily goal',
-        fill: false,
-        borderColor: GOAL_LINE_COLOR,
-        borderDash: [6, 6],
-        pointRadius: 0,
-        pointHitRadius: 0,
-      });
-    }
-
-    return {
-      labels,
-      datasets,
-    };
-  });
-
-  readonly chartOptions: ChartConfiguration['options'] = {
-    responsive: true,
-    aspectRatio: 3,
-    maintainAspectRatio: true,
-    scales: {
-      y: {
-        min: 0,
-        ticks: { precision: 0 },
-      },
-    },
-    onHover: (event, activeElements) => {
-      const canvas = event.native?.target as HTMLCanvasElement;
-      if (canvas) {
-        canvas.style.cursor = activeElements.length > 0 ? 'pointer' : 'default';
-      }
-    },
-  };
-
-  onChartClick(event: { active: { index: number }[] }): void {
-    if (!event.active?.length) return;
-
-    const index = event.active[0].index;
-    const dates = this._getChartDates();
-
-    if (dates[index]) {
-      this.selectedDateStr.set(dates[index]);
-    }
-  }
 
   updateValue(value: number): void {
     const date = this.selectedDateStr();
@@ -270,46 +185,6 @@ export class DialogSimpleCounterEditComponent {
         month: 'numeric',
       },
     );
-  }
-
-  private _getChartDates(): string[] {
-    const counter = this.localCounter();
-    const allDates = Object.keys(counter.countOnDay).sort();
-
-    if (!allDates.length) return [];
-
-    // Fill in missing dates from first entry to today
-    const startDate = dateStrToUtcDate(allDates[0]);
-    const endDate = dateStrToUtcDate(this.todayStr);
-    const dates: string[] = [];
-
-    for (const d = new Date(startDate); d <= endDate; d.setDate(d.getDate() + 1)) {
-      dates.push(getDbDateStr(d));
-    }
-
-    // Return last 28 days
-    return dates.slice(-CHART_DAYS);
-  }
-
-  private _formatChartLabel(dateStr: string, counter: SimpleCounterCopy): string {
-    const date = dateStrToUtcDate(dateStr);
-    const dayOfWeek = date.getDay();
-
-    const baseLabel = date.toLocaleDateString(
-      this._dateTimeFormatService.currentLocale(),
-      {
-        month: 'numeric',
-        day: 'numeric',
-      },
-    );
-
-    if (!counter.isTrackStreaks || !counter.streakWeekDays?.[dayOfWeek]) {
-      return baseLabel;
-    }
-
-    const value = counter.countOnDay?.[dateStr] || 0;
-    const streakMet = value >= (counter.streakMinValue || 0);
-    return `${baseLabel}${streakMet ? '🔥' : '❌'}`;
   }
 
   private _getSettingsChanges(

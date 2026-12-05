@@ -9,7 +9,7 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 OUT_DIR="$SCRIPT_DIR/out"
 
 APP_NAME="d todo"
-VERSION="$(node -p "require('${REPO_ROOT}/package.json').version" 2>/dev/null || echo 0.0.0)"
+VERSION="$(node -p 'require(process.argv[1]).version' "${REPO_ROOT}/package.json" 2>/dev/null || echo 0.0.0)"
 
 # Android build caches stay inside the repo (the sandbox blocks ~/.gradle).
 GRADLE_HOME="$REPO_ROOT/.tmp/gradle-home"
@@ -51,6 +51,25 @@ find_jdk21() {
       printf '%s\n' "$d"
       return 0
     fi
+  done
+  return 1
+}
+
+find_android_sdk() {
+  local candidates=()
+  [ -n "${ANDROID_HOME:-}" ] && candidates+=("$ANDROID_HOME")
+  [ -n "${ANDROID_SDK_ROOT:-}" ] && candidates+=("$ANDROID_SDK_ROOT")
+  candidates+=(
+    /opt/homebrew/share/android-commandlinetools
+    "$HOME/Library/Android/sdk"
+    "$HOME/Android/Sdk"
+  )
+  local d
+  for d in "${candidates[@]}"; do
+    [ -d "$d/platforms" ] && {
+      printf '%s\n' "$d"
+      return 0
+    }
   done
   return 1
 }

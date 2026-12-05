@@ -51,7 +51,6 @@ import {
   isTaskDeleteConfirmRequired,
 } from '../util/get-task-delete-confirm';
 import { DateTimeFormatService } from '../../../core/date-time-format/date-time-format.service';
-import { IssueSyncStateService } from '../../issue/two-way-sync/issue-sync-state.service';
 
 const MINUTES_TO_MILLISECONDS = 1000 * 60;
 
@@ -107,7 +106,6 @@ export class DialogViewTaskRemindersComponent implements OnDestroy {
   private _reminderService = inject(ReminderService);
   private _dateService = inject(DateService);
   private _globalConfigService = inject(GlobalConfigService);
-  private readonly _issueSyncState = inject(IssueSyncStateService);
   private _elementRef = inject(ElementRef);
   private _dateTimeFormatService = inject(DateTimeFormatService);
   data = inject<{
@@ -406,12 +404,11 @@ export class DialogViewTaskRemindersComponent implements OnDestroy {
     }
     const isConfirmBeforeDelete =
       this._globalConfigService.cfg()?.tasks?.isConfirmBeforeDelete ?? true;
-    const isNoLongerListed = this._issueSyncState.isMissing(task.id);
-    if (isTaskDeleteConfirmRequired(task, isConfirmBeforeDelete, isNoLongerListed)) {
+    if (isTaskDeleteConfirmRequired(task, isConfirmBeforeDelete)) {
       this._subs.add(
         this._matDialog
           .open(DialogConfirmComponent, {
-            data: getTaskDeleteConfirmData(task, undefined, isNoLongerListed),
+            data: getTaskDeleteConfirmData(task),
           })
           .afterClosed()
           .subscribe((isConfirm) => {

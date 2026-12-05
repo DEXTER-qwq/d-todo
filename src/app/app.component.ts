@@ -19,7 +19,6 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ShortcutService } from './core-ui/shortcut/shortcut.service';
 import { GlobalConfigService } from './features/config/global-config.service';
-import { TaskWidgetSettingsService } from './features/config/task-widget-settings.service';
 import { LayoutService } from './core-ui/layout/layout.service';
 import { SnackService } from './core/snack/snack.service';
 import { IS_ELECTRON } from './app.constants';
@@ -31,11 +30,8 @@ import { warpRouteAnimation } from './ui/animations/warp-route';
 import { Subscription } from 'rxjs';
 import { fadeAnimation } from './ui/animations/fade.ani';
 import { BannerService } from './core/banner/banner.service';
-import { LS } from './core/persistence/storage-keys.const';
-import { BannerId } from './core/banner/banner.model';
 import { T } from './t.const';
 import { GlobalThemeService } from './core/theme/global-theme.service';
-import { IosKeyboardService } from './core/theme/ios-keyboard.service';
 import { resolveBgImageToDataUrl } from './core/theme/resolve-bg-image-to-data-url.util';
 import { LanguageService } from './core/language/language.service';
 import { WorkContextService } from './features/work-context/work-context.service';
@@ -56,19 +52,14 @@ import { MagicSideNavComponent } from './core-ui/magic-side-nav/magic-side-nav.c
 import { MainHeaderComponent } from './core-ui/main-header/main-header.component';
 import { BannerComponent } from './core/banner/banner/banner.component';
 import { GlobalProgressBarComponent } from './core-ui/global-progress-bar/global-progress-bar.component';
-import { FocusModeOverlayComponent } from './features/focus-mode/focus-mode-overlay/focus-mode-overlay.component';
 import { DOCUMENT } from '@angular/common';
 import { RightPanelComponent } from './features/right-panel/right-panel.component';
-import { selectIsOverlayShown } from './features/focus-mode/store/focus-mode.selectors';
-import { Store } from '@ngrx/store';
 import { MatDialog } from '@angular/material/dialog';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MarkdownPasteService } from './features/tasks/markdown-paste.service';
 import { TaskService } from './features/tasks/task.service';
 import { TaskAttachmentService } from './features/tasks/task-attachment/task-attachment.service';
-import { NoteStartupBannerService } from './features/note/note-startup-banner.service';
 import { SyncSafetyBannerService } from './imex/sync/sync-safety-banner.service';
-import { SuperSyncEncryptionMigrationBannerService } from './imex/sync/super-sync-encryption-migration-banner.service';
 import { ProjectService } from './features/project/project.service';
 import { TagService } from './features/tag/tag.service';
 import { TODAY_TAG } from './features/tag/tag.const';
@@ -76,11 +67,8 @@ import { isInputElement } from './util/dom-element';
 import { getDroppedUrl } from './core/drop-paste-input/drop-paste-input';
 import { readableUrl } from './util/readable-url';
 import { StartupService } from './core/startup/startup.service';
-import { CertTrustService } from './features/issue/cert-trust.service';
 import { DataInitStateService } from './core/data-init/data-init-state.service';
 import { AppUriTaskActionsService } from './features/tasks/app-uri-actions/app-uri-task-actions.service';
-import { IosShareService } from './features/tasks/ios-share/ios-share.service';
-import { AgentCaptureService } from './features/tasks/agent-capture/agent-capture.service';
 import { ExampleTasksService } from './core/example-tasks/example-tasks.service';
 import { KeyboardLayoutService } from './core/keyboard-layout/keyboard-layout.service';
 import { setKeyboardLayoutService } from './util/check-key-combo';
@@ -92,18 +80,12 @@ import { QuickTourService } from './features/onboarding/quick-tour.service';
 import { MaterialIconsLoaderService } from './ui/material-icons-loader.service';
 import { BrowserTitleService } from './core/browser-title/browser-title.service';
 import { ViewTaskListRegistry } from './features/tasks/view-task-list-registry.service';
-import { BoardsService } from './features/boards/boards.service';
 import {
   fadeOutBootSplash,
   showShellUnderBootSplash,
   whenAnimationsSettle,
 } from './core/startup/boot-splash';
 import { saveLaunchFrame } from './core/startup/launch-frame';
-
-interface BeforeInstallPromptEvent extends Event {
-  prompt(): Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
-}
 
 @Component({
   selector: 'app-root',
@@ -126,7 +108,6 @@ interface BeforeInstallPromptEvent extends Event {
     RightPanelComponent,
     RouterOutlet,
     GlobalProgressBarComponent,
-    FocusModeOverlayComponent,
     OnboardingHintComponent,
     TaskMultiSelectBarComponent,
     TranslatePipe,
@@ -138,43 +119,28 @@ export class AppComponent implements OnDestroy, AfterViewInit {
   private _bannerService = inject(BannerService);
   private _snackService = inject(SnackService);
   private _globalThemeService = inject(GlobalThemeService);
-  private _iosKeyboardService = inject(IosKeyboardService);
-  /** Sized above the iOS keyboard; null everywhere else. See IosKeyboardService. */
-  readonly iosShellHeight = this._iosKeyboardService.shellHeight;
   private _languageService = inject(LanguageService);
   private _activatedRoute = inject(ActivatedRoute);
   private _matDialog = inject(MatDialog);
   private _markdownPasteService = inject(MarkdownPasteService);
   private _taskService = inject(TaskService);
-  private _boardsService = inject(BoardsService);
   private _taskAttachmentService = inject(TaskAttachmentService);
   private _translateService = inject(TranslateService);
   private _projectService = inject(ProjectService);
   private _tagService = inject(TagService);
   private _destroyRef = inject(DestroyRef);
-  private _noteStartupBannerService = inject(NoteStartupBannerService);
   private _syncSafetyBannerService = inject(SyncSafetyBannerService);
-  private _superSyncEncryptionMigrationBannerService = inject(
-    SuperSyncEncryptionMigrationBannerService,
-  );
   private _ngZone = inject(NgZone);
   private _document = inject(DOCUMENT, { optional: true });
   private _startupService = inject(StartupService);
-  private _certTrustService = inject(CertTrustService);
   // Injected for side-effect: creates example tasks on first run
   private _exampleTasksService = inject(ExampleTasksService);
-  // Injected for side-effect: loads per-instance task widget settings from
-  // localStorage and pushes them to the Electron main process at app boot,
-  // before the user opens the (lazy-loaded) Settings page.
-  private _taskWidgetSettingsService = inject(TaskWidgetSettingsService);
   private _keyboardLayoutService = inject(KeyboardLayoutService);
   private _dataInitStateService = inject(DataInitStateService);
   private _materialIconsLoaderService = inject(MaterialIconsLoaderService);
   // Injected only to trigger its constructor eagerly at app start, so a
   // cold-launch add-task/complete-task URL action is never missed.
   private _appUriTaskActionsService = inject(AppUriTaskActionsService);
-  private _iosShareService = inject(IosShareService);
-  private _agentCaptureService = inject(AgentCaptureService);
   readonly onboardingHintService = inject(OnboardingHintService);
   readonly quickTourService = inject(QuickTourService);
 
@@ -188,7 +154,6 @@ export class AppComponent implements OnDestroy, AfterViewInit {
     () => this._viewTaskListRegistry.addTarget()?.newTaskTarget() ?? null,
   );
   readonly globalThemeService = inject(GlobalThemeService);
-  readonly _store = inject(Store);
   private _browserTitleService = inject(BrowserTitleService);
   private _hasShownLegacyFileBgSnack = false;
   readonly T = T;
@@ -249,17 +214,6 @@ export class AppComponent implements OnDestroy, AfterViewInit {
 
   isRTL: boolean = false;
 
-  private _isOverlayShownFromStore = toSignal(this._store.select(selectIsOverlayShown), {
-    initialValue: false,
-  });
-
-  // Only show focus overlay if both the store says to show it AND the feature is enabled
-  isShowFocusOverlay = computed(
-    () =>
-      this._isOverlayShownFromStore() &&
-      this._globalConfigService.appFeatures().isFocusModeEnabled,
-  );
-
   private readonly _activeWorkContextId = toSignal(
     this.workContextService.activeWorkContextId$,
     { initialValue: null },
@@ -270,8 +224,6 @@ export class AppComponent implements OnDestroy, AfterViewInit {
   private _subs: Subscription = new Subscription();
 
   constructor() {
-    // Claim the one-shot certificate-trust API before plugins load (#11097)
-    this._certTrustService.init();
     this._startupService.init();
     // Once the shell has rendered, uncover the phone bottom bar; once data is
     // loaded too, fade the boot splash out, and end the entrance when its
@@ -297,8 +249,6 @@ export class AppComponent implements OnDestroy, AfterViewInit {
         }
       },
     });
-    this._iosShareService.start();
-    this._agentCaptureService.start();
     void this._materialIconsLoaderService.ensureFontReady();
 
     // Use effect to react to language RTL changes
@@ -350,9 +300,7 @@ export class AppComponent implements OnDestroy, AfterViewInit {
     this._syncTriggerService.afterInitialSyncDoneAndDataLoadedInitially$
       .pipe(take(1))
       .subscribe(() => {
-        void this._noteStartupBannerService.showLastNoteIfNeeded();
         this._syncSafetyBannerService.showReminderIfNeeded();
-        void this._superSyncEncryptionMigrationBannerService.showBannerIfNeeded();
       });
 
     // ! For keyboard shortcuts to work correctly with any layouts (QWERTZ/AZERTY/etc) - user's keyboard layout must be presaved
@@ -422,54 +370,8 @@ export class AppComponent implements OnDestroy, AfterViewInit {
     }
   }
 
-  @HostListener('window:beforeinstallprompt', ['$event']) onBeforeInstallPrompt(
-    e: BeforeInstallPromptEvent,
-  ): void {
-    if (
-      IS_ELECTRON ||
-      localStorage.getItem(LS.WEB_APP_INSTALL) ||
-      OnboardingHintService.isOnboardingInProgress()
-    ) {
-      return;
-    }
-
-    // Prevent Chrome 67 and earlier from automatically showing the prompt
-    e.preventDefault();
-
-    window.setTimeout(
-      () => {
-        this._bannerService.open({
-          id: BannerId.InstallWebApp,
-          msg: T.APP.B_INSTALL.MSG,
-          action: {
-            label: T.APP.B_INSTALL.INSTALL,
-            fn: () => {
-              e.prompt();
-            },
-          },
-          action2: {
-            label: T.APP.B_INSTALL.IGNORE,
-            fn: () => {
-              localStorage.setItem(LS.WEB_APP_INSTALL, 'true');
-            },
-          },
-        });
-      },
-      2 * 60 * 1000,
-    );
-  }
-
   getPage(outlet: RouterOutlet): string {
-    const page = outlet.activatedRouteData.page || 'one';
-    // A view just created gets its own forward motion (see warpRoute).
-    if (
-      page === 'boards' &&
-      outlet.isActivated &&
-      outlet.activatedRoute.snapshot.params['boardId'] === this._boardsService.arrivalId()
-    ) {
-      return 'view-arrival';
-    }
-    return page;
+    return outlet.activatedRouteData.page || 'one';
   }
 
   /**

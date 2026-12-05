@@ -19,9 +19,7 @@ import { GlobalConfigService } from '../../../features/config/global-config.serv
 import { SyncProviderId } from '../../../op-log/sync-providers/provider.const';
 import { SyncConfig } from '../../../features/config/global-config.model';
 import { SnackService } from '../../../core/snack/snack.service';
-import { T } from '../../../t.const';
 import { SyncLocalStateService } from '../../../op-log/sync/sync-local-state.service';
-import { CertTrustService } from '../../../features/issue/cert-trust.service';
 
 describe('DialogSyncCfgComponent', () => {
   let component: DialogSyncCfgComponent;
@@ -34,7 +32,6 @@ describe('DialogSyncCfgComponent', () => {
   let mockSnackService: jasmine.SpyObj<SnackService>;
   let mockMatDialog: jasmine.SpyObj<MatDialog>;
   let mockSyncLocalStateService: jasmine.SpyObj<SyncLocalStateService>;
-  let mockCertTrustService: jasmine.SpyObj<CertTrustService>;
 
   const baseSyncConfig: SyncConfig = {
     isEnabled: false,
@@ -59,7 +56,6 @@ describe('DialogSyncCfgComponent', () => {
     mockSyncWrapperService = jasmine.createSpyObj('SyncWrapperService', [
       'configuredAuthForSyncProviderIfNecessary',
       'sync',
-      'markPromptEncryptionAfterSetupSync',
       'forceUpload',
     ]);
     mockSyncWrapperService.sync.and.resolveTo();
@@ -80,8 +76,6 @@ describe('DialogSyncCfgComponent', () => {
     });
 
     mockSnackService = jasmine.createSpyObj('SnackService', ['open']);
-    mockCertTrustService = jasmine.createSpyObj('CertTrustService', ['setPendingConfig']);
-    mockCertTrustService.setPendingConfig.and.resolveTo();
     mockMatDialog = jasmine.createSpyObj('MatDialog', ['open', 'closeAll']);
     // Default: the file-based setup encryption dialog is dismissed/skipped.
     mockMatDialog.open.and.returnValue({
@@ -104,7 +98,6 @@ describe('DialogSyncCfgComponent', () => {
         { provide: SnackService, useValue: mockSnackService },
         { provide: MatDialog, useValue: mockMatDialog },
         { provide: SyncLocalStateService, useValue: mockSyncLocalStateService },
-        { provide: CertTrustService, useValue: mockCertTrustService },
       ],
     });
     // Replace the Formly-based template with a minimal placeholder so we can
@@ -381,117 +374,6 @@ describe('DialogSyncCfgComponent', () => {
     });
   });
 
-  describe('save() — SuperSync fresh-setup encryption prompt flag', () => {
-    // navigator.onLine is false in the sandbox; pin it explicitly so the
-    // online-gated sync branch runs deterministically regardless of environment.
-    const setOnline = (isOnline: boolean): void => {
-      spyOnProperty(navigator, 'onLine', 'get').and.returnValue(isOnline);
-    };
-    const forceOnline = (): void => setOnline(true);
-
-    const superSyncProvider = {
-      id: SyncProviderId.SuperSync,
-      isReady: jasmine.createSpy('isReady').and.resolveTo(true),
-    };
-
-    it('flags the setup sync when SuperSync is enabled from a disabled state (fresh setup)', async () => {
-      forceOnline();
-      mockProviderManager.getProviderById.and.resolveTo(superSyncProvider as any);
-
-      (component as any)._tmpUpdatedCfg = {
-        ...(component as any)._tmpUpdatedCfg,
-        syncProvider: SyncProviderId.SuperSync,
-        isEnabled: true,
-        _isInitialSetup: true,
-      };
-
-      await component.save();
-
-      expect(
-        mockSyncWrapperService.markPromptEncryptionAfterSetupSync,
-      ).toHaveBeenCalledTimes(1);
-    });
-
-    it('arms the flag even when offline (setup sync runs once back online)', async () => {
-      // Regression guard: the flag must be armed OUTSIDE the isOnline() gate, else
-      // an offline SuperSync setup silently syncs unencrypted with no prompt later.
-      setOnline(false);
-      mockProviderManager.getProviderById.and.resolveTo(superSyncProvider as any);
-
-      (component as any)._tmpUpdatedCfg = {
-        ...(component as any)._tmpUpdatedCfg,
-        syncProvider: SyncProviderId.SuperSync,
-        isEnabled: true,
-        _isInitialSetup: true,
-      };
-
-      await component.save();
-
-      expect(
-        mockSyncWrapperService.markPromptEncryptionAfterSetupSync,
-      ).toHaveBeenCalledTimes(1);
-      // Offline → no sync kicked off this session.
-      expect(mockSyncWrapperService.sync).not.toHaveBeenCalled();
-    });
-
-    it('does NOT flag when re-saving an already-established SuperSync config', async () => {
-      forceOnline();
-      mockProviderManager.getProviderById.and.resolveTo(superSyncProvider as any);
-      (component as any)._initialProviderId = SyncProviderId.SuperSync;
-
-      (component as any)._tmpUpdatedCfg = {
-        ...(component as any)._tmpUpdatedCfg,
-        syncProvider: SyncProviderId.SuperSync,
-        isEnabled: true,
-        _isInitialSetup: false,
-      };
-
-      await component.save();
-
-      expect(
-        mockSyncWrapperService.markPromptEncryptionAfterSetupSync,
-      ).not.toHaveBeenCalled();
-    });
-
-    it('flags setup sync when switching to an unconfigured SuperSync provider', async () => {
-      forceOnline();
-      mockProviderManager.getProviderById.and.resolveTo(superSyncProvider as any);
-      (component as any)._initialProviderId = SyncProviderId.WebDAV;
-      (component as any)._selectedProviderWasConfigured = false;
-      (component as any)._tmpUpdatedCfg = {
-        ...(component as any)._tmpUpdatedCfg,
-        syncProvider: SyncProviderId.SuperSync,
-        isEnabled: true,
-        _isInitialSetup: false,
-      };
-
-      await component.save();
-
-      expect(
-        mockSyncWrapperService.markPromptEncryptionAfterSetupSync,
-      ).toHaveBeenCalledTimes(1);
-    });
-
-    it('does NOT flag setup when returning to an already-configured SuperSync provider', async () => {
-      forceOnline();
-      mockProviderManager.getProviderById.and.resolveTo(superSyncProvider as any);
-      (component as any)._initialProviderId = SyncProviderId.WebDAV;
-      (component as any)._selectedProviderWasConfigured = true;
-      (component as any)._tmpUpdatedCfg = {
-        ...(component as any)._tmpUpdatedCfg,
-        syncProvider: SyncProviderId.SuperSync,
-        isEnabled: true,
-        _isInitialSetup: false,
-      };
-
-      await component.save();
-
-      expect(
-        mockSyncWrapperService.markPromptEncryptionAfterSetupSync,
-      ).not.toHaveBeenCalled();
-    });
-  });
-
   describe('save() — file-based pre-upload encryption (collect password)', () => {
     const setOnline = (isOnline: boolean): void => {
       spyOnProperty(navigator, 'onLine', 'get').and.returnValue(isOnline);
@@ -629,10 +511,6 @@ describe('DialogSyncCfgComponent', () => {
       await component.save();
 
       expect(mockMatDialog.open).not.toHaveBeenCalled();
-      // SuperSync keeps its separate post-setup prompt path.
-      expect(
-        mockSyncWrapperService.markPromptEncryptionAfterSetupSync,
-      ).toHaveBeenCalledTimes(1);
     });
 
     it('offers the prompt even offline (key is config, applied on the next sync)', async () => {
@@ -825,178 +703,6 @@ describe('DialogSyncCfgComponent', () => {
       expect((component as any)._tmpUpdatedCfg.encryptKey).toBe('current-super-sync-key');
       expect((component as any)._tmpUpdatedCfg.isEncryptionEnabled).toBeTrue();
     }));
-  });
-
-  describe('Nextcloud connection test', () => {
-    it('uses loginName for auth while preserving file username in the DAV URL', async () => {
-      const testWebDavConnection = jasmine
-        .createSpy('_testWebDavConnection')
-        .and.resolveTo();
-      (component as any)._testWebDavConnection = testWebDavConnection;
-
-      await (component as any)._testNextcloudConnection({
-        serverUrl: 'https://cloud.example.com',
-        loginName: 'alice@example.com',
-        userName: 'alice',
-        password: 'app-password',
-        syncFolderPath: 'super-productivity',
-      });
-
-      expect(testWebDavConnection).toHaveBeenCalledOnceWith(
-        jasmine.objectContaining({
-          baseUrl: 'https://cloud.example.com/remote.php/dav/files/alice/',
-          userName: 'alice@example.com',
-          password: 'app-password',
-          syncFolderPath: 'super-productivity',
-        }),
-        // The Nextcloud-specific 404 hint message — surfaced only when the
-        // base-root probe 404s (auth ok, wrong DAV user id). See issue #7617.
-        T.F.SYNC.FORM.NEXTCLOUD.S_TEST_FAIL_USER_NOT_FOUND,
-      );
-    });
-
-    it('shows the Nextcloud user-not-found hint on a 404, generic failure otherwise', async () => {
-      const webDavCfg = {
-        baseUrl: 'https://cloud.example.com/remote.php/dav/files/alice/',
-        userName: 'alice',
-        password: 'app-password',
-        syncFolderPath: 'super-productivity',
-      } as any;
-
-      // 404: auth succeeded but the DAV path /files/<userName>/ is wrong.
-      mockSnackService.open.calls.reset();
-      await (component as any)._reportWebdavTestResult(
-        { success: false, errorCode: 404, fullUrl: webDavCfg.baseUrl, error: 'x' },
-        T.F.SYNC.FORM.NEXTCLOUD.S_TEST_FAIL_USER_NOT_FOUND,
-      );
-      expect(mockSnackService.open).toHaveBeenCalledWith(
-        jasmine.objectContaining({
-          msg: T.F.SYNC.FORM.NEXTCLOUD.S_TEST_FAIL_USER_NOT_FOUND,
-        }),
-      );
-
-      // non-404 falls back to the generic message even with a hint provided.
-      mockSnackService.open.calls.reset();
-      await (component as any)._reportWebdavTestResult(
-        { success: false, errorCode: 401, fullUrl: webDavCfg.baseUrl, error: 'auth' },
-        T.F.SYNC.FORM.NEXTCLOUD.S_TEST_FAIL_USER_NOT_FOUND,
-      );
-      expect(mockSnackService.open).toHaveBeenCalledWith(
-        jasmine.objectContaining({ msg: T.F.SYNC.FORM.WEB_DAV.S_TEST_FAIL }),
-      );
-    });
-  });
-
-  describe('certificate trust for the config under test (#11097)', () => {
-    it('trusts the unsaved WebDAV config before testing it, until the dialog closes', async () => {
-      // Never resolves, so no request goes out in this test.
-      mockCertTrustService.setPendingConfig.and.returnValue(new Promise(() => {}));
-      const cfg = {
-        baseUrl: 'https://nas.lan/dav',
-        userName: 'u',
-        password: 'p',
-        syncFolderPath: '/sp',
-      };
-
-      void (component as any)._testWebDavConnection(cfg);
-      expect(mockCertTrustService.setPendingConfig).toHaveBeenCalledWith(component, cfg);
-
-      fixture.destroy();
-      expect(mockCertTrustService.setPendingConfig).toHaveBeenCalledWith(component, null);
-    });
-  });
-
-  describe('Nextcloud detect user ID (#7617)', () => {
-    it('asks for the login/password before calling the server', async () => {
-      await (component as any)._detectNextcloudUserId({
-        serverUrl: '',
-        loginName: '',
-        userName: '',
-        password: '',
-      });
-      expect(mockSnackService.open).toHaveBeenCalledWith(
-        jasmine.objectContaining({
-          msg: T.F.SYNC.FORM.NEXTCLOUD.S_DETECT_USER_ID_NEED_LOGIN,
-        }),
-      );
-    });
-
-    const buildNextcloudForm = (userName: string, loginName: string): void => {
-      component.form = new FormGroup({
-        nextcloud: new FormGroup({
-          userName: new FormControl(userName),
-          loginName: new FormControl(loginName),
-        }),
-      }) as any;
-    };
-    const valueOf = (key: string): unknown =>
-      (component.form.get(`nextcloud.${key}`) as FormControl | null)?.value;
-
-    it('fills the Username field with the detected user ID and confirms', () => {
-      buildNextcloudForm('janedoe', 'jane@example.com');
-
-      (component as any)._applyDetectedUserIdResult({ success: true, userId: 'janedoe' });
-
-      expect(valueOf('userName')).toBe('janedoe');
-      expect(mockSnackService.open).toHaveBeenCalledWith(
-        jasmine.objectContaining({
-          type: 'SUCCESS',
-          msg: T.F.SYNC.FORM.NEXTCLOUD.S_DETECT_USER_ID_SUCCESS,
-          translateParams: { userId: 'janedoe' },
-        }),
-      );
-    });
-
-    it('preserves the typed login: moves it to Login name when Login name was empty', () => {
-      // User put their email in "Username" (which authenticated) and left
-      // "Login name" empty — keep the email as login so auth still works.
-      buildNextcloudForm('jane@example.com', '');
-
-      (component as any)._applyDetectedUserIdResult({ success: true, userId: 'janedoe' });
-
-      expect(valueOf('userName')).toBe('janedoe');
-      expect(valueOf('loginName')).toBe('jane@example.com');
-    });
-
-    it('does not overwrite an existing Login name', () => {
-      buildNextcloudForm('', 'jane@example.com');
-
-      (component as any)._applyDetectedUserIdResult({ success: true, userId: 'janedoe' });
-
-      expect(valueOf('userName')).toBe('janedoe');
-      expect(valueOf('loginName')).toBe('jane@example.com');
-    });
-
-    it('leaves Login name empty when Username already equals the detected ID', () => {
-      buildNextcloudForm('janedoe', '');
-
-      (component as any)._applyDetectedUserIdResult({ success: true, userId: 'janedoe' });
-
-      expect(valueOf('userName')).toBe('janedoe');
-      expect(valueOf('loginName')).toBe('');
-    });
-
-    it('surfaces the failure message (e.g. a 401) without touching the form', () => {
-      component.form = new FormGroup({
-        nextcloud: new FormGroup({ userName: new FormControl('keep-me') }),
-      }) as any;
-
-      (component as any)._applyDetectedUserIdResult({
-        success: false,
-        error: 'Authentication failed (HTTP 401).',
-      });
-
-      expect(
-        (component.form.get('nextcloud.userName') as FormControl | null)?.value,
-      ).toBe('keep-me');
-      expect(mockSnackService.open).toHaveBeenCalledWith(
-        jasmine.objectContaining({
-          type: 'ERROR',
-          msg: T.F.SYNC.FORM.NEXTCLOUD.S_DETECT_USER_ID_FAIL,
-          translateParams: { error: 'Authentication failed (HTTP 401).' },
-        }),
-      );
-    });
   });
 
   describe('save() — already configured provider', () => {

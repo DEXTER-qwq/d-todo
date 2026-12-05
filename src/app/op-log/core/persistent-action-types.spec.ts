@@ -10,7 +10,6 @@
  */
 
 import { TaskSharedActions } from '../../root-store/meta/task-shared.actions';
-import { syncTimeSpent } from '../../features/time-tracking/store/time-tracking.actions';
 import { flushYoungToOld } from '../../features/archive/store/archive.actions';
 import {
   addProject,
@@ -18,7 +17,6 @@ import {
   archiveProject,
 } from '../../features/project/store/project.actions';
 import { addTag, updateTag, deleteTag } from '../../features/tag/store/tag.actions';
-import { addNote, updateNote, deleteNote } from '../../features/note/store/note.actions';
 import { updateGlobalConfigSection } from '../../features/config/store/global-config.actions';
 
 describe('Persistent Action Types Stability', () => {
@@ -50,20 +48,10 @@ describe('Persistent Action Types Stability', () => {
       expect(deleteTag.type).toBe('[Tag] Delete Tag');
     });
 
-    it('Note actions should have stable types', () => {
-      expect(addNote.type).toBe('[Note] Add Note');
-      expect(updateNote.type).toBe('[Note] Update Note');
-      expect(deleteNote.type).toBe('[Note] Delete Note');
-    });
-
     it('Global config action should have stable type', () => {
       expect(updateGlobalConfigSection.type).toBe(
         '[Global Config] Update Global Config Section',
       );
-    });
-
-    it('Time tracking sync action should have stable type', () => {
-      expect(syncTimeSpent.type).toBe('[TimeTracking] Sync time spent');
     });
 
     it('Archive flush action should have stable type', () => {

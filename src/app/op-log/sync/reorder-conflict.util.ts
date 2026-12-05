@@ -1,8 +1,10 @@
 import { WorkContextType } from '../../features/work-context/work-context.model';
-import { NoteState } from '../../features/note/note.model';
 import { SimpleCounterState } from '../../features/simple-counter/simple-counter.model';
-import { BoardsState } from '../../features/boards/store/boards.reducer';
-import { IssueProviderState } from '../../features/issue/issue.model';
+import {
+  BoardsState,
+  IssueProviderState,
+  NoteState,
+} from '../model/legacy-compat-models';
 import {
   ActionType,
   EntityConflict,

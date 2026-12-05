@@ -6,10 +6,6 @@ const DTS_COMPILER_OPTIONS = { ignoreDeprecations: '6.0' };
 export default defineConfig({
   entry: [
     'src/dropbox.ts',
-    'src/webdav.ts',
-    'src/local-file.ts',
-    'src/super-sync.ts',
-    'src/onedrive.ts',
     'src/http.ts',
     'src/errors.ts',
     'src/credential-store.ts',
@@ -17,7 +13,6 @@ export default defineConfig({
     'src/pkce.ts',
     'src/platform.ts',
     'src/provider-types.ts',
-    'src/log.ts',
   ],
   format: ['esm', 'cjs'],
   tsconfig: 'tsconfig.build.json',

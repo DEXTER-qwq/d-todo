@@ -33,7 +33,6 @@ import { WorkContext, WorkContextType } from '../../work-context/work-context.mo
 import { ProjectService } from '../../project/project.service';
 import { TagService } from '../../tag/tag.service';
 import { GlobalConfigService } from '../../config/global-config.service';
-import { AddTaskBarIssueSearchService } from './add-task-bar-issue-search.service';
 import { T } from '../../../t.const';
 import {
   distinctUntilChanged,
@@ -46,7 +45,6 @@ import {
   withLatestFrom,
 } from 'rxjs/operators';
 import { IS_ANDROID_WEB_VIEW_TOKEN } from '../../../util/is-android-web-view';
-import { IosKeyboardService } from '../../../core/theme/ios-keyboard.service';
 import { DateTimeFormatService } from '../../../core/date-time-format/date-time-format.service';
 import { BehaviorSubject, combineLatest, firstValueFrom, from, Observable } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
@@ -58,8 +56,6 @@ import {
 } from '@angular/material/autocomplete';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { AddTaskSuggestion } from './add-task-suggestions.model';
-// eslint-disable-next-line local-rules/no-sibling-feature-ui -- grandfathered feature-boundary debt (#8299)
-import { IssueIconPipe } from '../../issue/issue-icon/issue-icon.pipe';
 // eslint-disable-next-line local-rules/no-sibling-feature-ui -- grandfathered feature-boundary debt (#8299)
 import { TagComponent } from '../../tag/tag/tag.component';
 import { truncate } from '../../../util/truncate';
@@ -111,11 +107,6 @@ export interface TaskAddEvent {
   standalone: true,
   /* eslint-disable @typescript-eslint/naming-convention*/
   host: {
-    // The global bar is fixed and outside the CDK overlay layer, so it gets its
-    // iOS keyboard offset here rather than from <html> (see IosKeyboardService
-    // for why nothing is written there). Null leaves the `:root` default.
-    '[style.--keyboard-overlay-offset]':
-      'isGlobalBarVariant() ? iosKeyboardService.keyboardOverlayOffset() : null',
     '[class.is-dock]': 'isDock()',
   },
   /* eslint-enable @typescript-eslint/naming-convention*/
@@ -133,7 +124,6 @@ export interface TaskAddEvent {
     MatAutocompleteTrigger,
     MatOption,
     MatProgressSpinner,
-    IssueIconPipe,
     TagComponent,
     AddTaskBarActionsComponent,
     TranslateModule,
@@ -147,7 +137,6 @@ export class AddTaskBarComponent implements AfterViewInit, OnInit, OnDestroy {
   private readonly _projectService = inject(ProjectService);
   private readonly _tagService = inject(TagService);
   private readonly _globalConfigService = inject(GlobalConfigService);
-  private readonly _addTaskBarIssueSearchService = inject(AddTaskBarIssueSearchService);
   private readonly _matDialog = inject(MatDialog);
   private readonly _snackService = inject(SnackService);
   private readonly _parserService = inject(AddTaskBarParserService);
@@ -160,7 +149,6 @@ export class AddTaskBarComponent implements AfterViewInit, OnInit, OnDestroy {
   private readonly _dateTimeFormatService = inject(DateTimeFormatService);
   private readonly _menuTreeService = inject(MenuTreeService);
   readonly stateService = inject(AddTaskBarStateService);
-  readonly iosKeyboardService = inject(IosKeyboardService);
 
   T = T;
 
@@ -526,13 +514,48 @@ export class AddTaskBarComponent implements AfterViewInit, OnInit, OnDestroy {
   }
 
   private _setupSuggestions(): void {
-    this._addTaskBarIssueSearchService
-      .getFilteredIssueSuggestions$(
-        this.stateService.inputTxt$,
-        this._isSearchIssueProviders$,
-        this.isSearchLoading,
+    combineLatest([
+      this.stateService.inputTxt$,
+      this._isSearchIssueProviders$,
+      this._taskService.allTasks$,
+      this._workContextService.activeWorkContext$,
+      this.projects$,
+    ])
+      .pipe(
+        map(([inputTxt, isSearchMode, allTasks, activeWorkContext, projects]) => {
+          const term = (inputTxt || '').trim().toLowerCase();
+          if (!isSearchMode || !term) {
+            return [] as AddTaskSuggestion[];
+          }
+          const excluded = new Set([
+            ...(activeWorkContext?.taskIds ?? []),
+            ...(this.taskIdsToExclude() ?? []),
+          ]);
+          const backlogSet = new Set(activeWorkContext?.backlogTaskIds ?? []);
+          const projectMap = new Map(projects.map((p) => [p.id, p]));
+
+          return allTasks
+            .filter(
+              (task) =>
+                !task.isDone &&
+                !task.parentId &&
+                !excluded.has(task.id) &&
+                task.title.toLowerCase().includes(term),
+            )
+            .slice(0, 20)
+            .map(
+              (task): AddTaskSuggestion => ({
+                title: task.title,
+                taskId: task.id,
+                projectId: task.projectId,
+                tagIds: task.tagIds,
+                ctx: task.projectId ? projectMap.get(task.projectId) : undefined,
+                isFromOtherContextAndTagOnlySearch: !backlogSet.has(task.id),
+              }),
+            );
+        }),
+        takeUntilDestroyed(this._destroyRef),
       )
-      .pipe(takeUntilDestroyed(this._destroyRef))
       .subscribe((suggestions) => {
         this.suggestions.set(suggestions ?? []);
         // Auto-activate first suggestion when autoActiveFirstOption is true
@@ -866,12 +889,6 @@ export class AddTaskBarComponent implements AfterViewInit, OnInit, OnDestroy {
       }
 
       taskId = suggestion.taskId;
-    } else if (suggestion.issueType && suggestion.issueData) {
-      taskId = await this._addTaskBarIssueSearchService.addTaskFromExistingTaskOrIssue(
-        suggestion,
-        this.isAddToBacklog(),
-        true,
-      );
     }
 
     if (taskId && planForDay && !didPlanForDay) {

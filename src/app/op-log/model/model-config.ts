@@ -8,39 +8,35 @@ import {
   PlannerState,
 } from '../../features/planner/store/planner.reducer';
 import {
+  ArchiveModel,
   BoardsState,
   initialBoardsState,
-} from '../../features/boards/store/boards.reducer';
-import { NoteState } from '../../features/note/note.model';
-import { IssueProviderState } from '../../features/issue/issue.model';
-import { MetricState } from '../../features/metric/metric.model';
+  initialMetricState,
+  initialNoteState,
+  initialPluginMetaDataState,
+  initialPluginUserDataState,
+  initialTimeTrackingState,
+  IssueProviderState,
+  issueProviderInitialState,
+  MetricState,
+  NoteState,
+  PluginMetaDataState,
+  PluginUserDataState,
+  TimeTrackingState,
+} from './legacy-compat-models';
 import { TaskState } from '../../features/tasks/task.model';
 import { TagState } from '../../features/tag/tag.model';
 import { SimpleCounterState } from '../../features/simple-counter/simple-counter.model';
 import { TaskRepeatCfgState } from '../../features/task-repeat-cfg/task-repeat-cfg.model';
 import { initialProjectState } from '../../features/project/store/project.reducer';
 import { DEFAULT_GLOBAL_CONFIG } from '../../features/config/default-global-config.const';
-import { initialNoteState } from '../../features/note/store/note.reducer';
-import { issueProviderInitialState } from '../../features/issue/store/issue-provider.reducer';
-import { initialMetricState } from '../../features/metric/store/metric.reducer';
 import { initialTaskState } from '../../features/tasks/store/task.reducer';
 import { initialTagState } from '../../features/tag/store/tag.reducer';
 import { initialSimpleCounterState } from '../../features/simple-counter/store/simple-counter.reducer';
 import { initialSectionState } from '../../features/section/store/section.reducer';
 import { SectionState } from '../../features/section/section.model';
 import { initialTaskRepeatCfgState } from '../../features/task-repeat-cfg/store/task-repeat-cfg.reducer';
-import {
-  ArchiveModel,
-  TimeTrackingState,
-} from '../../features/time-tracking/time-tracking.model';
-import { initialTimeTrackingState } from '../../features/time-tracking/store/time-tracking.reducer';
 import { fixEntityStateConsistency } from '../../util/check-fix-entity-state-consistency';
-import {
-  initialPluginMetaDataState,
-  initialPluginUserDataState,
-  PluginMetaDataState,
-  PluginUserDataState,
-} from '../../plugins/plugin-persistence.model';
 import { menuTreeInitialState } from '../../features/menu-tree/store/menu-tree.reducer';
 import { Log } from '../../core/log';
 

@@ -6,7 +6,7 @@ import { LockService } from '../../sync/lock.service';
 import { LOCK_NAMES } from '../../core/operation-log.const';
 import { ClientIdService } from '../../../core/util/client-id.service';
 import { DEFAULT_GLOBAL_CONFIG } from '../../../features/config/default-global-config.const';
-import { ArchiveModel } from '../../../features/time-tracking/time-tracking.model';
+import { ArchiveModel } from '../../model/legacy-compat-models';
 import { ArchiveCompressionService } from '../../../features/archive/archive-compression.service';
 
 /**

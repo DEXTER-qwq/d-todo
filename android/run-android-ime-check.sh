@@ -49,7 +49,7 @@ adb logcat -c || true
 # expectShim=true pins the band: if this image is ever refreshed with a WebView
 # >= 140 the gate flips to the SystemBars branch and the test would stay green
 # while the #9316 band silently lost its only coverage. With the pin it fails.
-timeout 480 ./gradlew :app:connectedPlayDebugAndroidTest \
+timeout 480 ./gradlew :app:connectedDebugAndroidTest \
   -Pandroid.testInstrumentationRunnerArguments.class=com.superproductivity.superproductivity.ImeInsetShimInstrumentedTest \
   -Pandroid.testInstrumentationRunnerArguments.expectShim=true
 status=$?

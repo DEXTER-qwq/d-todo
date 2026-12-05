@@ -21,7 +21,7 @@ import { selectSyncConfig } from '../../features/config/store/global-config.redu
 import { SnackService } from '../../core/snack/snack.service';
 import { T } from '../../t.const';
 import { ArchiveDbAdapter } from '../../core/persistence/archive-db-adapter.service';
-import { ArchiveModel } from '../../features/time-tracking/time-tracking.model';
+import { ArchiveModel } from '../model/legacy-compat-models';
 import { normalizeGlobalConfigStartOfNextDay } from '../../features/config/normalize-start-of-next-day-config';
 import {
   applyLocalOnlySyncSettingsToAppData,

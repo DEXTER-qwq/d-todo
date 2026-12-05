@@ -1,4 +1,4 @@
-import { computed, inject, Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { OverlayContainer } from '@angular/cdk/overlay';
 import { IS_ELECTRON } from '../../app.constants';
 import { checkKeyCombo } from '../../util/check-key-combo';
@@ -8,20 +8,16 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { LayoutService } from '../layout/layout.service';
 import { TaskService } from '../../features/tasks/task.service';
 import { MatDialog, MatDialogRef, MatDialogState } from '@angular/material/dialog';
-import { DialogAddNoteComponent } from '../../features/note/dialog-add-note/dialog-add-note.component';
 import { DialogFullscreenMarkdownComponent } from '../../ui/dialog-fullscreen-markdown/dialog-fullscreen-markdown.component';
 import { IPC } from '../../../../electron/shared-with-frontend/ipc-events.const';
 import { UiHelperService } from '../../features/ui-helper/ui-helper.service';
 import { WorkContextService } from '../../features/work-context/work-context.service';
 import { WorkContextType } from '../../features/work-context/work-context.model';
 import { T } from '../../t.const';
-import { Store } from '@ngrx/store';
 import { SyncWrapperService } from '../../imex/sync/sync-wrapper.service';
 import { first, mapTo, switchMap } from 'rxjs/operators';
 import { firstValueFrom, fromEvent, merge, Observable, of } from 'rxjs';
-import { PluginBridgeService } from '../../plugins/plugin-bridge.service';
 import { TaskShortcutService } from '../../features/tasks/task-shortcut.service';
-import { TODAY_TAG } from '../../features/tag/tag.const';
 import { DialogConfirmComponent } from '../../ui/dialog-confirm/dialog-confirm.component';
 import { DIALOG_AUTO_FOCUS_TYPING } from '../../util/dialog-auto-focus';
 
@@ -66,8 +62,6 @@ export class ShortcutService {
   private _activatedRoute = inject(ActivatedRoute);
   private _uiHelperService = inject(UiHelperService);
   private _syncWrapperService = inject(SyncWrapperService);
-  private _store = inject(Store);
-  private _pluginBridgeService = inject(PluginBridgeService);
   private _taskShortcutService = inject(TaskShortcutService);
   private _overlayContainer = inject(OverlayContainer);
   private _isNoteTaskHandoffPending = false;
@@ -82,9 +76,6 @@ export class ShortcutService {
     }),
   );
   backlogPos?: number;
-  readonly isFocusModeEnabled = computed(
-    () => this._configService.appFeatures().isFocusModeEnabled,
-  );
 
   constructor() {
     this._activatedRoute.queryParams.subscribe((params) => {
@@ -97,21 +88,8 @@ export class ShortcutService {
 
     // GLOBAL SHORTCUTS
     if (IS_ELECTRON) {
-      window.ea.on(IPC.TASK_TOGGLE_START, () => {
-        this._taskService.toggleStartTask();
-      });
       window.ea.on(IPC.SHOW_ADD_TASK_BAR, () => {
         void this._showAddTaskBarFromDesktopCommand();
-      });
-      window.ea.on(IPC.ADD_NOTE, () => {
-        if (this._matDialog.openDialogs.length === 0) {
-          this._matDialog.open(DialogAddNoteComponent, {
-            minWidth: '100vw',
-            height: '100vh',
-            restoreFocus: true,
-            autoFocus: 'textarea',
-          });
-        }
       });
     }
   }
@@ -137,12 +115,8 @@ export class ShortcutService {
 
     this._isNoteTaskHandoffPending = true;
     try {
-      const needsConfirmation =
-        noteDialog instanceof DialogAddNoteComponent
-          ? noteDialog.data.content.trim().length > 0
-          : noteDialog.hasUnsavedChanges;
-      let shouldSave =
-        !(noteDialog instanceof DialogAddNoteComponent) && !needsConfirmation;
+      const needsConfirmation = noteDialog.hasUnsavedChanges;
+      let shouldSave = !needsConfirmation;
       if (needsConfirmation) {
         // Navigation must not save the editor behind the save/discard prompt.
         noteDialog.isDiscardConfirmOpen = true;
@@ -244,8 +218,6 @@ export class ShortcutService {
           this._taskService.focusFirstTaskIfVisible();
         });
       });
-    } else if (checkKeyCombo(ev, keys.goToTimeline)) {
-      this._router.navigate(['/tag/' + TODAY_TAG.id + '/tasks']);
     } else if (checkKeyCombo(ev, keys.goToSettings)) {
       this._router.navigate(['/config']);
     } else if (
@@ -253,12 +225,6 @@ export class ShortcutService {
       this._configService.appFeatures().isPlannerEnabled
     ) {
       this._router.navigate(['/planner']);
-
-      // } else if (checkKeyCombo(ev, keys.goToDailyAgenda)) {
-      //   this._router.navigate(['/daily-agenda']);
-      //
-      // } else if (checkKeyCombo(ev, keys.goToFocusMode)) {
-      //   this._router.navigate(['/focus-view']);
     } else if (
       checkKeyCombo(ev, keys.showSearchBar) &&
       this._configService.appFeatures().isSearchEnabled
@@ -304,19 +270,6 @@ export class ShortcutService {
           this._matDialog.open(DialogKeyboardShortcutsComponent, { restoreFocus: true });
         }
       }
-    } else if (checkKeyCombo(ev, keys.addNewNote)) {
-      if (this._matDialog.openDialogs.length === 0) {
-        this._matDialog.open(DialogAddNoteComponent, {
-          minWidth: '100vw',
-          height: '100vh',
-          restoreFocus: true,
-          autoFocus: 'textarea',
-        });
-        ev.preventDefault();
-      }
-    } else if (checkKeyCombo(ev, keys.toggleIssuePanel)) {
-      ev.preventDefault();
-      this._layoutService.toggleAddTaskPanel();
     } else if (checkKeyCombo(ev, keys.triggerSync)) {
       ev.preventDefault();
       if (await this._syncWrapperService.isEnabledAndReady$.pipe(first()).toPromise()) {
@@ -342,22 +295,6 @@ export class ShortcutService {
         this._uiHelperService.zoomBy(-0.05);
       } else if (checkKeyCombo(ev, keys.zoomDefault)) {
         this._uiHelperService.zoomTo(1);
-      }
-    }
-
-    // Check plugin shortcuts (exec last). Auto-repeat is dropped: holding the
-    // key would otherwise run the plugin action dozens of times a second.
-    if (ev.repeat) {
-      return;
-    }
-    const pluginShortcuts = this._pluginBridgeService.shortcuts();
-    for (const shortcut of pluginShortcuts) {
-      const shortcutKey = `plugin_${shortcut.pluginId}:${shortcut.id}`;
-      const shortcutKeyCombo = (keys as any)[shortcutKey];
-      if (shortcutKeyCombo && checkKeyCombo(ev, shortcutKeyCombo)) {
-        ev.preventDefault();
-        this._pluginBridgeService.executeShortcut(`${shortcut.pluginId}:${shortcut.id}`);
-        return;
       }
     }
   }

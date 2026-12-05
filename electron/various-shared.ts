@@ -2,11 +2,6 @@ import { app, BrowserWindow } from 'electron';
 import { info } from 'electron-log/main';
 import { getWin, getWasMaximizedBeforeHide } from './main-window';
 import { getWasFullScreen } from './window-full-screen-state';
-import {
-  getIsTaskWidgetAlwaysShow,
-  getIsTaskWidgetUserForcedVisible,
-  hideTaskWidget,
-} from './task-widget/task-widget';
 import { setIsQuiting } from './shared-state';
 import { IS_MAC } from './common.const';
 
@@ -47,8 +42,6 @@ export function showOrFocus(passedWin: BrowserWindow): void {
   // Also covers a --start-minimized window, which skipped it at creation.
   if (wasFullScreen && !win.isFullScreen()) win.setFullScreen(true);
 
-  _hideTaskWidgetUnlessPinned();
-
   // focus window afterwards always
   setTimeout(() => {
     if (win.isDestroyed()) return;
@@ -58,15 +51,6 @@ export function showOrFocus(passedWin: BrowserWindow): void {
       win.webContents.focus();
     }
   }, 60);
-}
-
-// eslint-disable-next-line prefer-arrow/prefer-arrow-functions
-function _hideTaskWidgetUnlessPinned(): void {
-  // Hide task widget when main window is shown, unless the user explicitly
-  // pinned it visible via the global shortcut.
-  if (!getIsTaskWidgetAlwaysShow() && !getIsTaskWidgetUserForcedVisible()) {
-    hideTaskWidget();
-  }
 }
 
 /**
@@ -97,7 +81,6 @@ export function raiseForReminder(passedWin: BrowserWindow): void {
     win.restore();
   }
   win.showInactive();
-  _hideTaskWidgetUnlessPinned();
   win.setAlwaysOnTop(true);
   win.moveTop();
   win.setAlwaysOnTop(false);

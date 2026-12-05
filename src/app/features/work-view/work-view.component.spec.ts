@@ -17,11 +17,9 @@ import { WorkViewComponent } from './work-view.component';
 import type { TaskAddEvent } from '../tasks/add-task-bar/add-task-bar.component';
 import { TaskService } from '../tasks/task.service';
 import { TaskArchiveOrchestratorService } from '../tasks/task-archive-orchestrator.service';
-import { TakeABreakService } from '../take-a-break/take-a-break.service';
 import { LayoutService } from '../../core-ui/layout/layout.service';
 import { TaskViewCustomizerService } from '../task-view-customizer/task-view-customizer.service';
 import { WorkContextService } from '../work-context/work-context.service';
-import { PluginBridgeService } from '../../plugins/plugin-bridge.service';
 import { ProjectService } from '../project/project.service';
 import { SectionService } from '../section/section.service';
 import { Section } from '../section/section.model';
@@ -43,7 +41,6 @@ import {
   selectStartOfNextDayDiffMs,
   selectTodayStr,
 } from '../../root-store/app-state/app-state.selectors';
-import { CalendarIntegrationService } from '../calendar-integration/calendar-integration.service';
 import { TODAY_TAG } from '../tag/tag.const';
 import { LS } from '../../core/persistence/storage-keys.const';
 import { getDbDateStr } from '../../util/get-db-date-str';
@@ -123,7 +120,6 @@ const configureWorkViewTestBed = (
     todayRemainingInProject$: of(0),
     estimateRemainingToday$: of(0),
     workingToday$: of(0),
-    breakTimeToday$: of(0),
     isTodayList$: of(overrides.isTodayList ?? false),
     activeWorkContextId$: of('ctx'),
     activeWorkContextTypeAndId$: of({ activeType: 'PROJECT', activeId: 'ctx' }),
@@ -161,7 +157,6 @@ const configureWorkViewTestBed = (
           ...overrides.taskArchiveOrchestrator,
         },
       },
-      { provide: TakeABreakService, useValue: { resetTimer: () => {} } },
       {
         provide: LayoutService,
         useValue: {
@@ -182,14 +177,6 @@ const configureWorkViewTestBed = (
       },
       { provide: WorkContextService, useValue: workContextService },
       {
-        provide: PluginBridgeService,
-        useValue: {
-          workContextEmbedPluginId: signal<string | null>(
-            overrides.embedPluginId ?? null,
-          ),
-        },
-      },
-      {
         provide: ProjectService,
         useValue: { onMoveToBacklog$: of(), ...overrides.projectService },
       },
@@ -201,10 +188,6 @@ const configureWorkViewTestBed = (
         },
       },
       { provide: SnackService, useValue: { open: () => {} } },
-      {
-        provide: CalendarIntegrationService,
-        useValue: { calendarEvents$: of([]) },
-      },
       {
         provide: GlobalConfigService,
         useValue: {

@@ -7,26 +7,17 @@ import {
   Injectable,
   runInInjectionContext,
   signal,
-  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { BodyClass, IS_ELECTRON, IS_GNOME_WAYLAND } from '../../app.constants';
 import { IS_MAC } from '../../util/is-mac';
-import {
-  distinctUntilChanged,
-  filter,
-  map,
-  startWith,
-  switchMap,
-  take,
-} from 'rxjs/operators';
+import { distinctUntilChanged, filter, map, startWith, switchMap } from 'rxjs/operators';
 import { NavigationEnd, Router } from '@angular/router';
 import { IS_TOUCH_ONLY } from '../../util/is-touch-only';
 import { MaterialCssVarsService } from 'angular-material-css-vars';
 import { DOCUMENT } from '@angular/common';
 import { MatIconRegistry } from '@angular/material/icon';
 import { DomSanitizer } from '@angular/platform-browser';
-import { ChromeExtensionInterfaceService } from '../chrome-extension-interface/chrome-extension-interface.service';
 
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
 import { GlobalConfigService } from '../../features/config/global-config.service';
@@ -61,11 +52,9 @@ import { registerPlugin } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { SafeArea } from 'capacitor-plugin-safe-area';
 import { patchCdkViewportForSafeArea } from './cdk-safe-area-viewport.util';
-import { lockViewportZoom } from './lock-viewport-zoom.util';
 import { LS } from '../persistence/storage-keys.const';
 import { Log, PluginLog } from '../log';
 import { LayoutService } from '../../core-ui/layout/layout.service';
-import { IosKeyboardService } from './ios-keyboard.service';
 import { CSS_VAR_KEYBOARD_HEIGHT } from './keyboard-css-vars.const';
 import { OverlayContainer } from '@angular/cdk/overlay';
 import { sanitizeSvgIconContent } from '../../util/sanitize-svg-icon.util';
@@ -197,7 +186,6 @@ export class GlobalThemeService {
   private _domSanitizer = inject(DomSanitizer);
   private _router = inject(Router);
 
-  private _chromeExtensionInterfaceService = inject(ChromeExtensionInterfaceService);
   private _imexMetaService = inject(ImexViewService);
   private _http = inject(HttpClient);
   private _platformService = inject(CapacitorPlatformService);
@@ -205,7 +193,6 @@ export class GlobalThemeService {
   private _environmentInjector = inject(EnvironmentInjector);
   private _destroyRef = inject(DestroyRef);
   private _inputIntentService = inject(InputIntentService);
-  private _iosKeyboardService = inject(IosKeyboardService);
   private _overlayContainer = inject(OverlayContainer);
   private _hasInitialized = false;
   private _isCustomWindowTitleBarEnabled(): boolean {
@@ -442,17 +429,7 @@ export class GlobalThemeService {
 
     // Update Electron title bar overlay when dark mode changes
     if (IS_ELECTRON && !IS_MAC) {
-      effect(() => {
-        const isDark = this.isDarkTheme();
-        // Use untracked to prevent creating additional dependencies in this effect
-        const isCustomWindowTitleBarEnabled = untracked(() =>
-          this._isCustomWindowTitleBarEnabled(),
-        );
-        // Only update if custom window title bar is enabled
-        if (isCustomWindowTitleBarEnabled) {
-          window.ea.updateTitleBarDarkMode(isDark);
-        }
-      });
+      // macOS uses hiddenInset title bar; no Windows/Linux WCO dark-mode IPC needed.
     }
   }
 
@@ -481,11 +458,6 @@ export class GlobalThemeService {
       });
     } else {
       this.document.body.classList.add(BodyClass.isWeb);
-      this._chromeExtensionInterfaceService.onReady$.pipe(take(1)).subscribe(() => {
-        this.document.body.classList.add(BodyClass.isExtension);
-        this.document.body.classList.add(BodyClass.isAdvancedFeatures);
-        this.document.body.classList.remove(BodyClass.isNoAdvancedFeatures);
-      });
     }
 
     // Add native mobile platform classes
@@ -493,17 +465,6 @@ export class GlobalThemeService {
       this.document.body.classList.add(BodyClass.isNativeMobile);
       this._initMobileStatusBar();
       this._initSafeAreaInsets();
-
-      if (this._platformService.isIOS()) {
-        this.document.body.classList.add(BodyClass.isIOS);
-        this._iosKeyboardService.init();
-        lockViewportZoom(this.document);
-
-        // Add iPad-specific class for tablet optimizations
-        if (this._platformService.isIPad()) {
-          this.document.body.classList.add(BodyClass.isIPad);
-        }
-      }
     }
 
     // Engine-level marker for the iOS focus-zoom workaround, set for web too:
@@ -539,10 +500,7 @@ export class GlobalThemeService {
         });
     }
 
-    // VisualViewport keyboard-height tracking covers every non-iOS touch
-    // build: Capacitor Android, the legacy F-Droid build, and Android
-    // mobile-web. iOS is handled entirely by IosKeyboardService above.
-    if (IS_TOUCH_ONLY && !this._platformService.isIOS()) {
+    if (IS_TOUCH_ONLY) {
       this._initVisualViewportKeyboardTracking();
     }
 

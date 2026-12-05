@@ -30,18 +30,7 @@
             "polyfills": ["src/polyfills.ts"],
             "tsConfig": "src/tsconfig.app.json",
             "preserveSymlinks": true,
-            "assets": [
-              "src/favicon.ico",
-              "src/assets",
-              "src/manifest.json",
-              "src/static",
-              "src/sw.js",
-              {
-                "glob": "types.ts",
-                "input": "packages/plugin-api/src",
-                "output": "assets/plugin-api"
-              }
-            ],
+            "assets": ["src/favicon.ico", "src/assets", "src/static"],
             "styles": ["src/styles.scss"],
             "scripts": [],
             "webWorkerTsConfig": "src/tsconfig.worker.json",
@@ -56,8 +45,7 @@
               "stack-generator",
               "stacktrace-gps",
               "error-stack-parser",
-              "chrono-node",
-              "dayjs"
+              "chrono-node"
             ],
             "externalDependencies": ["marked-katex-extension"]
           },
@@ -73,8 +61,7 @@
               "extractLicenses": false,
               "sourceMap": true,
               "namedChunks": false,
-              "aot": false,
-              "serviceWorker": "ngsw-config.json"
+              "aot": false
             },
             "production": {
               "baseHref": "",
@@ -108,9 +95,9 @@
               "namedChunks": false,
               "aot": true,
               "extractLicenses": true,
-              "serviceWorker": "ngsw-config.json"
+              "serviceWorker": false
             },
-            "productionWeb": {
+            "android": {
               "outputPath": {
                 "base": "dist",
                 "browser": "browser"
@@ -141,11 +128,11 @@
                 "fonts": true
               },
               "outputHashing": "all",
-              "sourceMap": true,
+              "sourceMap": false,
               "namedChunks": false,
               "aot": true,
               "extractLicenses": true,
-              "serviceWorker": "ngsw-config.json"
+              "serviceWorker": false
             },
             "stage": {
               "baseHref": "",
@@ -180,38 +167,6 @@
               "aot": true,
               "extractLicenses": true,
               "serviceWorker": false
-            },
-            "stageWeb": {
-              "outputPath": {
-                "base": "dist",
-                "browser": "browser"
-              },
-              "budgets": [
-                {
-                  "type": "anyComponentStyle",
-                  "maximumWarning": "20kb"
-                }
-              ],
-              "fileReplacements": [
-                {
-                  "replace": "src/environments/environment.ts",
-                  "with": "src/environments/environment.stage.ts"
-                }
-              ],
-              "optimization": {
-                "scripts": true,
-                "styles": {
-                  "minify": true,
-                  "inlineCritical": true
-                },
-                "fonts": true
-              },
-              "outputHashing": "all",
-              "sourceMap": true,
-              "namedChunks": false,
-              "aot": true,
-              "extractLicenses": true,
-              "serviceWorker": "ngsw-config.json"
             }
           }
         },
@@ -247,7 +202,7 @@
             "karmaConfig": "src/karma.conf.js",
             "styles": ["src/styles.scss"],
             "scripts": [],
-            "assets": ["src/favicon.ico", "src/assets", "src/manifest.json"]
+            "assets": ["src/favicon.ico", "src/assets"]
           }
         },
         "lint": {

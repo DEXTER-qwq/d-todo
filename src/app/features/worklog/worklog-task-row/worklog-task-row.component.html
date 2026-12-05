@@ -27,19 +27,6 @@
     {{ entry().task.title }}
   </button>
 </td>
-<td class="worked">
-  @if (entry().task.subTaskIds && entry().task.subTaskIds.length > 0) {
-    <span>∑ {{ entry().task.timeSpentOnDay[dateStr()] | msToClockString }}</span>
-  } @else {
-    <inline-input
-      (changed)="timeChange.emit($event)"
-      [displayValue]="entry().task.timeSpentOnDay[dateStr()] | msToClockString"
-      [type]="'duration'"
-      [value]="entry().task.timeSpentOnDay[dateStr()]"
-    >
-    </inline-input>
-  }
-</td>
 @if (hasActionsColumn()) {
   <td class="actions">
     @if (canRestore()) {

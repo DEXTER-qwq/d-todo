@@ -8,7 +8,14 @@
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
 
-bash "$SCRIPT_DIR/build-mac-app.sh"
+SKIP_APP_BUILD=0
+if [ "${1:-}" = "--skip-app-build" ]; then
+  SKIP_APP_BUILD=1
+fi
+
+if [ "$SKIP_APP_BUILD" != "1" ]; then
+  bash "$SCRIPT_DIR/build-mac-app.sh"
+fi
 
 DEST_APP="$OUT_DIR/mac/$MAC_APP_NAME"
 STAGING="$REPO_ROOT/.tmp/dmg-staging"
@@ -17,10 +24,15 @@ DMG_PATH="$OUT_DIR/mac/d-todo-$VERSION-arm64.dmg"
 [ -d "$DEST_APP" ] || die "App bundle not found: $DEST_APP"
 command -v hdiutil >/dev/null 2>&1 || die "hdiutil not found (macOS only)"
 
+cleanup_staging() {
+  rm -rf "$STAGING"
+}
+trap cleanup_staging EXIT
+
 info "Staging DMG contents"
 rm -rf "$STAGING"
 mkdir -p "$STAGING"
-cp -R "$DEST_APP" "$STAGING/"
+ditto "$DEST_APP" "$STAGING/$MAC_APP_NAME"
 ln -s /Applications "$STAGING/Applications"
 
 info "Creating DMG"

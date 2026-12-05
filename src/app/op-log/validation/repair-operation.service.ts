@@ -22,7 +22,7 @@ import { RepairSyncContextService } from './repair-sync-context.service';
 import { StateSnapshotService } from '../backup/state-snapshot.service';
 import { SnackService } from '../../core/snack/snack.service';
 import { TabSeqFrontierService } from '../persistence/tab-seq-frontier.service';
-import type { ArchiveModel } from '../../features/time-tracking/time-tracking.model';
+import type { ArchiveModel } from '../model/legacy-compat-models';
 
 export interface RebaseStaleRepairOptions {
   staleRepairOpId: string;

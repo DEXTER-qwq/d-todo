@@ -1,7 +1,6 @@
 import { TASK_FEATURE_NAME } from '../features/tasks/store/task.reducer';
 import { TaskState } from '../features/tasks/task.model';
 import { PROJECT_FEATURE_NAME } from '../features/project/store/project.reducer';
-import { NOTE_FEATURE_NAME } from '../features/note/store/note.reducer';
 import { LAYOUT_FEATURE_NAME, LayoutState } from '../core-ui/layout/store/layout.reducer';
 import { CONFIG_FEATURE_NAME } from '../features/config/store/global-config.reducer';
 import { GlobalConfigState } from '../features/config/global-config.model';
@@ -11,17 +10,18 @@ import { TagState } from '../features/tag/tag.model';
 import { WORK_CONTEXT_FEATURE_NAME } from '../features/work-context/store/work-context.selectors';
 import { ProjectState } from '../features/project/project.model';
 import { menuTreeFeatureKey } from '../features/menu-tree/store/menu-tree.reducer';
-import { NoteState } from '../features/note/note.model';
-import {
-  BOARDS_FEATURE_NAME,
-  BoardsState,
-} from '../features/boards/store/boards.reducer';
 import * as fromPlanner from '../features/planner/store/planner.reducer';
 import { PlannerState } from '../features/planner/store/planner.reducer';
 import { AppState, appStateFeatureKey } from './app-state/app-state.reducer';
 import { MenuTreeState } from '../features/menu-tree/store/menu-tree.model';
-import { TIME_TRACKING_FEATURE_KEY } from '../features/time-tracking/store/time-tracking.reducer';
-import { TimeTrackingState } from '../features/time-tracking/time-tracking.model';
+import {
+  BOARDS_FEATURE_NAME,
+  BoardsState,
+  NOTE_FEATURE_NAME,
+  NoteState,
+  TIME_TRACKING_FEATURE_KEY,
+  TimeTrackingState,
+} from '../op-log/model/legacy-compat-models';
 
 export interface RootState {
   [TASK_FEATURE_NAME]: TaskState;

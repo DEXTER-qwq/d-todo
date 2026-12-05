@@ -1,11 +1,10 @@
 import { taskBatchUpdateMetaReducer } from './task-batch-update.reducer';
-import { TaskSharedActions } from '../task-shared.actions';
+import { BatchOperation, TaskSharedActions } from '../task-shared.actions';
 import { RootState } from '../../root-state';
 import { TASK_FEATURE_NAME } from '../../../features/tasks/store/task.reducer';
 import { Task } from '../../../features/tasks/task.model';
 import { PROJECT_FEATURE_NAME } from '../../../features/project/store/project.reducer';
 import { Action, ActionReducer } from '@ngrx/store';
-import { BatchOperation } from '@super-productivity/plugin-api';
 import { createBaseState } from './test-utils';
 
 describe('taskBatchUpdateMetaReducer - Two Subtasks Bug', () => {

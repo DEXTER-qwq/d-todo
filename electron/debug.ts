@@ -106,11 +106,6 @@ export const initDebug = (
   }
 
   app.on('browser-window-created', (event, win) => {
-    // Skip dev tools for task widget window
-    if (win.title === 'd todo Task Widget') {
-      return;
-    }
-
     if (opts.showDevTools) {
       win.webContents.once('devtools-opened', () => {
         // Workaround for https://github.com/electron/electron/issues/13095

@@ -17,12 +17,6 @@ import { TagComponent, TagComponentTag } from '../tag/tag.component';
 import { DEFAULT_PROJECT_COLOR } from '../../work-context/work-context.const';
 import { DEFAULT_PROJECT_ICON } from '../../project/project.const';
 import { getProjectTitle } from '../../project/project-title.util';
-import {
-  ISSUE_PROVIDER_ICON_MAP,
-  ISSUE_PROVIDER_HUMANIZED,
-} from '../../issue/issue.const';
-import { BuiltInIssueProviderKey } from '../../issue/issue.model';
-import { PluginIssueProviderRegistryService } from '../../../plugins/issue-provider/plugin-issue-provider-registry.service';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered feature-boundary debt (#8299)
 import { getTaskRepeatInfoText } from '../../tasks/task-detail-panel/get-task-repeat-info-text.util';
 import { TranslateService } from '@ngx-translate/core';
@@ -50,7 +44,6 @@ export type TagListTask = Pick<
 export class TagListComponent {
   private readonly _tagListState = inject(TagListStateService);
   private readonly _workContextService = inject(WorkContextService);
-  private readonly _pluginRegistry = inject(PluginIssueProviderRegistryService);
   private readonly _translateService = inject(TranslateService);
   private readonly _dateTimeFormatService = inject(DateTimeFormatService);
   private readonly _router = inject(Router);
@@ -123,34 +116,8 @@ export class TagListComponent {
   });
 
   indicatorChips = computed<TagComponentTag[]>(() => {
-    // Read registration version to re-evaluate when plugins register
-    this._pluginRegistry.registrationVersion();
     const t = this.task();
     const chips: TagComponentTag[] = [];
-
-    if (t.issueId && t.issueType) {
-      const builtInIcon = ISSUE_PROVIDER_ICON_MAP[t.issueType as BuiltInIssueProviderKey];
-      const builtInLabel =
-        ISSUE_PROVIDER_HUMANIZED[t.issueType as BuiltInIssueProviderKey];
-
-      let icon: string | undefined;
-      let label: string | undefined;
-
-      if (builtInIcon && builtInLabel) {
-        icon = builtInIcon;
-        label = builtInLabel;
-      } else if (this._pluginRegistry.hasProvider(t.issueType)) {
-        icon = this._pluginRegistry.getSvgIcon(t.issueType);
-        label = this._pluginRegistry.getHumanReadableName(t.issueType);
-      }
-
-      if (label) {
-        chips.push({
-          title: t.issuePoints ? `${label} (${t.issuePoints})` : label,
-          svgIcon: icon,
-        });
-      }
-    }
 
     if (t.repeatCfgId) {
       const repeatCfg = this.repeatCfgState()?.entities[t.repeatCfgId];

@@ -218,9 +218,8 @@ object ReminderNotificationHelper {
         // extra as a tap and dismisses the reminder, but this launch fires
         // without any user action. The activity does not show over the keyguard;
         // the system-drawn notification is what the user sees and acts on.
-        // USE_FULL_SCREEN_INTENT is declared only in the fdroid flavor manifest;
-        // without it (play flavor) the intent degrades to a normal heads-up on
-        // Android 10+. Android 7-9 predate the permission, so it is not needed there.
+        // USE_FULL_SCREEN_INTENT is declared in the main manifest; if revoked by
+        // the user on Android 14+, the intent degrades to a normal heads-up.
         val fullScreenPendingIntent = if (useAlarmStyle) {
             val fullScreenIntent = Intent(context, CapacitorMainActivity::class.java).apply {
                 action = ACTION_SHOW_REMINDER_FSI
@@ -321,8 +320,8 @@ object ReminderNotificationHelper {
                 if (nm?.canUseFullScreenIntent() == false) {
                     Log.w(
                         TAG,
-                        "USE_FULL_SCREEN_INTENT not granted (declared only in the fdroid " +
-                            "flavor, or revoked by the user); reminder falls back to heads-up"
+                        "USE_FULL_SCREEN_INTENT not granted (revoked by the user); " +
+                            "reminder falls back to heads-up"
                     )
                 }
             }

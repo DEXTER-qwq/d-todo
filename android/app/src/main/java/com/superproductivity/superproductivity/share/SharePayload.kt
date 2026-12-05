@@ -5,11 +5,8 @@ import java.net.URL
 import java.net.URLDecoder
 
 /**
- * Turns an Android text share into a v1 capture payload, the shape the
- * SuperSync capture queue seals (`CapturePayload` in
- * packages/super-sync-server/src/capture/capture-queue.store.ts). The same
- * payload is stored in the local CaptureInbox and, when capture is on, sealed
- * and uploaded, so both paths create the same task.
+ * Turns an Android text share into a v1 capture payload stored in the local
+ * CaptureInbox until the app opens and imports it.
  *
  * The title is fixed here rather than in the app: released apps import a
  * capture's title as is.
@@ -21,8 +18,6 @@ object SharePayload {
     /** As for iOS shares; longer text is cut. */
     const val NOTES_MAX_CHARS = 100_000
 
-    /** The server's notes limit; a longer share stays on this device. */
-    const val UPLOAD_NOTES_MAX_BYTES = 8 * 1024
     private const val LINK_MAX_CHARS = 2048
 
     /** @return null for a blank share, which would only make a useless task. */
@@ -43,9 +38,6 @@ object SharePayload {
             .put("createdAt", createdAt)
             .put("client", CLIENT)
     }
-
-    fun isUploadable(payload: JSONObject): Boolean =
-        payload.optString("notes").toByteArray(Charsets.UTF_8).size <= UPLOAD_NOTES_MAX_BYTES
 
     /**
      * Port of `buildTaskTitle` (formerly android.effects.ts): the page subject

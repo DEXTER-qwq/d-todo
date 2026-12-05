@@ -8,16 +8,17 @@ import {
   sortTimeTrackingDataToArchiveYoung,
 } from './util/sort-data-to-flush';
 import { Store } from '@ngrx/store';
-import { TimeTrackingActions } from '../time-tracking/store/time-tracking.actions';
 import { flushYoungToOld } from './store/archive.actions';
 import { getDbDateStr } from '../../util/get-db-date-str';
 import { Log } from '../../core/log';
 import { ArchiveDbAdapter } from '../../core/persistence/archive-db-adapter.service';
 import { ArchiveModel } from './archive.model';
-import { TimeTrackingState } from '../time-tracking/time-tracking.model';
+import {
+  selectTimeTrackingState,
+  TimeTrackingState,
+} from '../../op-log/model/legacy-compat-models';
 import { first } from 'rxjs/operators';
 import { firstValueFrom } from 'rxjs';
-import { selectTimeTrackingState } from '../time-tracking/store/time-tracking.selectors';
 import { isValidEntityId } from '../../op-log/validation/is-valid-entity-id';
 import { LockService } from '../../op-log/sync/lock.service';
 import { LOCK_NAMES } from '../../op-log/core/operation-log.const';
@@ -250,12 +251,6 @@ export class ArchiveService {
       archivedTaskIds: newTaskArchive.ids,
     });
 
-    this._store.dispatch(
-      TimeTrackingActions.updateWholeState({
-        newState: newSorted1.timeTracking,
-      }),
-    );
-
     // ------------------------------------------------
     // Check if it's time to flush archiveYoung to archiveOld
     const archiveOld = (await this._archiveDbAdapter.loadArchiveOld()) || DEFAULT_ARCHIVE;
@@ -405,13 +400,6 @@ export class ArchiveService {
       ...sorted.archiveYoung,
       task: newTaskArchive,
     });
-
-    // Update active time tracking state (remove historical data that was moved to archive)
-    this._store.dispatch(
-      TimeTrackingActions.updateWholeState({
-        newState: sorted.timeTracking,
-      }),
-    );
 
     Log.log(
       '[ArchiveService] Remote sync: saved tasks and time tracking to archiveYoung:',

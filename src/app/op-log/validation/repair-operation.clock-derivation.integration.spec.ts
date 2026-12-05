@@ -9,7 +9,7 @@ import { StateSnapshotService } from '../backup/state-snapshot.service';
 import { SnackService } from '../../core/snack/snack.service';
 import { TranslateService } from '@ngx-translate/core';
 import { RepairSummary } from '../core/operation.types';
-import { ArchiveModel } from '../../features/time-tracking/time-tracking.model';
+import { ArchiveModel } from '../model/legacy-compat-models';
 import { DEFAULT_TASK } from '../../features/tasks/task.model';
 
 /**

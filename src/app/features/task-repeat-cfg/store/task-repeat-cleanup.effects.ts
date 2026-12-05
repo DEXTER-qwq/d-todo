@@ -16,7 +16,6 @@ import { TaskRepeatCfg } from '../task-repeat-cfg.model';
 import { selectAllTaskRepeatCfgs } from './task-repeat-cfg.selectors';
 import { DateService } from '../../../core/date/date.service';
 import { Log } from '../../../core/log';
-import { DeletedTaskIssueSidecarService } from '../../issue/two-way-sync/deleted-task-issue-sidecar.service';
 import { TODAY_TAG } from '../../tag/tag.const';
 import { isValidSplitTime } from '../../../util/is-valid-split-time';
 import { getRepeatDueWithTime } from './get-repeat-due-with-time.util';
@@ -170,7 +169,6 @@ export class TaskRepeatCleanupEffects {
   private _syncTriggerService = inject(SyncTriggerService);
   private _syncWrapperService = inject(SyncWrapperService);
   private _hydrationState = inject(HydrationStateService);
-  private _deletedTaskIssueSidecar = inject(DeletedTaskIssueSidecarService);
   private _dateService = inject(DateService);
   private _taskTimeSync = inject(TaskTimeSyncService);
 
@@ -335,15 +333,6 @@ export class TaskRepeatCleanupEffects {
                 Log.log(
                   '[TaskRepeatCleanupEffects] Removing stale duplicate repeat instances:',
                   affectedTaskIds,
-                );
-                this._deletedTaskIssueSidecar.set(
-                  taskSnapshots
-                    .filter((t) => !!t.issueId && !!t.issueType && !!t.issueProviderId)
-                    .map((t) => ({
-                      issueId: t.issueId!,
-                      issueType: t.issueType!,
-                      issueProviderId: t.issueProviderId!,
-                    })),
                 );
                 taskSnapshots.forEach((task) => this._taskTimeSync.clearOne(task.id));
                 this._store.dispatch(

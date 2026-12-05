@@ -1,9 +1,5 @@
 <h2 mat-dialog-title>
-  @if (task.issueType) {
-    <mat-icon [svgIcon]="task.issueType | issueIcon"></mat-icon>
-  } @else {
-    <mat-icon>archive</mat-icon>
-  }
+  <mat-icon>archive</mat-icon>
   {{ task.title }}
 </h2>
 
@@ -58,22 +54,6 @@
         [isDisableControls]="true"
         [taskId]="task.id"
       ></task-attachment-list>
-    </section>
-  }
-
-  @if (issueUrl()) {
-    <section class="section">
-      <h3>
-        <mat-icon [svgIcon]="task.issueType! | issueIcon"></mat-icon>
-        <strong>{{ T.F.TASK.ADDITIONAL_INFO.ISSUE | translate }}</strong>
-      </h3>
-      <a
-        [href]="issueUrl()"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="issue-link-body"
-        >{{ issueUrl() }} <mat-icon>open_in_new</mat-icon></a
-      >
     </section>
   }
 

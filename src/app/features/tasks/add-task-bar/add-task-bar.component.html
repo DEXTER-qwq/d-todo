@@ -176,7 +176,7 @@
     <div class="search-action-bar">
       <ng-container [ngTemplateOutlet]="inlineActionControls"></ng-container>
 
-      @if (activatedIssueTask() && activatedIssueTask()!.issueType === undefined) {
+      @if (activatedIssueTask()) {
         <div class="add-issue-info-text bold">
           <mat-icon>playlist_add</mat-icon>
           {{
@@ -252,14 +252,9 @@
   (optionSelected)="onTaskSuggestionSelected($event.option.value)"
   [autoActiveFirstOption]="true"
 >
-  @for (
-    item of suggestions();
-    track item.taskId || (item.issueData && item.issueData.id)
-  ) {
+  @for (item of suggestions(); track item.taskId || $index) {
     <mat-option [value]="item">
-      @if (item.issueType) {
-        <mat-icon [svgIcon]="item.issueType | issueIcon"></mat-icon>
-      } @else if (item.taskId) {
+      @if (item.taskId) {
         <!--        <mat-icon>task</mat-icon>-->
       } @else if (!item.ctx) {
         <mat-icon>library_books</mat-icon>

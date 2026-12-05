@@ -159,34 +159,8 @@ test('BACKUP_IS_AVAILABLE returns the newest file', () => {
   assert.equal(handleHandlers.get('BACKUP_IS_AVAILABLE')().name, 'new.json');
 });
 
-test('non-Store builds always get the real backup dir', () => {
+test('getBackupDirForDisplay always returns the backup dir', () => {
   const { getBackupDirForDisplay } = loadBackupModule();
-
-  // Even if a LocalCache dir is left over from a previous Store install.
-  existingPaths.add(BACKUP_DIR_WINSTORE);
-
-  assert.equal(getBackupDirForDisplay(), BACKUP_DIR);
-});
-
-// Regression test for #995: a virtualized Store package redirects its writes
-// into LocalCache, so showing the plain Roaming path sends the user to a folder
-// their backups are not in.
-test('Store builds get the LocalCache path when it exists', () => {
-  process.windowsStore = true;
-  const { getBackupDirForDisplay } = loadBackupModule();
-
-  existingPaths.add(BACKUP_DIR_WINSTORE);
-
-  assert.equal(getBackupDirForDisplay(), BACKUP_DIR_WINSTORE);
-});
-
-// Regression test for #9209: a non-virtualized Store package writes to the real
-// AppData\Roaming, so the LocalCache path does not exist and must not be shown.
-test('Store builds fall back to the real backup dir when LocalCache is absent', () => {
-  process.windowsStore = true;
-  const { getBackupDirForDisplay } = loadBackupModule();
-
-  existingPaths.add(BACKUP_DIR);
 
   assert.equal(getBackupDirForDisplay(), BACKUP_DIR);
 });
@@ -209,15 +183,6 @@ test('BACKUP_LOAD_DATA refuses paths outside the backup dirs without reading the
     );
   }
   assert.deepEqual(readPaths, []);
-});
-
-test('BACKUP_LOAD_DATA reads a backup from the Windows Store dir', () => {
-  const { initBackupAdapter } = loadBackupModule();
-  initBackupAdapter();
-  const storePath = path.join(BACKUP_DIR_WINSTORE, 'sp-backup.json');
-  storedFiles.set(path.resolve(storePath), '{"from":"store"}');
-
-  assert.equal(handleHandlers.get('BACKUP_LOAD_DATA')({}, storePath), '{"from":"store"}');
 });
 
 test('a backup written by BACKUP restores through BACKUP_LOAD_DATA', () => {

@@ -12,21 +12,8 @@ import { TaskDetailTargetPanel, TaskWithSubTasks } from '../tasks/task.model';
 import { filter, map, startWith } from 'rxjs/operators';
 import { TaskService } from '../tasks/task.service';
 import { LayoutService } from '../../core-ui/layout/layout.service';
-import { slideInFromRightAni } from '../../ui/animations/slide-in-from-right.ani';
 import { taskDetailPanelTaskChangeAnimation } from '../tasks/task-detail-panel/task-detail-panel.ani';
-import { IssuePanelComponent } from '../issue-panel/issue-panel.component';
-import { NotesComponent } from '../note/notes/notes.component';
 import { TaskDetailPanelComponent } from '../tasks/task-detail-panel/task-detail-panel.component';
-import { PluginService } from '../../plugins/plugin.service';
-import { ScheduleDayPanelComponent } from '../schedule/schedule-day-panel/schedule-day-panel.component';
-import { Store } from '@ngrx/store';
-import {
-  INITIAL_LAYOUT_STATE,
-  selectActivePluginId,
-  selectIsShowPluginPanel,
-  selectLayoutFeatureState,
-} from '../../core-ui/layout/store/layout.reducer';
-import { hidePluginPanel } from '../../core-ui/layout/store/layout.actions';
 import { Log } from '../../core/log';
 import { NavigationEnd, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -44,19 +31,12 @@ export type RightPanelContentPanelType = PanelContentType;
   templateUrl: './right-panel-content.component.html',
   styleUrls: ['./right-panel-content.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  animations: [taskDetailPanelTaskChangeAnimation, slideInFromRightAni],
-  imports: [
-    IssuePanelComponent,
-    NotesComponent,
-    TaskDetailPanelComponent,
-    ScheduleDayPanelComponent,
-  ],
+  animations: [taskDetailPanelTaskChangeAnimation],
+  imports: [TaskDetailPanelComponent],
 })
 export class RightPanelContentComponent implements OnDestroy {
   taskService = inject(TaskService);
   layoutService = inject(LayoutService);
-  pluginService = inject(PluginService);
-  store = inject(Store);
   private _router = inject(Router);
   private _panelContentService = inject(PanelContentService);
 
@@ -70,28 +50,11 @@ export class RightPanelContentComponent implements OnDestroy {
     { initialValue: null },
   );
 
-  private readonly _layoutFeatureState = toSignal(
-    this.store.select(selectLayoutFeatureState),
-    {
-      initialValue: INITIAL_LAYOUT_STATE,
-    },
-  );
-
-  private readonly _isShowPluginPanel = toSignal(
-    this.store.select(selectIsShowPluginPanel),
-    { initialValue: false },
-  );
-
-  private readonly _activePluginId = toSignal(this.store.select(selectActivePluginId), {
-    initialValue: null,
-  });
-
   // to still display its data when panel is closing
   private _selectedTaskDelayedSignal = signal<TaskWithSubTasks | null>(null);
 
-  // Delayed signals for panel type and plugin id to keep content visible during close animation
+  // Delayed signal for panel type to keep content visible during close animation
   private _delayedPanelType = signal<RightPanelContentPanelType | null>(null);
-  private _delayedActivePluginId = signal<string | null>(null);
 
   // Effect to handle delayed task clearing
   private _selectedTaskDelayTimer: ReturnType<typeof setTimeout> | null = null;
@@ -129,13 +92,6 @@ export class RightPanelContentComponent implements OnDestroy {
     () => this._delayedPanelType() ?? undefined,
   );
 
-  // Computed signal that includes plugin ID for component recreation
-  readonly pluginPanelKeys = computed<string[]>(() => {
-    const delayedType = this._delayedPanelType();
-    const activePluginId = this._delayedActivePluginId() || this._activePluginId();
-    return delayedType === 'PLUGIN' && activePluginId ? [`plugin-${activePluginId}`] : [];
-  });
-
   // Signal to track current route
   private readonly _currentRoute = toSignal(
     this._router.events.pipe(
@@ -150,38 +106,8 @@ export class RightPanelContentComponent implements OnDestroy {
   readonly isOpen = computed<boolean>(() => {
     const selectedTask = this._selectedTask();
     const targetPanel = this._taskDetailPanelTargetPanel();
-    const layoutState = this._layoutFeatureState();
-    const currentRoute = this._currentRoute();
 
-    if (!layoutState) {
-      return false;
-    }
-
-    const {
-      isShowNotes,
-      isShowIssuePanel: isShowAddTaskPanel,
-      isShowPluginPanel,
-      isShowScheduleDayPanel,
-    } = layoutState;
-
-    const isWorkView = this._isWorkViewUrl(currentRoute);
-
-    // For non-work-view routes, only allow panels that are explicitly opened
-    // This prevents panels from persisting when navigating from work-view to non-work-view
-    if (!isWorkView) {
-      // You might want to allow certain panels on non-work-view routes
-      // For now, let's allow all panels but they'll be in "over" mode
-    }
-
-    return (
-      !!(
-        selectedTask ||
-        isShowNotes ||
-        isShowAddTaskPanel ||
-        isShowPluginPanel ||
-        isShowScheduleDayPanel
-      ) && targetPanel !== TaskDetailTargetPanel.DONT_OPEN_PANEL
-    );
+    return !!selectedTask && targetPanel !== TaskDetailTargetPanel.DONT_OPEN_PANEL;
   });
 
   // NOTE: prevents the inner animation from happening file panel is expanding
@@ -279,10 +205,6 @@ export class RightPanelContentComponent implements OnDestroy {
 
   close(): void {
     this.taskService.setSelectedId(null);
-    this.layoutService.hideNotes();
-    this.layoutService.hideAddTaskPanel();
-    this.layoutService.hideScheduleDayPanel();
-    this.store.dispatch(hidePluginPanel());
     this.onClose();
   }
 
@@ -315,23 +237,14 @@ export class RightPanelContentComponent implements OnDestroy {
 
   private _setPanelTypeImmediately(panelType: RightPanelContentPanelType): void {
     this._delayedPanelType.set(panelType);
-
-    // Keep plugin id up to date while plugin panel is active
-    if (panelType === 'PLUGIN') {
-      const pid = this._activePluginId();
-      if (pid) {
-        this._delayedActivePluginId.set(pid);
-      }
-    }
   }
 
   private _scheduleDelayedPanelTypeClearing(): void {
     const currentDelayedType = this._delayedPanelType();
     if (currentDelayedType) {
-      // Delay clearing the panel type (and plugin id) to allow close animation to play with content visible
+      // Delay clearing the panel type to allow close animation to play with content visible
       this._panelTypeDelayTimer = setTimeout(() => {
         this._delayedPanelType.set(null);
-        this._delayedActivePluginId.set(null);
       }, CLOSE_ANIMATION_MS);
     }
   }

@@ -4,13 +4,14 @@ import {
   WorkContextCommon,
 } from '../work-context/work-context.model';
 
-// Import the unified Tag type from plugin-api
-import { Tag as PluginTag } from '@super-productivity/plugin-api';
-
-// Omit conflicting properties from PluginTag when extending
-export interface TagCopy
-  extends Omit<PluginTag, 'advancedCfg' | 'theme'>, WorkContextCommon {
-  // All fields already included in PluginTag
+export interface TagCopy extends WorkContextCommon {
+  id: string;
+  title: string;
+  color?: string | null;
+  created: number;
+  updated?: number;
+  taskIds: string[];
+  icon?: string | null;
 }
 
 export type Tag = Readonly<TagCopy>;

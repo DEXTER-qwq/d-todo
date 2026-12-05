@@ -31,7 +31,6 @@ import { RightPanelContentComponent } from './right-panel-content.component';
 import { TaskService } from '../tasks/task.service';
 import { LayoutService } from '../../core-ui/layout/layout.service';
 import { Store } from '@ngrx/store';
-import { hidePluginPanel } from '../../core-ui/layout/store/layout.actions';
 import {
   INITIAL_LAYOUT_STATE,
   selectLayoutFeatureState,
@@ -403,12 +402,8 @@ export class RightPanelComponent implements AfterViewInit, OnDestroy {
       activeElement.blur();
     }
 
-    // Delegate to task service and layout service to close the panel
+    // Delegate to task service to close the panel
     this._taskService.setSelectedId(null);
-    this._layoutService.hideNotes();
-    this._layoutService.hideAddTaskPanel();
-    this._layoutService.hideScheduleDayPanel();
-    this._store.dispatch(hidePluginPanel());
 
     this.wasClosed.emit();
   }

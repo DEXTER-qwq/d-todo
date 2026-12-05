@@ -5,7 +5,6 @@ import {
   GLOBAL_KEY_CFG_KEYS,
 } from '../shared-with-frontend/keyboard-config.model';
 import { getWin } from '../main-window';
-import { toggleTaskWidgetVisibility } from '../task-widget/task-widget';
 import { showOrFocus, toggleWindowVisibility } from '../various-shared';
 import { errorHandlerWithFrontendInform } from '../error-handler-with-frontend-inform';
 
@@ -34,29 +33,12 @@ const registerShowAppShortCuts = (cfg: KeyboardConfig): void => {
             };
             break;
 
-          case 'globalToggleTaskStart':
-            actionFn = () => {
-              mainWin.webContents.send(IPC.TASK_TOGGLE_START);
-            };
-            break;
-
-          case 'globalAddNote':
-            actionFn = () => {
-              showOrFocus(mainWin);
-              mainWin.webContents.send(IPC.ADD_NOTE);
-            };
-            break;
-
           case 'globalAddTask':
             actionFn = () => {
               showOrFocus(mainWin);
               // NOTE: delay slightly to make sure app is ready
               mainWin.webContents.send(IPC.SHOW_ADD_TASK_BAR);
             };
-            break;
-
-          case 'globalToggleTaskWidget':
-            actionFn = toggleTaskWidgetVisibility;
             break;
 
           default:

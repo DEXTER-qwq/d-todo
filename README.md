@@ -4,19 +4,20 @@
 [Super Productivity](https://github.com/super-productivity/super-productivity) 的
 个人 fork，保留其离线优先、隐私优先的核心理念，并做了本地化改造。
 
-- **当前版本**：v1.0.0
+- **当前版本**：v1.0.2
 - **应用名**：d todo
 - **应用 ID**：`com.dexter.todo`
-- **支持平台**：macOS（Electron 桌面端）、Android（Capacitor）
-- **同步**：仅 Dropbox
-- **已移除**：内建时间追踪、macOS 菜单栏图标、iOS、Windows / Linux 打包、Docker、Web/PWA 部署、E2E 与发布流水线、插件系统、社区插件、MCP/助手接入
+- **支持平台**：macOS（Electron Apple Silicon 桌面端）、Android（Capacitor）
+- **同步**：仅 Dropbox（旧版同步与备份数据向前兼容）
+- **已移除**：内建时间追踪、Focus Mode、看板、笔记、日历/Issue 集成、指标图表、每日总结、空闲/休息提醒、macOS 菜单栏图标、iOS、Windows / Linux 打包、Docker、Web/PWA 部署、E2E 与自动化发布流水线、插件系统、社区插件、Local REST API / MCP、非 Dropbox 同步后端（WebDAV / Nextcloud / OneDrive / SuperSync / LocalFile）
+- **精简保留**：归档历史（`history`）精简保留用于查看、恢复归档任务与访问「最近删除」
 
 ## 下载
 
 安装包发布在 GitHub Releases，仓库里不存二进制产物：
 
 - **macOS**：`d-todo-<version>-arm64.dmg`，Apple Silicon，ad-hoc 签名、未公证（首次打开需右键 →「打开」）
-- **Android**：`app-fdroid-debug.apk`，debug 签名，可直接覆盖安装并保留数据
+- **Android**：`app-debug.apk`，debug 签名，可直接覆盖安装并保留数据
 
 [→ 前往最新版本](../../releases/latest)
 
@@ -42,14 +43,14 @@
 
 ## 环境要求
 
-- Node.js 22+（仓库当前使用 22.23.3）
+- Node.js 22+
 - npm 11+
 - macOS 构建需要 Xcode Command Line Tools
-- Android 构建需要 JDK 21+、Android SDK，并设置 `ANDROID_HOME`
+- Android 构建需要 **JDK 21**（Capacitor 模块固定了 `jvmToolchain(21)`）与 Android SDK（`packaging/build-android.sh` 会自动探测本机 JDK 21 与 `ANDROID_HOME`）：
 
   ```bash
-  # 如果默认 java 不是 21+（例如 Homebrew 安装了 openjdk）
-  export JAVA_HOME=/opt/homebrew/opt/openjdk
+  # 手动运行 ./gradlew 时可显式指定
+  export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
   export ANDROID_HOME=/opt/homebrew/share/android-commandlinetools
   ```
 
@@ -87,7 +88,7 @@ bash packaging/build-mac-app.sh  # 只打 macOS .app
 | 平台    | 产物                                           |
 | ------- | ---------------------------------------------- |
 | macOS   | `packaging/out/mac/d-todo-<version>-arm64.dmg` |
-| Android | `packaging/out/android/app-fdroid-debug.apk`   |
+| Android | `packaging/out/android/app-debug.apk`          |
 
 也可以直接用 npm 脚本（产物在 `.tmp/app-builds/` 与 `android/app/build/outputs/`）：
 
@@ -106,7 +107,7 @@ npm run dist:android:prod
 
 ```bash
 bash packaging/build-all.sh
-bash packaging/release.sh --tag v1.0.0
+bash packaging/release.sh --tag v1.0.2
 ```
 
 `release.sh` 用 `gh` CLI（没有 `gh` 时退化为 `GITHUB_TOKEN` + curl）创建 release
@@ -122,8 +123,7 @@ android/                Capacitor Android 工程
 packages/
   shared-schema/        共享 schema 与迁移
   sync-core/            同步原语、冲突、时钟、加密
-  sync-providers/       Dropbox 及底层同步能力
-  plugin-api/           插件类型定义（内置插件已移除）
+  sync-providers/       Dropbox 同步实现及底层协议
 tools/                  构建与校验脚本
 build/                  mac 图标、签名 entitlements 等打包资源
 packaging/              打包脚本与产物目录（out/ 不入库）
@@ -134,14 +134,11 @@ run.command             macOS 一键开发启动脚本
 ## 说明
 
 - 数据默认保存在本机。除用户主动开启的 Dropbox 同步外，不上传任何数据。
-- 已移除内建时间追踪：没有任务计时、预估时间、今日工作时长和 macOS 菜单栏图标；
-  旧数据中的时间字段会保留，但不再写入新的时间。
-- 同步只支持 Dropbox，其他同步源（WebDAV/Nextcloud/OneDrive/SuperSync）不再加载，后续考虑增加百度网盘或者坚果云的实现。
-- 插件系统、社区插件和本地 MCP 已移除；内置插件不再随应用打包。
+- 已移除内建时间追踪、Focus Mode、看板、笔记、日历/Issue 集成、指标图表、每日总结、空闲/休息提醒、插件系统、Local REST API/MCP、Web/PWA 与 iOS 相关代码；旧数据中的兼容字段会在同步与备份时无损透传，归档历史（`history`）精简保留用于查看与恢复归档任务。
+- 同步只支持 Dropbox，其他同步源（WebDAV/Nextcloud/OneDrive/SuperSync/LocalFile）已从代码与依赖中彻底移除，后续考虑增加百度网盘或者坚果云的实现。
 - 上游的自动化发布流水线、Docker、自建同步服务端已移除；本 fork 用
   `packaging/release.sh` 手动发布到 GitHub Release。
-- 版本号统一为 `v1.0.0`（`package.json`、Android `versionName`、Electron 打包版本）。
-- ~~可能算ai slop, 毕竟好多我不需要的功能的代码没解耦出来改掉, 不过能跑就行:)~~
+- 版本号统一为 `v1.0.2`（`package.json`、Android `versionName`、Electron 打包版本）。
 
 ## 许可
 

@@ -1,21 +1,5 @@
 @if (worklogData(); as wData) {
   <div [@fadeInSlow]>
-    <h1 class="mat-headline-5 total-time">
-      {{ T.F.WORKLOG.CMP.TOTAL_TIME | translate }} <br /><strong>{{
-        wData.totalTimeSpent | msToString
-      }}</strong>
-    </h1>
-    <button
-      (click)="exportAllData()"
-      [attr.aria-label]="T.F.WORKLOG.CMP.EXPORT_DATA | translate"
-      [disabled]="!wData.totalTimeSpent"
-      [matTooltip]="T.F.WORKLOG.CMP.EXPORT_DATA | translate"
-      class="mat-elevation-z1 export-all"
-      color="primary"
-      mat-mini-fab
-    >
-      <mat-icon>call_made</mat-icon>
-    </button>
     <div class="years">
       @for (year of wData.worklog | keyvalue: sortWorklogItems; track year.key) {
         <div class="year">
@@ -28,10 +12,7 @@
             <strong>{{ year.value.monthWorked }}</strong
             ><br />
             {{ T.F.WORKLOG.CMP.DAYS_WORKED | translate }}
-            <strong>{{ year.value.daysWorked }}</strong
-            ><br />
-            {{ T.F.WORKLOG.CMP.TOTAL_TIME | translate }}
-            <strong [innerHtml]="year.value.timeSpent | msToString"></strong>
+            <strong>{{ year.value.daysWorked }}</strong>
           </div>
           <div class="months">
             @for (month of year.value.ent | keyvalue: sortWorklogItems; track month.key) {
@@ -52,22 +33,10 @@
                       isMonthExpanded(year.key, month.key) ? 'expand_less' : 'expand_more'
                     }}</mat-icon>
                   </button>
-                  <button
-                    (click)="exportData(year.key, month.key)"
-                    [attr.aria-label]="T.F.WORKLOG.CMP.EXPORT_DATA | translate"
-                    class="mat-elevation-z1"
-                    color="primary"
-                    mat-mini-fab
-                  >
-                    <mat-icon>call_made</mat-icon>
-                  </button>
                 </h2>
                 <div class="month-time-spent">
                   {{ T.F.WORKLOG.CMP.DAYS_WORKED | translate }}
-                  <strong>{{ month.value.daysWorked }}</strong
-                  ><br />
-                  {{ T.F.WORKLOG.CMP.TOTAL_TIME | translate }}
-                  <strong [innerHtml]="month.value.timeSpent | msToString"></strong>
+                  <strong>{{ month.value.daysWorked }}</strong>
                 </div>
                 @if (isMonthExpanded(year.key, month.key)) {
                   <div
@@ -84,50 +53,15 @@
                                 T.F.WORKLOG.CMP.WEEK_NR | translate: { nr: week.weekNr }
                               }}
                             </h3>
-                            <div>{{ week.timeSpent | msToString }}</div>
                           </div>
-                          <button
-                            (click)="exportWeek(week)"
-                            [matTooltip]="
-                              T.F.WORKLOG.CMP.WEEK_RANGE_TOOLTIP
-                                | translate
-                                  : {
-                                      start: week.start,
-                                      end: week.end,
-                                      days: week.daysWorked,
-                                      time: week.timeSpent | msToString,
-                                    }
-                            "
-                            [attr.aria-label]="T.F.WORKLOG.CMP.EXPORT_DATA | translate"
-                            class="mat-elevation-z1"
-                            color=""
-                            mat-mini-fab
-                          >
-                            <mat-icon>call_made</mat-icon>
-                          </button>
                         </div>
                         <div class="week-table-wrapper">
                           <table class="week-table">
                             <thead>
                               <tr>
                                 <th scope="col"></th>
-                                <th
-                                  scope="col"
-                                  class="work-range"
-                                  [attr.aria-label]="
-                                    T.F.WORKLOG.CMP.WORK_TIMES | translate
-                                  "
-                                >
-                                  <mat-icon
-                                    [matTooltip]="T.F.WORKLOG.CMP.WORK_TIMES | translate"
-                                    >schedule</mat-icon
-                                  >
-                                </th>
                                 <th scope="col">
                                   {{ T.F.WORKLOG.CMP.TASKS | translate }}
-                                </th>
-                                <th scope="col">
-                                  {{ T.F.WORKLOG.CMP.WORKED | translate }}
                                 </th>
                                 <th scope="col"></th>
                               </tr>
@@ -180,21 +114,7 @@
                                       }
                                     </button>
                                   </td>
-                                  <td class="work-range">
-                                    @if (worklogForDay.value.workStart) {
-                                      {{
-                                        worklogForDay.value.workStart
-                                          | momentFormat: 'HH:mm'
-                                      }}-{{
-                                        worklogForDay.value.workEnd
-                                          | momentFormat: 'HH:mm'
-                                      }}
-                                    }
-                                  </td>
                                   <td>{{ worklogForDay.value.logEntries.length }}</td>
-                                  <td>
-                                    {{ worklogForDay.value.timeSpent | msToClockString }}
-                                  </td>
                                   <td>
                                     @if (!isDayExpanded(worklogForDay.value.dateStr)) {
                                       <mat-icon>list </mat-icon>
@@ -205,7 +125,7 @@
                                   </td>
                                 </tr>
                                 <tr>
-                                  <td colspan="5">
+                                  <td colspan="3">
                                     @if (isDayExpanded(worklogForDay.value.dateStr)) {
                                       <div
                                         [id]="
@@ -217,10 +137,6 @@
                                         [@expandFade]
                                         class="summary-table-wrapper material-table"
                                       >
-                                        <history-day-meta
-                                          [counters]="enabledSimpleCounters()"
-                                          [dateStr]="worklogForDay.value.dateStr"
-                                        ></history-day-meta>
                                         <table class="task-summary-table">
                                           @for (
                                             logEntry of worklogForDay.value.logEntries;
@@ -229,13 +145,6 @@
                                             <tr
                                               (restore)="restoreTask($event)"
                                               (taskClick)="viewTaskDetails($event)"
-                                              (timeChange)="
-                                                updateTimeSpentTodayForTask(
-                                                  logEntry.task,
-                                                  worklogForDay.value.dateStr,
-                                                  $event
-                                                )
-                                              "
                                               [canRestore]="
                                                 !logEntry.task?.parentId &&
                                                 !logEntry.isNoRestore

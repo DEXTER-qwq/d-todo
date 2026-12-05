@@ -5,12 +5,10 @@ import { LocalBackupService } from '../../imex/local-backup/local-backup.service
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
 import { GlobalConfigService } from '../../features/config/global-config.service';
 import { SnackService } from '../snack/snack.service';
-import { PluginService } from '../../plugins/plugin.service';
 import { SyncWrapperService } from '../../imex/sync/sync-wrapper.service';
 import { BannerService } from '../banner/banner.service';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
 import { UiHelperService } from '../../features/ui-helper/ui-helper.service';
-import { ChromeExtensionInterfaceService } from '../chrome-extension-interface/chrome-extension-interface.service';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
 import { ProjectService } from '../../features/project/project.service';
 import { IS_ELECTRON } from '../../app.constants';
@@ -30,22 +28,15 @@ import { combineLatest } from 'rxjs';
 import { Store } from '@ngrx/store';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
 import { selectSyncConfig } from '../../features/config/store/global-config.reducer';
-// eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
-import { selectEnabledIssueProviders } from '../../features/issue/store/issue-provider.selectors';
 import { SyncProviderId } from '../../op-log/sync-providers/provider.const';
 import { IPC } from '../../../../electron/shared-with-frontend/ipc-events.const';
 import { environment } from '../../../environments/environment';
-// eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
-import { TrackingReminderService } from '../../features/tracking-reminder/tracking-reminder.service';
 import { CapacitorPlatformService } from '../platform/capacitor-platform.service';
 import { alertDialog } from '../../util/native-dialogs';
 import { DataInitStateService } from '../data-init/data-init-state.service';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
 import { OnboardingHintService } from '../../features/onboarding/onboarding-hint.service';
-import { LocalRestApiRouterService } from '../electron/local-rest-api-router.service';
 import { CustomThemeService } from '../theme/custom-theme.service';
-// eslint-disable-next-line @typescript-eslint/no-restricted-imports -- grandfathered layer-boundary debt
-import { JiraElectronBridgeService } from '../../features/issue/providers/jira/jira-electron-bridge.service';
 import { MatDialog } from '@angular/material/dialog';
 import { openSyncSettingsDialog } from '../../imex/sync/open-sync-settings-dialog';
 
@@ -71,13 +62,10 @@ export class StartupService {
   private _localBackupService = inject(LocalBackupService);
   private _globalConfigService = inject(GlobalConfigService);
   private _snackService = inject(SnackService);
-  private _pluginService = inject(PluginService);
   private _syncWrapperService = inject(SyncWrapperService);
   private _bannerService = inject(BannerService);
   private _uiHelperService = inject(UiHelperService);
-  private _chromeExtensionInterfaceService = inject(ChromeExtensionInterfaceService);
   private _projectService = inject(ProjectService);
-  private _trackingReminderService = inject(TrackingReminderService);
   private _opLogStore = inject(OperationLogStoreService);
   private _legacyPfDb = inject(LegacyPfDbService);
   private _legacySupDb = inject(LegacySupDbService);
@@ -86,18 +74,9 @@ export class StartupService {
   private _dataInitStateService = inject(DataInitStateService);
   private _injector = inject(Injector);
   private _customThemeService = inject(CustomThemeService);
-  private _jiraElectronBridge = inject(JiraElectronBridgeService);
   private _matDialog = inject(MatDialog);
 
   constructor() {
-    // Claim the privileged Jira IPC capability here, in trusted startup code,
-    // before any untrusted renderer code (plugins) is loaded. This one-shot
-    // ordering — not the main-frame IPC check — is the real security boundary:
-    // same-origin plugin iframes can reach window.top.ea, so the frame check
-    // alone is bypassable. Once consumed, consumeJiraApi() returns null to
-    // everyone else. Do NOT move plugin/3rd-party loading before this call.
-    this._jiraElectronBridge.initialize();
-
     // Initialize electron error handler in an effect
     if (IS_ELECTRON) {
       effect(() => {
@@ -150,7 +129,6 @@ export class StartupService {
 
     // deferred init
     window.setTimeout(async () => {
-      this._trackingReminderService.init();
       this._checkAvailableStorage();
       this._initOfflineBanner();
 
@@ -188,24 +166,17 @@ export class StartupService {
         }
       }
 
-      await this._initPlugins();
       // Last in the deferred body: the snack it may open is persistent and the
       // single snack slot must not be reclaimed by the productivity tip above.
       await this._offerInterruptedRebuildRecoveryIfNeeded();
     }, DEFERRED_INIT_DELAY_MS);
 
     if (IS_ELECTRON) {
-      this._injector.get(LocalRestApiRouterService).init();
-
-      window.ea.on(IPC.TRANSFER_SETTINGS_REQUESTED, () =>
-        this._sendCurrentSettingsToElectronAfterDataLoad(),
-      );
       this._sendCurrentSettingsToElectronAfterDataLoad();
 
       window.ea.informAboutAppReady();
       this._uiHelperService.initElectron();
     } else {
-      // WEB VERSION
       window.addEventListener('beforeunload', (e) => {
         const gCfg = this._globalConfigService.cfg();
         if (!gCfg) {
@@ -219,11 +190,6 @@ export class StartupService {
           e.returnValue = '';
         }
       });
-
-      // Chrome extension only works in web browser, not native mobile apps
-      if (!this._platformService.isNative) {
-        this._chromeExtensionInterfaceService.init();
-      }
     }
   }
 
@@ -421,16 +387,12 @@ export class StartupService {
   }
 
   private _initOfflineBanner(): void {
-    const needsInternet$ = combineLatest([
-      this._store.select(selectSyncConfig),
-      this._store.select(selectEnabledIssueProviders),
-    ]).pipe(
-      map(([syncConfig, enabledIssueProviders]) => {
-        const hasCloudSync =
+    const needsInternet$ = this._store.select(selectSyncConfig).pipe(
+      map((syncConfig) => {
+        return (
           syncConfig.syncProvider !== null &&
-          syncConfig.syncProvider !== SyncProviderId.LocalFile;
-        const hasIssueProviders = enabledIssueProviders.length > 0;
-        return hasCloudSync || hasIssueProviders;
+          syncConfig.syncProvider !== SyncProviderId.LocalFile
+        );
       }),
     );
 
@@ -522,25 +484,6 @@ export class StartupService {
           }
         });
       }
-    }
-  }
-
-  private async _initPlugins(): Promise<void> {
-    // Initialize plugin system
-    try {
-      // Wait for store hydration and sync to complete before initializing plugins.
-      // Store hydration must finish so that _shouldAutoEnableMigrationPlugin
-      // can query issueProviders from the store reliably.
-      await Promise.all([
-        this._dataInitStateService.isAllDataLoadedInitially$.pipe(take(1)).toPromise(),
-        this._syncWrapperService.afterCurrentSyncDoneOrSyncDisabled$
-          .pipe(take(1))
-          .toPromise(),
-      ]);
-      await this._pluginService.initializePlugins();
-      Log.log('Plugin system initialized after sync completed');
-    } catch (error) {
-      Log.err('Failed to initialize plugin system:', error);
     }
   }
 }

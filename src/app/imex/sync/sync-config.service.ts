@@ -13,16 +13,8 @@ import { DEFAULT_GLOBAL_CONFIG } from '../../features/config/default-global-conf
 import { SyncLog } from '../../core/log';
 import { clearSessionKeyCache } from '@sp/sync-core';
 import { SyncWrapperService } from './sync-wrapper.service';
-import { HAS_OFFICIAL_ONEDRIVE_CLIENT_ID } from './onedrive-auth-mode.const';
 
-// Optional free-text fields where '' is a deliberate "cleared, use the
-// default" value. Every other field treats '' as "untouched" (see
-// _updatePrivateConfig) so Formly's resetOnHide cannot wipe saved credentials.
-// Checked against the private-cfg models so a field rename fails to compile.
-const CLEARABLE_FIELDS = ['loginName', 'deviceName'] as const satisfies readonly (
-  | keyof PrivateCfgByProviderId<SyncProviderId.Nextcloud>
-  | keyof PrivateCfgByProviderId<SyncProviderId.SuperSync>
-)[];
+const CLEARABLE_FIELDS: readonly string[] = ['loginName', 'deviceName'];
 
 // Maps sync providers to their corresponding form field in SyncConfig
 // Dropbox is null because it doesn't store settings in the form (uses OAuth)
@@ -115,7 +107,7 @@ const PROVIDER_FIELD_DEFAULTS: Record<
     encryptKey: '',
   },
   [SyncProviderId.OneDrive]: {
-    useCustomApp: !HAS_OFFICIAL_ONEDRIVE_CLIENT_ID,
+    useCustomApp: true,
     clientId: '',
     tenantId: 'common',
     syncFolderPath: 'Super Productivity',

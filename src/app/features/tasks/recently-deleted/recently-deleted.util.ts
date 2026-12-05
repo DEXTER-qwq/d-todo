@@ -1,7 +1,6 @@
 import { Action } from '@ngrx/store';
 import { Task, TaskWithSubTasks } from '../task.model';
 import { TaskSharedActions } from '../../../root-store/meta/task-shared.actions';
-import { PLAINSPACE_TYPE } from '../../issue/issue.const';
 import { INBOX_PROJECT } from '../../project/project.const';
 import { isBlankTask } from '../util/is-blank-task';
 
@@ -48,7 +47,7 @@ const stripSubTasks = (task: Task | TaskWithSubTasks): Task => {
 // Plainspace deletes remove the task for the whole Space and always confirm;
 // blank tasks get no undo snack either — neither goes to the trash.
 export const isRecentlyDeletedTrashable = (task: Task, subTasks: Task[] = []): boolean =>
-  task.issueType !== PLAINSPACE_TYPE && !isBlankTask({ ...task, subTasks });
+  !isBlankTask({ ...task, subTasks });
 
 const createEntry = (
   task: Task,

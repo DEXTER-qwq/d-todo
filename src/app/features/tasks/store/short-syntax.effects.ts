@@ -21,7 +21,6 @@ import { EMPTY, from, of } from 'rxjs';
 import { ProjectService } from '../../project/project.service';
 import { TagService } from '../../tag/tag.service';
 import { shortSyntaxForNewWords } from '../util/short-syntax-for-new-words';
-import { IssueSharedTitleService } from '../../issue/two-way-sync/issue-shared-title.service';
 import { remindOptionToMilliseconds } from '../util/remind-option-to-milliseconds';
 import { getDeadlineAutoPlanFields } from '../util/get-deadline-auto-plan-fields';
 import { environment } from '../../../../environments/environment';
@@ -55,7 +54,6 @@ export class ShortSyntaxEffects {
   private _dateService = inject(DateService);
   private _dateTimeFormatService = inject(DateTimeFormatService);
   private _taskTimeSyncService = inject(TaskTimeSyncService);
-  private _issueSharedTitleService = inject(IssueSharedTitleService);
 
   shortSyntax$ = createEffect(() =>
     this._actions$.pipe(
@@ -122,12 +120,7 @@ export class ShortSyntaxEffects {
         }
         const isReplaceTagIds = originalAction.type === TaskSharedActions.updateTask.type;
         return from(
-          // A title edit of a task whose title syncs both ways parses only the
-          // words typed since the shared title; the rest stay text for everyone.
-          (isReplaceTagIds
-            ? this._issueSharedTitleService.getSharedTitle(task)
-            : Promise.resolve(undefined)
-          )
+          Promise.resolve(undefined)
             .then((sharedTitle) =>
               shortSyntaxForNewWords(
                 sharedTitle,

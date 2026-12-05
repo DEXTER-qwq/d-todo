@@ -11,8 +11,6 @@ import { ActivatedRoute } from '@angular/router';
 import { GlobalConfigService } from '../../features/config/global-config.service';
 import { getChangedConfigFields } from '../../features/config/get-changed-config-fields.util';
 import { NEW_INSTALL_CONFIG_SECTION_KEYS } from '../../features/config/new-install-config.const';
-import { TaskWidgetSettingsService } from '../../features/config/task-widget-settings.service';
-import { TaskWidgetConfig } from '../../features/config/global-config.model';
 import {
   GLOBAL_GENERAL_FORM_CONFIG,
   GLOBAL_IMEX_FORM_CONFIG,
@@ -118,7 +116,6 @@ export class ConfigPageComponent implements OnInit {
 
   readonly configService = inject(GlobalConfigService);
   readonly syncSettingsService = inject(SyncConfigService);
-  readonly taskWidgetSettingsService = inject(TaskWidgetSettingsService);
 
   T: typeof T = T;
 
@@ -324,12 +321,6 @@ export class ConfigPageComponent implements OnInit {
       throw new Error('Not enough data');
     }
 
-    // taskWidget is per-instance (not synced) — handled by a dedicated service
-    if (formSectionKey === 'taskWidget') {
-      this.taskWidgetSettingsService.update(config as Partial<TaskWidgetConfig>);
-      return;
-    }
-
     // From here on we know it's a real GlobalConfigState section.
     const sectionKey = formSectionKey as GlobalConfigSectionKey;
 
@@ -415,9 +406,6 @@ export class ConfigPageComponent implements OnInit {
   getGlobalCfgSection(
     sectionKey: GlobalConfigFormSectionKey | ProjectCfgFormKey,
   ): GlobalSectionConfig {
-    if (sectionKey === 'taskWidget') {
-      return this.taskWidgetSettingsService.settings() as GlobalSectionConfig;
-    }
     return (this.globalCfg as unknown as Record<string, GlobalSectionConfig>)[sectionKey];
   }
 

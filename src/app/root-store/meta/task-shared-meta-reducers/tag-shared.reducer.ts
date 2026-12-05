@@ -20,13 +20,14 @@ import {
   TaskRepeatCfgState,
 } from '../../../features/task-repeat-cfg/task-repeat-cfg.model';
 import { adapter as taskRepeatCfgAdapter } from '../../../features/task-repeat-cfg/store/task-repeat-cfg.selectors';
-import { TIME_TRACKING_FEATURE_KEY } from '../../../features/time-tracking/store/time-tracking.reducer';
-import { TimeTrackingState } from '../../../features/time-tracking/time-tracking.model';
 import {
   ISSUE_PROVIDER_FEATURE_KEY,
-  adapter as issueProviderAdapter,
-} from '../../../features/issue/store/issue-provider.reducer';
-import { IssueProvider, IssueProviderState } from '../../../features/issue/issue.model';
+  issueProviderAdapter,
+  IssueProvider,
+  IssueProviderState,
+  TIME_TRACKING_FEATURE_KEY,
+  TimeTrackingState,
+} from '../../../op-log/model/legacy-compat-models';
 
 /**
  * Extended state type that includes feature stores not in RootState.

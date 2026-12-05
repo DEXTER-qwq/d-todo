@@ -15,9 +15,7 @@ export type NavItem =
   | NavHrefItem
   | NavActionItem
   | NavTreeItem
-  | NavMenuItem
-  | NavPluginItem
-  | NavViewGroupItem;
+  | NavMenuItem;
 
 export interface NavBaseItem {
   id: string;
@@ -89,22 +87,6 @@ export interface NavMenuItem extends NavBaseItem {
   label: string;
   icon: string;
   children: NavItem[];
-}
-
-/** The Views section: every board, in stored order (read by the section). */
-export interface NavViewGroupItem extends NavBaseItem {
-  type: 'viewGroup';
-  label: string;
-  icon: string;
-  action: () => void; // toggles the section
-}
-
-export interface NavPluginItem extends NavBaseItem {
-  type: 'plugin';
-  label: string;
-  icon: string;
-  pluginId: string;
-  action: () => void;
 }
 
 export interface NavAdditionalButton {

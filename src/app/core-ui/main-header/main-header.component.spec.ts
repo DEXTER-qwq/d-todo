@@ -12,7 +12,6 @@ import { NgTemplateOutlet } from '@angular/common';
 import { EMPTY, firstValueFrom, of } from 'rxjs';
 import { filter } from 'rxjs/operators';
 import { TranslateModule, TranslatePipe } from '@ngx-translate/core';
-import { PluginBridgeService } from '../../plugins/plugin-bridge.service';
 
 import { MainHeaderComponent } from './main-header.component';
 import { isOnline$ } from '../../util/is-online';
@@ -27,9 +26,7 @@ import { Router } from '@angular/router';
 import { GlobalConfigService } from '../../features/config/global-config.service';
 import { MatDialog } from '@angular/material/dialog';
 import { Store } from '@ngrx/store';
-import { TrackingPresenceService } from '../../features/tracking-presence/tracking-presence.service';
 import { DataInitStateService } from '../../core/data-init/data-init-state.service';
-import { MetricService } from '../../features/metric/metric.service';
 import { DateService } from '../../core/date/date.service';
 import { DEFAULT_GLOBAL_CONFIG } from '../../features/config/default-global-config.const';
 import { SyncStatus } from '../../op-log/sync-exports';
@@ -41,7 +38,6 @@ import {
 import { GlobalTrackingIntervalService } from '../../core/global-tracking-interval/global-tracking-interval.service';
 import { BannerService } from '../../core/banner/banner.service';
 import { NavigateToTaskService } from '../navigate-to-task/navigate-to-task.service';
-import { FocusModeService } from '../../features/focus-mode/focus-mode.service';
 
 // Regression test for #7477: in a project view a long title pushed the
 // right-side header actions (simple-counter / habit buttons) off screen.
@@ -243,10 +239,6 @@ describe('MainHeaderComponent layout', () => {
       providers: [
         { provide: Store, useValue: { select: () => EMPTY, dispatch: () => undefined } },
         {
-          provide: TrackingPresenceService,
-          useValue: { isRemoteSessionShown: signal(false) },
-        },
-        {
           provide: TaskService,
           useValue: {
             currentTaskId: signal(null),
@@ -256,26 +248,10 @@ describe('MainHeaderComponent layout', () => {
         },
         { provide: NavigateToTaskService, useValue: { navigate: () => undefined } },
         { provide: MatDialog, useValue: { open: () => ({ afterClosed: () => EMPTY }) } },
-        { provide: MetricService, useValue: { getFocusSummaryForDay: () => null } },
         { provide: DateService, useValue: { todayStr: () => '2026-06-09' } },
         {
           provide: GlobalConfigService,
           useValue: { cfg: signal({ keyboard: {} }), pomodoroConfig: signal({}) },
-        },
-        {
-          provide: FocusModeService,
-          useValue: {
-            isSessionRunning: signal(false),
-            isSessionPaused: signal(false),
-            isBreakActive: signal(false),
-            isLongBreak: signal(false),
-            progress: signal(0),
-            timeRemaining: signal(0),
-            sessionDuration: signal(0),
-            mode: signal(null),
-            currentCycle: signal(1),
-            focusModeConfig: signal({}),
-          },
         },
         { provide: SimpleCounterService, useValue: { enabledSimpleCounters$: EMPTY } },
         {
@@ -418,10 +394,7 @@ describe('MainHeaderComponent action placement', () => {
   let appFeatures = signal(DEFAULT_GLOBAL_CONFIG.appFeatures);
   let enabledSimpleCounters: SimpleCounter[] = [];
   let isAllDataLoaded = true;
-  let pluginHeaderButtons = signal<unknown[]>([]);
-  let pluginSidePanelButtons = signal<unknown[]>([]);
   let currentTaskId = signal<string | null>(null);
-  let isShowNotes = signal(false);
   let syncWrapperState = {
     isEnabledAndReady: false,
     syncState: 'IN_SYNC',
@@ -454,19 +427,6 @@ describe('MainHeaderComponent action placement', () => {
             isXs,
             isXxxs,
             isShowMobileBottomNav: isXs,
-            isShowIssuePanel: signal(false),
-            isShowNotes,
-            isShowScheduleDayPanel: signal(false),
-            isShowPluginPanel: signal(false),
-            activePluginId: signal(null),
-          },
-        },
-        {
-          provide: PluginBridgeService,
-          useValue: {
-            headerButtons: pluginHeaderButtons,
-            workContextHeaderButtons: signal([]),
-            sidePanelButtons: pluginSidePanelButtons,
           },
         },
         {
@@ -519,23 +479,10 @@ describe('MainHeaderComponent action placement', () => {
         { provide: MatDialog, useValue: { open: jasmine.createSpy('open') } },
         { provide: Store, useValue: { dispatch: jasmine.createSpy('dispatch') } },
         {
-          provide: TrackingPresenceService,
-          useValue: { isRemoteSessionShown: signal(false) },
-        },
-        {
           provide: DataInitStateService,
           useValue: { isAllDataLoadedInitially$: isAllDataLoaded ? of(true) : EMPTY },
         },
-        { provide: MetricService, useValue: { getFocusSummaryForDay: () => null } },
         { provide: DateService, useValue: { todayStr: () => '2026-06-09' } },
-        {
-          provide: FocusModeService,
-          useValue: {
-            isSessionRunning: signal(false),
-            isSessionPaused: signal(false),
-            isBreakActive: signal(false),
-          },
-        },
         // `createComponent()` builds the component outside a component
         // injector, where no host element exists. The specs that use it only
         // read placement rules, so an unattached element is enough.
@@ -564,10 +511,7 @@ describe('MainHeaderComponent action placement', () => {
     appFeatures = signal(DEFAULT_GLOBAL_CONFIG.appFeatures);
     enabledSimpleCounters = [];
     isAllDataLoaded = true;
-    pluginHeaderButtons = signal<unknown[]>([]);
-    pluginSidePanelButtons = signal<unknown[]>([]);
     currentTaskId = signal<string | null>(null);
-    isShowNotes = signal(false);
     syncWrapperState = {
       isEnabledAndReady: false,
       syncState: 'IN_SYNC',
@@ -627,32 +571,16 @@ describe('MainHeaderComponent action placement', () => {
   });
 
   it('leaves the bottom nav its own actions, below 600px', async () => {
-    // One action, one home. The nav's panels menu lists the plugin side-panel
-    // buttons and the three desktop panel toggles, so the header must not
-    // render them as well -- rendering both put the same plugin button in two
-    // places on a phone at once. The other end of the rule (a header slot
-    // hidden without the menu listing it) is pinned by
-    // `mobile-bottom-nav.component.spec`.
-    const btn = { label: 'x', icon: 'x', onClick: () => {} };
     isXs = signal(true);
-    pluginSidePanelButtons = signal<unknown[]>([btn]);
 
     const host = await mountAtWidth(404);
 
-    expect(host.querySelector('plugin-side-panel-btns')).toBeFalsy();
-    expect(host.querySelector('desktop-panel-buttons')).toBeFalsy();
     expect(host.querySelector('.tour-addBtn')).toBeFalsy();
   });
 
   it('keeps every action in the row above 600px', async () => {
-    // The complement of the rule above: with the bottom nav gone, the header is
-    // where all three live again.
-    const btn = { label: 'x', icon: 'x', onClick: () => {} };
-    pluginSidePanelButtons = signal<unknown[]>([btn]);
-
     const host = await mountAtWidth(1400);
 
-    expect(host.querySelector('plugin-side-panel-btns')).toBeTruthy();
     expect(host.querySelector('.tour-addBtn')).toBeTruthy();
   });
 
@@ -729,50 +657,10 @@ describe('MainHeaderComponent action placement', () => {
     expect(scrollTo).toHaveBeenCalledWith(jasmine.objectContaining({ left: 0 }));
   });
 
-  it('keeps the toggle that closes a panel on screen when it opens', async () => {
-    // Opening a panel shrinks the row, which pushes the very button just
-    // clicked — last in DOM order — behind the trailing edge.
-    const host = await mountAtWidth(1400);
-    const scrollTo = fakeOverflowAndSpy(host);
-
-    isShowNotes.set(true);
-    await settle();
-
-    expect(scrollTo).toHaveBeenCalledWith(jasmine.objectContaining({ left: 300 }));
-  });
-
-  it('returns the row to rest when the panel closes', async () => {
-    const host = await mountAtWidth(1400);
-    const scrollTo = fakeOverflowAndSpy(host);
-
-    isShowNotes.set(true);
-    await settle();
-    scrollTo.calls.reset();
-
-    isShowNotes.set(false);
-    await settle();
-
-    expect(scrollTo).toHaveBeenCalledWith(jasmine.objectContaining({ left: 0 }));
-  });
-
-  it('leaves the row alone when the bottom nav owns the panel toggles', async () => {
-    // Below 600px the panel opens as a bottom sheet and its toggles live in
-    // the bottom nav — there is nothing at the row's end to reveal.
-    isXs = signal(true);
-    const host = await mountAtWidth(404);
-    const scrollTo = fakeOverflowAndSpy(host);
-
-    isShowNotes.set(true);
-    await settle();
-
-    expect(scrollTo).not.toHaveBeenCalled();
-  });
-
   it('does not move the row for the boot state', async () => {
-    // A panel restored open (or a task already tracking) at boot is not a
+    // A task already tracking at boot is not a
     // user action; the row must come up at rest, not mid-reveal.
     currentTaskId = signal<string | null>('task-1');
-    isShowNotes = signal(true);
     const host = await mountAtWidth(1400);
     const scrollTo = fakeOverflowAndSpy(host);
 

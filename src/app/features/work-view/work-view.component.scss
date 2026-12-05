@@ -6,7 +6,7 @@
 
 // The former work-view header only held the tracked-time stats. Keep a small
 // breathing room above the first row now that it is gone.
-.today > .main-list-area {
+.today .main-list-area {
   padding-top: var(--s2);
 }
 
@@ -262,42 +262,45 @@ collapsible.is-group {
 }
 
 // Desktop Quick Add is pinned to the bottom of the work view (MS To Do style).
-// Only the dock-present state changes the scroll container layout; without the
-// dock the work view keeps its plain block flow, plugin embeds included.
+// Only the dock-present state changes the scroll container layout: the list
+// scrolls inside `.today-scroll-area` (Row 1) while the dock stays fixed in
+// Row 2 so it never scrolls with the list or lets rows bleed behind it on
+// translucent themes.
 .today:has(> .dock-add-task-wrapper) {
   display: grid;
   // One explicit column that can shrink below the list's max-width. Without
   // this the implicit auto column sizes to max-content (760px), so the list
   // overflows under the detail panel and row titles cannot ellipsize.
   grid-template-columns: minmax(0, 1fr);
-  // Two children only now: the task list and the pinned add bar (the header
-  // that used to hold the time stats is gone).
   grid-template-rows: minmax(0, 1fr) auto;
+  overflow-y: hidden !important;
   // The dock replaces the bottom padding that used to keep the floating add
-  // button clear of the list; the list wrapper keeps its own bottom padding.
+  // button clear of the list; the scroll area keeps its own bottom padding.
   padding-bottom: 0;
 
-  > .main-list-area,
+  > .today-scroll-area {
+    min-height: 0;
+    width: 100%;
+    overflow-x: hidden;
+    @include scrollYImportant();
+
+    // Auto side margins make a grid item shrink-wrap. Fill the row instead, so
+    // the list is left-aligned and its left edge stays put when the detail panel
+    // opens (only the width changes, MS To Do style).
+    > .main-list-area {
+      margin: 0;
+      padding-bottom: var(--s3);
+    }
+  }
+
   > .dock-add-task-wrapper {
     margin-top: 0;
     margin-bottom: 0;
   }
-
-  // Auto side margins make a grid item shrink-wrap. Fill the row instead, so
-  // the list is left-aligned and its left edge stays put when the detail panel
-  // opens (only the width changes, MS To Do style).
-  > .main-list-area {
-    margin-left: 0;
-    margin-right: 0;
-  }
 }
 
 .dock-add-task-wrapper {
-  position: sticky;
-  bottom: 0;
-  // Above every task-row layer (task titles, hover controls, selected/focused
-  // rows). The add bar owns this strip of the viewport; rows scroll behind it,
-  // never over it.
+  position: relative;
   z-index: var(--z-add-task-bar);
   // A grid item with auto side margins shrink-wraps; force the full list width
   // so the add row reads as a bottom bar (MS To Do) instead of a small box.
@@ -305,10 +308,9 @@ collapsible.is-group {
   justify-self: start;
   margin: 0;
   padding-bottom: 0;
-  // Opaque: nothing from the list may show through the bar.
   background: var(--bg);
 }
 
 .dock-add-task-bar {
-  margin-top: var(--s2);
+  margin-top: 0;
 }

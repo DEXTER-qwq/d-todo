@@ -1,4 +1,3 @@
-import { TaskMultiDragService } from '../../features/tasks/task-multi-drag.service';
 /* eslint-disable @typescript-eslint/naming-convention */
 import {
   afterNextRender,
@@ -22,12 +21,10 @@ import {
 import { NavigationEnd, NavigationStart, Router, RouterModule } from '@angular/router';
 import { NavItemComponent } from './nav-item/nav-item.component';
 import { NavListTreeComponent } from './nav-list/nav-list-tree.component';
-import { NavViewGroupComponent } from './nav-view-group/nav-view-group.component';
 import { NavItem } from './magic-side-nav.model';
 import { LS } from '../../core/persistence/storage-keys.const';
 import { MagicNavConfigService } from './magic-nav-config.service';
 import { lsSetItem, readBoolLS, readNumberLSBounded } from '../../util/ls-util';
-import { getPointerPosition } from '../../util/get-pointer-position';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatIconModule } from '@angular/material/icon';
 import { NavMatMenuComponent } from './nav-mat-menu/nav-mat-menu.component';
@@ -35,13 +32,9 @@ import { TaskService } from '../../features/tasks/task.service';
 import { LayoutService } from '../layout/layout.service';
 import { magicSideNavAnimations } from './magic-side-nav.animations';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { filter, map, startWith, take } from 'rxjs/operators';
-import { Subscription } from 'rxjs';
-import { ScheduleExternalDragService } from '../../features/schedule/schedule-week/schedule-external-drag.service';
-import { Log } from '../../core/log';
+import { filter, map, startWith } from 'rxjs/operators';
 import { TODAY_TAG } from '../../features/tag/tag.const';
 import { INBOX_PROJECT } from '../../features/project/project.const';
-import { DragDropRegistry } from '@angular/cdk/drag-drop';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { WorkContextType } from '../../features/work-context/work-context.model';
 import { HISTORY_STATE } from '../../app.constants';
@@ -64,16 +57,6 @@ const INITIAL_ENTER_ANIMATION_DURATION_MS = 425;
 // the last of the collapse; the two numbers have to move together.
 const SIDENAV_WIDTH_ANIMATION_DURATION_MS = 425;
 
-/**
- * The element at a point, looking through tooltips: one shown by a button the
- * drag passed over (e.g. "Show/hide in sidebar") can sit on the nav item a task
- * is dropped on.
- */
-const elementUnderTooltips = (point: { x: number; y: number }): Element | null =>
-  document
-    .elementsFromPoint(point.x, point.y)
-    .find((el) => !el.closest('.mat-mdc-tooltip-panel')) ?? null;
-
 @Component({
   selector: 'magic-side-nav',
   standalone: true,
@@ -81,7 +64,6 @@ const elementUnderTooltips = (point: { x: number; y: number }): Element | null =
     RouterModule,
     NavItemComponent,
     NavListTreeComponent,
-    NavViewGroupComponent,
     MatMenuModule,
     MatIconModule,
     NavMatMenuComponent,
@@ -111,10 +93,6 @@ export class MagicSideNavComponent implements OnDestroy, AfterViewInit {
   private readonly _globalConfigService = inject(GlobalConfigService);
   private readonly _dataInitStateService = inject(DataInitStateService);
   private readonly _router = inject(Router);
-  private _dragDropRegistry = inject(DragDropRegistry);
-  private _multiDrag = inject(TaskMultiDragService);
-  private _externalDragService = inject(ScheduleExternalDragService);
-  private _pointerUpSubscription: Subscription | null = null;
   private _removeEdgeSwipeListeners: (() => void) | null = null;
 
   // Use service's computed signal directly
@@ -370,20 +348,11 @@ export class MagicSideNavComponent implements OnDestroy, AfterViewInit {
       this._initialEnterTimeoutId = null;
     }
 
-    if (this._pointerUpSubscription) {
-      this._pointerUpSubscription.unsubscribe();
-      this._pointerUpSubscription = null;
-    }
-
     this._removeEdgeSwipeListeners?.();
     this._removeEdgeSwipeListeners = null;
   }
 
   ngAfterViewInit(): void {
-    // Listen for global pointer releases while a drag is active
-    this._pointerUpSubscription = this._dragDropRegistry.pointerUp.subscribe((event) => {
-      this._handlePointerUp(event);
-    });
     this._initEdgeSwipeOpen();
   }
 
@@ -519,8 +488,6 @@ export class MagicSideNavComponent implements OnDestroy, AfterViewInit {
       return this._sideNavConfigService.isProjectsExpanded();
     } else if (item.id === 'tags') {
       return this._sideNavConfigService.isTagsExpanded();
-    } else if (item.id === 'views') {
-      return this._sideNavConfigService.isViewsExpanded();
     }
     // For other groups, default to expanded (or extend service to manage all groups)
     return true;
@@ -541,7 +508,7 @@ export class MagicSideNavComponent implements OnDestroy, AfterViewInit {
     if (this.isMobile()) {
       this.showMobileMenuOverlay.set(false);
     }
-    if (item.type === 'tree' || item.type === 'viewGroup') {
+    if (item.type === 'tree') {
       // All groups now handled consistently through service
       if (item.action) {
         item.action();
@@ -813,94 +780,5 @@ export class MagicSideNavComponent implements OnDestroy, AfterViewInit {
     if (focusableElements.length > 0) {
       focusableElements[0].focus();
     }
-  }
-
-  private _handlePointerUp(event: MouseEvent | TouchEvent): void {
-    const ids = [...this._multiDrag.ids()];
-    if (ids.length > 1) {
-      if (this._multiDrag.isCancelled()) return;
-      const position = getPointerPosition(event);
-      const projectId = position
-        ? elementUnderTooltips(position)
-            ?.closest('nav-item[data-project-id]')
-            ?.getAttribute('data-project-id')
-        : null;
-      if (projectId) {
-        this._externalDragService.setCancelNextDrop(true);
-        this._externalDragService
-          .activeDragRef()
-          ?.ended.pipe(take(1))
-          .subscribe(() => {
-            void this._multiDrag.moveToProject(projectId, ids);
-          });
-      }
-      return;
-    }
-    const draggedTask = this._externalDragService.activeTask();
-
-    // exclude recurring tasks
-    if (!draggedTask || draggedTask.repeatCfgId) {
-      return;
-    }
-
-    const pointerPos = getPointerPosition(event);
-    if (!pointerPos) {
-      return;
-    }
-
-    const navItemElement = elementUnderTooltips(pointerPos)?.closest('nav-item');
-    if (!navItemElement) {
-      return;
-    }
-
-    if (navItemElement.hasAttribute('data-project-id')) {
-      // Task is dropped on a project
-
-      // Exclude subtasks dragged on projects
-      if (draggedTask.parentId) {
-        return;
-      }
-
-      const projectId = navItemElement.getAttribute('data-project-id');
-      Log.debug('Task dropped on Project', { taskId: draggedTask.id, projectId });
-
-      // We do not want to change the order of the task list if we drop
-      // to a project or a tag in the main nav
-      // As there is no way to to cancel a cdk drag action properly,
-      // we mark the next drop action to be ignored
-      this._externalDragService.setCancelNextDrop(true);
-
-      // also we want the drag action to be finished, before we move the task
-      // to a different project, otherwise the drag action might throw an error,
-      // if the dom element is removed before the return animation has finished
-      const dragref = this._externalDragService.activeDragRef();
-      dragref?.ended.pipe(take(1)).subscribe(() => {
-        this._taskService.moveToProject(draggedTask, projectId!);
-      });
-    } else if (navItemElement.hasAttribute('data-tag-id')) {
-      // Task is dropped on a tag
-      const tagId = navItemElement.getAttribute('data-tag-id');
-      Log.debug('Task dropped on Tag', { taskId: draggedTask.id, tagId });
-
-      this._externalDragService.setCancelNextDrop(true);
-
-      // Special case: "Today" tag means to schedule task for today
-      if (tagId === TODAY_TAG.id) {
-        this._taskService.addToToday(draggedTask);
-      } else {
-        if (!draggedTask.tagIds.includes(tagId!)) {
-          // tag not yet assigned to task, add it
-          this._taskService.updateTags(draggedTask, [...draggedTask.tagIds, tagId!]);
-        } else {
-          // tag already assigned to task, remove it
-          this._taskService.updateTags(
-            draggedTask,
-            draggedTask.tagIds.filter((t) => t !== tagId),
-          );
-        }
-      }
-    }
-
-    this._externalDragService.setActiveTask(null);
   }
 }

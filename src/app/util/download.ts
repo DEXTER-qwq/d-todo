@@ -2,16 +2,11 @@ import { Directory, Encoding, Filesystem, WriteFileResult } from '@capacitor/fil
 import { Share } from '@capacitor/share';
 import { IS_NATIVE_PLATFORM } from './is-native-platform';
 import { Log } from '../core/log';
-// Type definitions for window.ea are in ../core/window-ea.d.ts
-
-const isRunningInSnap = (): boolean => {
-  return !!window.ea?.isSnap?.();
-};
 
 export const download = async (
   filename: string,
   stringData: string,
-): Promise<{ isSnap?: boolean; path?: string; wasCanceled?: boolean }> => {
+): Promise<{ path?: string; wasCanceled?: boolean }> => {
   // Use Capacitor Filesystem + Share for native mobile platforms (Android and iOS)
   if (IS_NATIVE_PLATFORM) {
     try {
@@ -53,17 +48,6 @@ export const download = async (
       return { wasCanceled: false, path: fallback.uri };
     }
     return { wasCanceled: false };
-  } else if (isRunningInSnap() && window.ea?.saveFileDialog) {
-    // Use native dialog for snap to avoid AppArmor permission issues
-    const result = await window.ea.saveFileDialog(filename, stringData);
-    if (result.success && result.path) {
-      Log.log('File saved via native dialog', {
-        isSnap: true,
-        hasPath: true,
-      });
-      return { isSnap: true, path: result.path };
-    }
-    return { isSnap: true };
   } else {
     const blob = new Blob([stringData], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);

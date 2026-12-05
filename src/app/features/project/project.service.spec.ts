@@ -14,12 +14,9 @@ import { TranslateService } from '@ngx-translate/core';
 import { WorkContextService } from '../work-context/work-context.service';
 import { SnackService } from '../../core/snack/snack.service';
 import { TaskRepeatCfgService } from '../task-repeat-cfg/task-repeat-cfg.service';
-import { TimeTrackingService } from '../time-tracking/time-tracking.service';
 import { provideMockActions } from '@ngrx/effects/testing';
 import { WorkContextType } from '../work-context/work-context.model';
 import { T } from '../../t.const';
-import { selectNoteFeatureState } from '../note/store/note.reducer';
-import { NoteState } from '../note/note.model';
 import { selectSectionFeatureState } from '../section/store/section.selectors';
 import { SectionState } from '../section/section.model';
 import { DateService } from '../../core/date/date.service';
@@ -46,7 +43,6 @@ describe('ProjectService', () => {
   let taskArchiveOrchestrator: jasmine.SpyObj<TaskArchiveOrchestratorService>;
   let snackService: jasmine.SpyObj<SnackService>;
   let workContextService: jasmine.SpyObj<WorkContextService>;
-  let timeTrackingService: jasmine.SpyObj<TimeTrackingService>;
   let taskTimeSync: jasmine.SpyObj<TaskTimeSyncService>;
 
   /* eslint-disable @typescript-eslint/naming-convention */
@@ -77,29 +73,6 @@ describe('ProjectService', () => {
     selectedTaskId: null,
     isDataLoaded: true,
     lastCurrentTaskId: null,
-  };
-
-  const initialNoteState: NoteState = {
-    ids: ['note-1', 'note-2'],
-    entities: {
-      'note-1': {
-        id: 'note-1',
-        projectId: 'project-1',
-        isPinnedToToday: false,
-        content: 'Note 1 content',
-        created: Date.now(),
-        modified: Date.now(),
-      },
-      'note-2': {
-        id: 'note-2',
-        projectId: 'project-1',
-        isPinnedToToday: true,
-        content: 'Note 2 content',
-        created: Date.now(),
-        modified: Date.now(),
-      },
-    },
-    todayOrder: [],
   };
 
   const initialSectionState: SectionState = {
@@ -176,7 +149,6 @@ describe('ProjectService', () => {
       'activeWorkContext$',
       'activeWorkContextTypeAndId$',
     ]);
-    timeTrackingService = jasmine.createSpyObj('TimeTrackingService', ['state$']);
 
     TestBed.configureTestingModule({
       imports: [StoreModule.forRoot({})],
@@ -223,7 +195,6 @@ describe('ProjectService', () => {
           provide: TaskRepeatCfgService,
           useValue: { getTaskRepeatCfgsWithLabels$: () => of([]) },
         },
-        { provide: TimeTrackingService, useValue: timeTrackingService },
         {
           provide: DateService,
           useValue: {
@@ -242,12 +213,10 @@ describe('ProjectService', () => {
       activeId: 'project-1',
       activeType: WorkContextType.PROJECT,
     });
-    (timeTrackingService.state$ as any) = of({});
     service = TestBed.inject(ProjectService);
     snackService = TestBed.inject(SnackService) as jasmine.SpyObj<SnackService>;
     store = TestBed.inject(Store) as MockStore<any>;
     store.overrideSelector(selectTaskFeatureState, initialTaskState);
-    store.overrideSelector(selectNoteFeatureState, initialNoteState);
     store.overrideSelector(selectSectionFeatureState, initialSectionState);
     store.overrideSelector(selectAllTaskRepeatCfgs, []);
   });
@@ -637,40 +606,6 @@ describe('ProjectService', () => {
           title: 'Project 1 (copy)',
         }),
       );
-    }));
-
-    it('should duplicate notes from the old project to the new one', fakeAsync(() => {
-      const project = createProject({
-        id: 'project-1',
-        title: 'Project 1',
-        noteIds: ['note-1', 'note-2'],
-      });
-      spyOn(service, 'getByIdOnce$').and.returnValue(of(project));
-      const dispatchSpy = spyOn(store, 'dispatch').and.callThrough();
-      service.duplicateProject('project-1');
-      tick();
-      // Should dispatch addNote for each note
-      const addNoteCalls = dispatchSpy.calls
-        .allArgs()
-        .filter((args: any) => args[0]?.type === '[Note] Add Note');
-      expect(addNoteCalls.length).toBe(2);
-    }));
-
-    it('should not copy isPinnedToToday for duplicated notes', fakeAsync(() => {
-      const project = createProject({
-        id: 'project-1',
-        title: 'Project 1',
-        noteIds: ['note-2'], // note-2 has isPinnedToToday: true
-      });
-      spyOn(service, 'getByIdOnce$').and.returnValue(of(project));
-      const dispatchSpy = spyOn(store, 'dispatch').and.callThrough();
-      service.duplicateProject('project-1');
-      tick();
-      const addNoteCalls = dispatchSpy.calls
-        .allArgs()
-        .filter((args: any) => args[0]?.type === '[Note] Add Note');
-      expect(addNoteCalls.length).toBe(1);
-      expect((addNoteCalls[0][0] as any).note.isPinnedToToday).toBe(false);
     }));
 
     it('should duplicate sections and remap their task membership', fakeAsync(() => {

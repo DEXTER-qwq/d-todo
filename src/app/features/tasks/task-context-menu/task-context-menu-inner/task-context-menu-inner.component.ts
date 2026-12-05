@@ -9,7 +9,6 @@ import {
   Input,
   OnDestroy,
   output,
-  signal,
   viewChild,
   ViewEncapsulation,
 } from '@angular/core';
@@ -24,7 +23,7 @@ import {
 } from '@angular/material/menu';
 import { MatDivider } from '@angular/material/divider';
 import { Task, TaskWithSubTasks } from '../../task.model';
-import { from, Observable, of, ReplaySubject, Subject } from 'rxjs';
+import { Observable, of, ReplaySubject, Subject } from 'rxjs';
 import {
   delay,
   distinctUntilChanged,
@@ -37,7 +36,6 @@ import {
 import { Project } from '../../../project/project.model';
 import { TaskService } from '../../task.service';
 import { MatDialog } from '@angular/material/dialog';
-import { IssueService } from '../../../issue/issue.service';
 import { SnackService } from '../../../../core/snack/snack.service';
 import { ProjectService } from '../../../project/project.service';
 import { getProjectTitle } from '../../../project/project-title.util';
@@ -59,15 +57,11 @@ import { T } from 'src/app/t.const';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { Store } from '@ngrx/store';
 import { selectTaskByIdWithSubTaskData } from '../../store/task.selectors';
-import { MatTooltip } from '@angular/material/tooltip';
 import { getDbDateStr } from '../../../../util/get-db-date-str';
 import { PlannerActions } from '../../../planner/store/planner.actions';
 import { combineDateAndTime } from '../../../../util/combine-date-and-time';
 import { getNextWeekDayOffset } from '../../../../util/get-next-week-day-offset';
 import { DateAdapter } from '@angular/material/core';
-import { ICAL_TYPE, PLAINSPACE_TYPE } from '../../../issue/issue.const';
-// eslint-disable-next-line local-rules/no-sibling-feature-ui -- grandfathered feature-boundary debt (#8299)
-import { IssueIconPipe } from '../../../issue/issue-icon/issue-icon.pipe';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TaskSharedActions } from '../../../../root-store/meta/task-shared.actions';
 import { selectTodayTaskIds } from '../../../work-context/store/work-context.selectors';
@@ -83,15 +77,7 @@ import { AddSubtaskInputService } from '../../add-subtask-input/add-subtask-inpu
 import { TaskMoveToProjectService } from '../../task-move-to-project.service';
 import { TaskMultiSelectService } from '../../task-multi-select.service';
 import { VIEW_TASK_LIST } from '../../view-task-list.token';
-import {
-  PluginTaskContextMenuEntryView,
-  PluginTaskContextMenuRegistryService,
-} from '../../../../plugins/plugin-task-context-menu-registry.service';
-import { PluginTaskContextMenuTarget } from '@super-productivity/plugin-api';
 import { getWontDoChanges } from '../../util/is-wont-do-task';
-import { IssueSyncStateService } from '../../../issue/two-way-sync/issue-sync-state.service';
-import { PlainspaceHandoffService } from '../../../issue/providers/plainspace/plainspace-handoff.service';
-import { PlainspaceMember } from '../../../issue/providers/plainspace/plainspace-api.service';
 
 @Component({
   selector: 'task-context-menu-inner',
@@ -104,8 +90,6 @@ import { PlainspaceMember } from '../../../issue/providers/plainspace/plainspace
     MatDivider,
     TranslateModule,
     MatMenuTrigger,
-    MatTooltip,
-    IssueIconPipe,
     MenuTouchFixDirective,
     SelectOptionRowComponent,
   ],
@@ -118,13 +102,10 @@ export class TaskContextMenuInnerComponent implements AfterViewInit, OnDestroy {
   private readonly _datePipe = inject(LocaleDatePipe);
   private readonly _taskService = inject(TaskService);
   private readonly _matDialog = inject(MatDialog);
-  private readonly _issueService = inject(IssueService);
   private readonly _elementRef = inject(ElementRef);
   private readonly _snackService = inject(SnackService);
   private readonly _projectService = inject(ProjectService);
   private readonly _globalConfigService = inject(GlobalConfigService);
-  private readonly _issueSyncState = inject(IssueSyncStateService);
-  private readonly _plainspaceHandoff = inject(PlainspaceHandoffService);
   private readonly _store = inject(Store);
   private readonly _dateAdapter = inject(DateAdapter);
   private readonly _translateService = inject(TranslateService);
@@ -135,11 +116,6 @@ export class TaskContextMenuInnerComponent implements AfterViewInit, OnDestroy {
   private readonly _addSubtaskInputService = inject(AddSubtaskInputService);
   private readonly _taskMoveToProjectService = inject(TaskMoveToProjectService);
   private readonly _taskMultiSelectService = inject(TaskMultiSelectService);
-  private readonly _pluginTaskContextMenuRegistry = inject(
-    PluginTaskContextMenuRegistryService,
-  );
-  private readonly _pluginTaskContextMenuTarget =
-    signal<PluginTaskContextMenuTarget>('TASK');
 
   protected readonly isTouchActive = isTouchActive;
   protected readonly T = T;
@@ -156,9 +132,6 @@ export class TaskContextMenuInnerComponent implements AfterViewInit, OnDestroy {
   isAdvancedControls = input<boolean>(false);
   todayList = toSignal(this._store.select(selectTodayTaskIds), { initialValue: [] });
   isOnTodayList = computed(() => this.task && this.todayList().includes(this.task.id));
-  readonly pluginTaskContextMenuEntries = computed(() =>
-    this._pluginTaskContextMenuRegistry.entriesFor(this._pluginTaskContextMenuTarget()),
-  );
 
   // eslint-disable-next-line @angular-eslint/no-output-native
   close = output();
@@ -174,23 +147,12 @@ export class TaskContextMenuInnerComponent implements AfterViewInit, OnDestroy {
   task!: TaskWithSubTasks | Task;
 
   isCurrent: boolean = false;
-  /** A linked Plainspace task still assigned to me: it can be handed off. */
-  isPlainspaceHandoff: boolean = false;
-  readonly plainspaceMembers = signal<PlainspaceMember[] | null>(null);
   isBacklog: boolean = false;
   isInSubTaskList: boolean = false;
   /** Multi-select needs a rendered `<task>` row outside the detail panel. */
   isInTaskRow: boolean = false;
 
   private _task$: ReplaySubject<TaskWithSubTasks | Task> = new ReplaySubject(1);
-  issueUrl$: Observable<string | null> = this._task$.pipe(
-    switchMap((v) => {
-      return v.issueType && v.issueId && v.issueProviderId
-        ? from(this._issueService.issueLink(v.issueType, v.issueId, v.issueProviderId))
-        : of(null);
-    }),
-    take(1),
-  );
   projectTitle(project: Project): string {
     return getProjectTitle(project, this._translateService);
   }
@@ -227,13 +189,7 @@ export class TaskContextMenuInnerComponent implements AfterViewInit, OnDestroy {
   //  Accessor inputs cannot be migrated as they are too complex.
   @Input('task') set taskSet(v: TaskWithSubTasks | Task) {
     this.task = v;
-    this._pluginTaskContextMenuTarget.set(v.parentId ? 'SUBTASK' : 'TASK');
     this.isCurrent = this._taskService.currentTaskId() === v.id;
-    this.isPlainspaceHandoff =
-      v.issueType === PLAINSPACE_TYPE &&
-      !!v.issueId &&
-      !!v.issueProviderId &&
-      !this._issueSyncState.isMissing(v.id);
     this._task$.next(v);
   }
 
@@ -438,14 +394,6 @@ export class TaskContextMenuInnerComponent implements AfterViewInit, OnDestroy {
     this._taskMultiSelectService.enterTouchSelectionMode(this.task.id);
   }
 
-  runPluginTaskContextMenuEntry(entry: PluginTaskContextMenuEntryView): Promise<void> {
-    return this._pluginTaskContextMenuRegistry.execute(
-      entry.pluginId,
-      entry.entryId,
-      this.task.id,
-    );
-  }
-
   scheduleTask(): void {
     this._matDialog
       .open(DialogScheduleTaskComponent, {
@@ -480,25 +428,6 @@ export class TaskContextMenuInnerComponent implements AfterViewInit, OnDestroy {
     );
   }
 
-  updateIssueData(): void {
-    this._issueService.refreshIssueTask(this.task, true, true);
-  }
-
-  async loadPlainspaceMembers(): Promise<void> {
-    this.plainspaceMembers.set(null);
-    const members = await this._plainspaceHandoff.getMembers(this.task);
-    if (members) {
-      this.plainspaceMembers.set(members);
-    } else {
-      this._closeContextMenu();
-    }
-  }
-
-  /** Hands the task to `member`, or releases it to the Space when null. */
-  handOffPlainspaceTask(member: PlainspaceMember | null): void {
-    void this._plainspaceHandoff.handOff(this.task, member);
-  }
-
   async deleteTask(): Promise<void> {
     // NOTE: prevents attempts to delete the same task multiple times
     if (this._isTaskDeleteTriggered) {
@@ -508,11 +437,10 @@ export class TaskContextMenuInnerComponent implements AfterViewInit, OnDestroy {
     const isConfirmBeforeDelete =
       this._globalConfigService.cfg()?.tasks?.isConfirmBeforeDelete ?? true;
 
-    const isNoLongerListed = this._issueSyncState.isMissing(this.task.id);
-    if (isTaskDeleteConfirmRequired(this.task, isConfirmBeforeDelete, isNoLongerListed)) {
+    if (isTaskDeleteConfirmRequired(this.task, isConfirmBeforeDelete)) {
       this._matDialog
         .open(DialogConfirmComponent, {
-          data: getTaskDeleteConfirmData(this.task, undefined, isNoLongerListed),
+          data: getTaskDeleteConfirmData(this.task),
         })
         .afterClosed()
         .subscribe(async (isConfirm) => {
@@ -725,6 +653,4 @@ export class TaskContextMenuInnerComponent implements AfterViewInit, OnDestroy {
       }),
     );
   }
-
-  protected readonly ICAL_TYPE = ICAL_TYPE;
 }

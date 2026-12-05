@@ -72,7 +72,6 @@ describe('Planner Selectors - #11212 timed task also listed in planner day', () 
       [futureDay],
       [weeklyCfg],
       [],
-      [],
       [task],
       today,
     );

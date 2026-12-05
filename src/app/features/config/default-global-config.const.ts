@@ -1,9 +1,4 @@
 import { environment } from '../../../environments/environment';
-import { DEFAULT_FOCUS_MODE_SOUND_VOLUME } from '../focus-mode/focus-mode.model';
-import {
-  HAS_OFFICIAL_ONEDRIVE_CLIENT_ID,
-  OFFICIAL_ONEDRIVE_CLIENT_ID,
-} from '../../imex/sync/onedrive-auth-mode.const';
 
 import { TaskReminderOptionId } from '../tasks/task.model';
 import { GlobalConfigState } from './global-config.model';
@@ -119,7 +114,7 @@ export const DEFAULT_GLOBAL_CONFIG: GlobalConfigState = {
     isShowPreparation: false,
     isPlayTick: false,
     focusModeSound: 'off',
-    focusModeSoundVolume: DEFAULT_FOCUS_MODE_SOUND_VOLUME,
+    focusModeSoundVolume: 60,
     isPauseTrackingDuringBreak: true,
     autoStartFocusOnPlay: false,
     isManualBreakStart: false,
@@ -279,8 +274,8 @@ export const DEFAULT_GLOBAL_CONFIG: GlobalConfigState = {
     },
 
     oneDrive: {
-      useCustomApp: !HAS_OFFICIAL_ONEDRIVE_CLIENT_ID,
-      clientId: OFFICIAL_ONEDRIVE_CLIENT_ID,
+      useCustomApp: true,
+      clientId: '',
       tenantId: 'common',
       syncFolderPath: 'Super Productivity',
     },

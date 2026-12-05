@@ -8,7 +8,7 @@ import { ArchiveModel } from '../archive.model';
 import {
   TimeTrackingState,
   TTWorkContextData,
-} from '../../time-tracking/time-tracking.model';
+} from '../../../op-log/model/legacy-compat-models';
 import { ImpossibleError } from '../../../op-log/sync-exports';
 import { TaskCopy } from '../../tasks/task.model';
 

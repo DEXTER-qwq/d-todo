@@ -2,7 +2,6 @@ import { TestBed } from '@angular/core/testing';
 import { Store } from '@ngrx/store';
 import { ArchiveService, ARCHIVE_ALL_YOUNG_TO_OLD_THRESHOLD } from './archive.service';
 import { flushYoungToOld } from './store/archive.actions';
-import { TimeTrackingActions } from '../time-tracking/store/time-tracking.actions';
 import { TaskWithSubTasks } from '../tasks/task.model';
 import { ArchiveDbAdapter } from '../../core/persistence/archive-db-adapter.service';
 import { of } from 'rxjs';
@@ -161,16 +160,6 @@ describe('ArchiveService', () => {
       expect(savedTaskState.ids).toEqual(['task-a', 'task-b']);
       expect(savedTaskState.entities['task-b']!.title).toBe('Newest active title');
       expect(savedTaskState.entities['task-b']!.timeSpent).toBe(42);
-    });
-
-    it('should dispatch updateWholeState for time tracking', async () => {
-      const tasks = [createMockTask('task-1')];
-
-      await service.moveTasksToArchiveAndFlushArchiveIfDue(tasks);
-
-      expect(mockStore.dispatch).toHaveBeenCalledWith(
-        jasmine.objectContaining({ type: TimeTrackingActions.updateWholeState.type }),
-      );
     });
 
     describe('when flush is NOT due', () => {
