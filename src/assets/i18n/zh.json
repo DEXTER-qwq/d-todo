@@ -111,7 +111,10 @@
       "OPEN_NOTIFICATION_SETTINGS": "打开设置",
       "WIDGET_TASKS_UPDATED": "已通过小组件更新 {{count}} 个任务",
       "CAPTURES_IMPORTED": "已从快速添加中添加 {{count}} 个任务",
-      "CAPTURE_IMPORT_ERROR": "部分快速添加的任务暂时无法添加。它们已保留，稍后会重试。"
+      "CAPTURE_IMPORT_ERROR": "部分快速添加的任务暂时无法添加。它们已保留，稍后会重试。",
+      "SHORTCUT_REQUESTED": "已请求将「{{title}}」添加到主屏幕",
+      "SHORTCUT_UNSUPPORTED": "当前桌面不支持创建快捷方式，请检查系统设置中的桌面快捷方式权限。",
+      "SHORTCUT_FAILED": "添加到主屏幕失败。"
     },
     "ATTACHMENT": {
       "LOCAL_FILE_UNAVAILABLE": "此附件仅在添加它的设备上可用。",
@@ -3157,6 +3160,7 @@
   "MH": {
     "LOCAL_ACCOUNT": "本地账户",
     "ADD_NEW_TASK": "添加新任务",
+    "ADD_TO_HOME_SCREEN": "添加到主屏幕",
     "ADD_SECTION": "添加分区",
     "BOARDS": "视图",
     "COPY_TASK_LIST_MARKDOWN": "复制到剪贴板",

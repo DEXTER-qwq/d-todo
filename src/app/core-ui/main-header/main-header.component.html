@@ -129,6 +129,19 @@
             }
           </button>
         }
+
+        @if (canPinShortcut()) {
+          <button
+            class="pin-shortcut-btn secondary-header-action"
+            type="button"
+            mat-icon-button
+            [attr.aria-label]="T.MH.ADD_TO_HOME_SCREEN | translate"
+            [matTooltip]="T.MH.ADD_TO_HOME_SCREEN | translate"
+            (click)="pinCurrentPageShortcut()"
+          >
+            <mat-icon>add_home</mat-icon>
+          </button>
+        }
       }
     </div>
 

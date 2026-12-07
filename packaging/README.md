@@ -39,10 +39,10 @@ bash packaging/build-all.sh        # APK + DMG
 bash packaging/build-all.sh
 
 # 先演练，确认仓库、tag 和待上传文件
-bash packaging/release.sh --tag v1.0.2 --dry-run
+bash packaging/release.sh --tag v1.0.3 --dry-run
 
 # 真正发布
-bash packaging/release.sh --tag v1.0.2
+bash packaging/release.sh --tag v1.0.3
 ```
 
 `release.sh` 做的事情：

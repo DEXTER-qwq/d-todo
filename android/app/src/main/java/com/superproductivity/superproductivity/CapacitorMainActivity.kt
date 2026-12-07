@@ -20,6 +20,7 @@ import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import com.anggrayudi.storage.SimpleStorageHelper
 import com.getcapacitor.BridgeActivity
 import com.getcapacitor.WebViewListener
+import com.superproductivity.superproductivity.app.HomeScreenShortcutHelper
 import com.superproductivity.superproductivity.app.LaunchUrlReplayGuard
 import com.superproductivity.superproductivity.plugins.NavigationBarPlugin
 import com.superproductivity.superproductivity.plugins.SafBridgePlugin
@@ -63,6 +64,7 @@ class CapacitorMainActivity : BridgeActivity() {
 
     private var isWidgetDoneDrainReceiverRegistered = false
     private var isWidgetProjectOpenDrainReceiverRegistered = false
+    private var isShortcutRouteOpenDrainReceiverRegistered = false
 
     private val storageHelper =
         SimpleStorageHelper(this) // for scoped storage permission management on Android 10+
@@ -84,6 +86,14 @@ class CapacitorMainActivity : BridgeActivity() {
                 // The project ID remains in the native queue so cold and warm starts
                 // use the same pull-based Angular delivery path.
                 callJSInterfaceFunctionIfExists("next", "onWidgetProjectOpenDrainRequest$")
+            }
+        }
+    }
+
+    private val shortcutRouteOpenDrainReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == HomeScreenShortcutHelper.ACTION_SHORTCUT_ROUTE_DRAIN) {
+                callJSInterfaceFunctionIfExists("next", "onShortcutRouteOpenDrainRequest$")
             }
         }
     }
@@ -125,12 +135,14 @@ class CapacitorMainActivity : BridgeActivity() {
         if (savedInstanceState != null) {
             intent?.data = null
             intent?.removeExtra(TaskListWidgetProvider.EXTRA_OPEN_PROJECT_ID)
+            intent?.removeExtra(HomeScreenShortcutHelper.EXTRA_SHORTCUT_ROUTE)
         } else if (intent != null &&
             !LaunchUrlReplayGuard.shouldDispatchFreshLaunch(this)
         ) {
             // The system relaunched the task after a package update (#11153).
             intent.data = null
             intent.removeExtra(TaskListWidgetProvider.EXTRA_OPEN_PROJECT_ID)
+            intent.removeExtra(HomeScreenShortcutHelper.EXTRA_SHORTCUT_ROUTE)
         }
         try {
             super.onCreate(savedInstanceState)
@@ -233,12 +245,18 @@ class CapacitorMainActivity : BridgeActivity() {
             IntentFilter(TaskListWidgetProvider.ACTION_WIDGET_PROJECT_OPEN_DRAIN)
         )
         isWidgetProjectOpenDrainReceiverRegistered = true
+        LocalBroadcastManager.getInstance(this).registerReceiver(
+            shortcutRouteOpenDrainReceiver,
+            IntentFilter(HomeScreenShortcutHelper.ACTION_SHORTCUT_ROUTE_DRAIN)
+        )
+        isShortcutRouteOpenDrainReceiverRegistered = true
 
         // Handle initial intent (cold start) only on a fresh launch.
         // On Activity recreation (config change) savedInstanceState is non-null
         // and getIntent() still holds the original reminder/notification Intent —
         // re-running handleIntent() there would replay the same action.
         if (savedInstanceState == null) {
+            handleShortcutOpenIntent(intent)
             handleIntent(intent)
         }
     }
@@ -304,7 +322,22 @@ class CapacitorMainActivity : BridgeActivity() {
         }
         super.onNewIntent(intent)
         handleWidgetProjectOpenIntent(intent)
+        handleShortcutOpenIntent(intent)
         handleIntent(intent)
+    }
+
+    private fun handleShortcutOpenIntent(intent: Intent?) {
+        if (intent == null) return
+        val route = intent.getStringExtra(HomeScreenShortcutHelper.EXTRA_SHORTCUT_ROUTE)
+            ?: return
+        intent.removeExtra(HomeScreenShortcutHelper.EXTRA_SHORTCUT_ROUTE)
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) {
+            return
+        }
+        if (HomeScreenShortcutHelper.queueRouteToOpen(this, route)) {
+            LocalBroadcastManager.getInstance(this)
+                .sendBroadcast(Intent(HomeScreenShortcutHelper.ACTION_SHORTCUT_ROUTE_DRAIN))
+        }
     }
 
     private fun handleWidgetProjectOpenIntent(intent: Intent) {
@@ -530,6 +563,12 @@ class CapacitorMainActivity : BridgeActivity() {
                 widgetProjectOpenDrainReceiver
             )
             isWidgetProjectOpenDrainReceiverRegistered = false
+        }
+        if (isShortcutRouteOpenDrainReceiverRegistered) {
+            LocalBroadcastManager.getInstance(this).unregisterReceiver(
+                shortcutRouteOpenDrainReceiver
+            )
+            isShortcutRouteOpenDrainReceiverRegistered = false
         }
         super.onDestroy()
     }

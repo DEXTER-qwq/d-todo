@@ -563,13 +563,16 @@ button {
   }
 }
 
-.sync-btn {
+.sync-btn,
+.pin-shortcut-btn {
   color: var(--text-color-muted);
 
   &:is(:hover, :focus-visible) {
     color: var(--text-color);
   }
+}
 
+.sync-btn {
   // The glyph signals progress, so the syncing button can keep the muted color.
 
   &.is-error,

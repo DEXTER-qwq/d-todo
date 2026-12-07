@@ -111,7 +111,10 @@
       "OPEN_NOTIFICATION_SETTINGS": "Open settings",
       "WIDGET_TASKS_UPDATED": "{{count}} task(s) updated from widget",
       "CAPTURES_IMPORTED": "{{count}} task(s) added from quick add",
-      "CAPTURE_IMPORT_ERROR": "Some quick-add tasks could not be added yet. They are kept and will be retried."
+      "CAPTURE_IMPORT_ERROR": "Some quick-add tasks could not be added yet. They are kept and will be retried.",
+      "SHORTCUT_REQUESTED": "Requested adding \"{{title}}\" to home screen",
+      "SHORTCUT_UNSUPPORTED": "Home screen shortcuts are not supported by your launcher or permission is disabled.",
+      "SHORTCUT_FAILED": "Failed to add shortcut to home screen."
     },
     "ATTACHMENT": {
       "LOCAL_FILE_UNAVAILABLE": "This attachment is only available on the device where it was added.",
@@ -3163,6 +3166,7 @@
   "MH": {
     "LOCAL_ACCOUNT": "Local account",
     "ADD_NEW_TASK": "Add new Task",
+    "ADD_TO_HOME_SCREEN": "Add to home screen",
     "ADD_SECTION": "Add Section",
     "BOARDS": "Views",
     "COPY_TASK_LIST_MARKDOWN": "Copy to clipboard",

@@ -14,6 +14,7 @@ import com.superproductivity.superproductivity.App
 import com.superproductivity.superproductivity.BuildConfig
 import com.superproductivity.superproductivity.CapacitorMainActivity
 import com.superproductivity.superproductivity.CapacitorMainActivity.Companion.WINDOW_INTERFACE_PROPERTY
+import com.superproductivity.superproductivity.app.HomeScreenShortcutHelper
 import com.superproductivity.superproductivity.service.BackgroundReminderSettingsStore
 import com.superproductivity.superproductivity.service.ReminderNotificationHelper
 import com.superproductivity.superproductivity.widget.CaptureInbox
@@ -255,6 +256,36 @@ class JavaScriptInterface(
     @JavascriptInterface
     fun getWidgetProjectToOpen(): String? {
         return TaskListWidgetProvider.getAndClearProjectToOpen(activity)
+    }
+
+    /**
+     * Request pinning a home-screen shortcut for the given Angular route.
+     * Returns "requested", "unsupported", or "failed".
+     */
+    @Suppress("unused")
+    @JavascriptInterface
+    fun pinHomeScreenShortcut(
+        id: String,
+        label: String,
+        route: String,
+        colorHex: String,
+        glyph: String,
+    ): String {
+        return HomeScreenShortcutHelper.requestPinShortcut(
+            context = activity,
+            rawId = id,
+            rawLabel = label,
+            rawRoute = route,
+            colorHex = colorHex,
+            glyph = glyph,
+        )
+    }
+
+    /** Get the route requested by the most recent home-screen shortcut tap and clear it. */
+    @Suppress("unused")
+    @JavascriptInterface
+    fun getShortcutRouteToOpen(): String? {
+        return HomeScreenShortcutHelper.getAndClearRouteToOpen(activity)
     }
 
     /**

@@ -174,6 +174,19 @@ export interface AndroidInterface {
   // Project ID selected by the most recent project-widget tap (header or row)
   getWidgetProjectToOpen?(): string | null;
 
+  // Pin a home-screen shortcut targeting an Angular route (e.g. "/project/<id>/tasks").
+  // Returns "requested", "unsupported", or "failed".
+  pinHomeScreenShortcut?(
+    id: string,
+    label: string,
+    route: string,
+    colorHex: string,
+    glyph: string,
+  ): string;
+
+  // Angular route requested by the most recent home-screen shortcut tap.
+  getShortcutRouteToOpen?(): string | null;
+
   // Re-render the home screen widget from the current widget_data snapshot
   updateWidget?(): void;
 
@@ -222,6 +235,10 @@ export interface AndroidInterface {
   // project ID from the native queue so cold and warm starts share one path.
   onWidgetProjectOpenDrainRequest$: Subject<void>;
   onWidgetProjectOpen$: ReplaySubject<string>;
+
+  // Contentless native signal after a pinned home-screen shortcut tap.
+  onShortcutRouteOpenDrainRequest$: Subject<void>;
+  onShortcutRouteOpen$: ReplaySubject<string>;
 
   // Background sync credential bridge (for WorkManager-based reminder cancellation)
   setSuperSyncCredentials?(baseUrl: string, accessToken: string): void;
@@ -286,6 +303,8 @@ if (IS_ANDROID_WEB_VIEW) {
   androidInterface.onNotificationActionDrainRequest$ = new Subject();
   androidInterface.onWidgetProjectOpenDrainRequest$ = new Subject();
   androidInterface.onWidgetProjectOpen$ = new ReplaySubject(1);
+  androidInterface.onShortcutRouteOpenDrainRequest$ = new Subject();
+  androidInterface.onShortcutRouteOpen$ = new ReplaySubject(1);
   androidInterface.isKeyboardShown$ = new BehaviorSubject(false);
 
   androidInterface.isInBackground$ = merge(
@@ -370,6 +389,17 @@ if (IS_ANDROID_WEB_VIEW) {
     }
   } catch (e) {
     DroidLog.err('Failed to process project-widget open queue', e);
+  }
+
+  // Pull-based: retrieve the route a pinned home-screen shortcut asked to open (cold start).
+  try {
+    const shortcutRoute = androidInterface.getShortcutRouteToOpen?.();
+    if (shortcutRoute) {
+      DroidLog.log('Pulled home-screen shortcut route from SharedPreferences');
+      androidInterface.onShortcutRouteOpen$.next(shortcutRoute);
+    }
+  } catch (e) {
+    DroidLog.err('Failed to process home-screen shortcut route queue', e);
   }
 
   // Pull-based: retrieve queued "Done" task IDs from notification actions

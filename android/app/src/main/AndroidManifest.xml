@@ -13,6 +13,7 @@
     android:maxSdkVersion="28" />
   <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+  <uses-permission android:name="com.android.launcher.permission.INSTALL_SHORTCUT" />
   <!-- Alarm-style reminders attach a full-screen intent so Android wakes the screen
        and shows the reminder (with its Done/Snooze actions) on the lock screen
        when the screen is off. -->

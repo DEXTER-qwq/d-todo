@@ -42,6 +42,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { EmlDropDirective } from '../../core/drop-paste-input/eml-drop.directive';
 import { wheelDeltaPx } from '../../util/wheel-delta-px';
 import { openSyncSettingsDialog } from '../../imex/sync/open-sync-settings-dialog';
+import { AndroidShortcutService } from '../../features/android/android-shortcut.service';
 
 /**
  * How long a reveal keeps re-asserting its edge while the row's own box is
@@ -88,6 +89,9 @@ export class MainHeaderComponent implements OnDestroy {
   private readonly _snackService = inject(SnackService);
   private readonly _configService = inject(GlobalConfigService);
   private readonly _dataInitStateService = inject(DataInitStateService);
+  private readonly _androidShortcutService = inject(AndroidShortcutService);
+
+  readonly canPinShortcut = this._androidShortcutService.canPinCurrentPage;
 
   readonly isDataLoaded = toSignal(this._dataInitStateService.isAllDataLoadedInitially$, {
     initialValue: false,
@@ -572,6 +576,10 @@ export class MainHeaderComponent implements OnDestroy {
     } else {
       this.setupSync();
     }
+  }
+
+  pinCurrentPageShortcut(): void {
+    this._androidShortcutService.pinCurrentPage();
   }
 
   private dialogSyncCfgRef: MatDialogRef<unknown> | null = null;

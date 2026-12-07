@@ -4,7 +4,7 @@
 [Super Productivity](https://github.com/super-productivity/super-productivity) 的
 个人 fork，保留其离线优先、隐私优先的核心理念，并做了本地化改造。
 
-- **当前版本**：v1.0.2
+- **当前版本**：v1.0.3
 - **应用名**：d todo
 - **应用 ID**：`com.dexter.todo`
 - **支持平台**：macOS（Electron Apple Silicon 桌面端）、Android（Capacitor）
@@ -107,7 +107,7 @@ npm run dist:android:prod
 
 ```bash
 bash packaging/build-all.sh
-bash packaging/release.sh --tag v1.0.2
+bash packaging/release.sh --tag v1.0.3
 ```
 
 `release.sh` 用 `gh` CLI（没有 `gh` 时退化为 `GITHUB_TOKEN` + curl）创建 release
@@ -138,7 +138,7 @@ run.command             macOS 一键开发启动脚本
 - 同步只支持 Dropbox，其他同步源（WebDAV/Nextcloud/OneDrive/SuperSync/LocalFile）已从代码与依赖中彻底移除，后续考虑增加百度网盘或者坚果云的实现。
 - 上游的自动化发布流水线、Docker、自建同步服务端已移除；本 fork 用
   `packaging/release.sh` 手动发布到 GitHub Release。
-- 版本号统一为 `v1.0.2`（`package.json`、Android `versionName`、Electron 打包版本）。
+- 版本号统一为 `v1.0.3`（`package.json`、Android `versionName`、Electron 打包版本）。
 
 ## 许可
 

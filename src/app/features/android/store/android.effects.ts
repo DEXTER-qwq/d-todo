@@ -1,8 +1,10 @@
 import { inject, Injectable } from '@angular/core';
+import { Router } from '@angular/router';
 import { createEffect } from '@ngrx/effects';
 import { defer } from 'rxjs';
-import { concatMap, startWith, tap } from 'rxjs/operators';
+import { concatMap, first, startWith, tap } from 'rxjs/operators';
 import { SnackService } from '../../../core/snack/snack.service';
+import { DataInitStateService } from '../../../core/data-init/data-init-state.service';
 import { IS_ANDROID_WEB_VIEW } from '../../../util/is-android-web-view';
 import { DroidLog } from '../../../core/log';
 import {
@@ -22,6 +24,8 @@ export class AndroidEffects {
   private _snackService = inject(SnackService);
   private _captureImport = inject(AndroidCaptureImportService);
   private _onlineModeSunset = inject(AndroidOnlineModeSunsetService);
+  private _dataInitState = inject(DataInitStateService);
+  private _router = inject(Router);
 
   showForegroundServiceFailure$ =
     IS_ANDROID_WEB_VIEW &&
@@ -131,6 +135,46 @@ export class AndroidEffects {
               DroidLog.err('Failed to process reminder tap queue on resume', e);
             }
           }),
+        ),
+      { dispatch: false },
+    );
+
+  drainShortcutRouteOpenQueue$ =
+    IS_ANDROID_WEB_VIEW &&
+    createEffect(
+      () =>
+        androidInterface.onShortcutRouteOpenDrainRequest$.pipe(
+          tap(() => {
+            const route = androidInterface.getShortcutRouteToOpen?.();
+            if (route) {
+              androidInterface.onShortcutRouteOpen$.next(route);
+            }
+          }),
+        ),
+      { dispatch: false },
+    );
+
+  openShortcutRoute$ =
+    IS_ANDROID_WEB_VIEW &&
+    createEffect(
+      () =>
+        androidInterface.onShortcutRouteOpen$.pipe(
+          concatMap((route) =>
+            this._dataInitState.isAllDataLoadedInitially$.pipe(
+              first(),
+              concatMap(async () => {
+                try {
+                  const navigated = await this._router.navigateByUrl(route);
+                  if (!navigated) {
+                    await this._router.navigate(['/tag/TODAY/tasks']);
+                  }
+                } catch (e) {
+                  DroidLog.err('Failed to navigate to home-screen shortcut route', e);
+                  await this._router.navigate(['/tag/TODAY/tasks']);
+                }
+              }),
+            ),
+          ),
         ),
       { dispatch: false },
     );
